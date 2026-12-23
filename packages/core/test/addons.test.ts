@@ -52,7 +52,9 @@ describe('MMUs', () => {
     expect(toolRange(s.mmus, 1)).toEqual({ first: 4, last: 11 });
     const m = toolMap(s.mmus);
     expect(m).toHaveLength(12);
-    expect(m[4]).toEqual({ tool: 4, unit: 2, slot: 1 });
+    expect(m[0]).toEqual({ tool: 0, unit: 1, slot: 0 });
+    expect(m[4]).toEqual({ tool: 4, unit: 2, slot: 0 });
+    expect(m[11]).toEqual({ tool: 11, unit: 2, slot: 7 });
   });
 
   it('the Add list is our library, with slot ranges', () => {

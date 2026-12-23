@@ -264,9 +264,12 @@ export function toolRange(units: MmuUnit[], n: number): { first: number; last: n
   return { first, last: first + units[n]!.slots - 1 };
 }
 
-/** The tool → slot map as written to the Pi: one entry per tool, which unit (1-based) and which slot (1-based). */
+/**
+ * The tool → slot map as written to the Pi: one entry per tool, which unit and which slot.
+ * Q702: slots count from 0 on every MMU/AMS (4 slots = 0–3), same as the Accessories page. Units count from 1 (Q543).
+ */
 export function toolMap(units: MmuUnit[]): { tool: number; unit: number; slot: number }[] {
-  return units.flatMap((u, n) => Array.from({ length: u.slots }, (_, i) => ({ tool: toolRange(units, n).first + i, unit: n + 1, slot: i + 1 })));
+  return units.flatMap((u, n) => Array.from({ length: u.slots }, (_, i) => ({ tool: toolRange(units, n).first + i, unit: n + 1, slot: i })));
 }
 
 /** Units are named by type and position: "BTT ViViD 1", "ERCF v2 2". */
