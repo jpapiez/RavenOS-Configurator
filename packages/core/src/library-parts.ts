@@ -61,6 +61,8 @@ export interface LibraryProbe extends PartBase {
   nozzleMaxTemp?: number;
   /** Probes that sense through the Z motors (E3D PZ): the Z motors' current while probing (A), back after. */
   probeZCurrent?: number;
+  /** The nozzle is the probe (Voron Tap): Z homes on it, never on a Z switch. */
+  homesZ?: boolean;
   /** One of [probe] / [bltouch] / [beacon] / [cartographer] / [probe_eddy_current], plus [output_pin …] and [mcu …] it uses. */
   sections: CfgSection[];
 }

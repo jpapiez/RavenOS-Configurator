@@ -405,7 +405,9 @@ export function HardwareStep(props: HwProps) {
               <span className="fsel">
                 <Select value={s.zHome ?? 'probe'} onChange={(e) => pr('zHome', e.target.value)} aria-label="Z homes on">
                   <option value="probe">The probe</option>
-                  <option value="switch">The Z switch</option>
+                  <option value="switch" disabled={!!L?.probes.find((o) => o.id === s.heads[0]?.probe)?.homesZ}>
+                    The Z switch
+                  </option>
                 </Select>
               </span>
             </div>

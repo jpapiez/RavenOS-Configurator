@@ -69,6 +69,7 @@ export function libraryAsFiles(lib: LibraryEntries): Record<string, string> {
         ...(z.addon ? { addon: z.addon } : {}),
         ...(z.nozzleMaxTemp !== undefined ? { nozzleMaxTemp: z.nozzleMaxTemp } : {}),
         ...(z.probeZCurrent !== undefined ? { probeZCurrent: z.probeZCurrent } : {}),
+        ...(z.homesZ ? { homesZ: true } : {}),
         ...(z.boardPins ? { boardPins: z.boardPins } : {}),
         ...(z.ports ? { ports: z.ports } : {}),
       },

@@ -259,7 +259,60 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
   const pePlain = parseCfg(defined).find((s) => s.name === 'stepper_z')?.options.position_endstop;
   if (virtualZ && pePlain !== undefined)
     wrongP(`[stepper_z] position_endstop ${pePlain} is in the config but Z homes on the probe: Klipper won’t start. Take it out of printer.cfg.`);
-  if (st.hw.zHome === 'switch') {
+  // a nozzle probe (Voron Tap) homes Z: Voron's Tap guide takes Z off the switch (probe:z_virtual_endstop)
+  const t0Probe = st.hw.heads[0]?.probe;
+  const nozzleProbe = t0Probe ? partMeta(files[`configuration/z-probe/${t0Probe}.cfg`] ?? '') : null;
+  const tap = nozzleProbe?.homesZ === true ? (typeof nozzleProbe.title === 'string' ? nozzleProbe.title : t0Probe!) : null;
+  if (tap) {
+    // what Klipper will read, not the Hardware choice: a kept or merged config may still home Z on a switch, or move
+    // RavenOS's Z homing away from the bed centre (homing.cfg _RAVEN_SAFE_Z_HOME: safe_home_x/y, else bed_size / 2)
+    const tapZ = (zEnd ?? '').trim() === 'probe:z_virtual_endstop';
+    if (!tapZ) wrongP(`With the ${tap} the nozzle is the probe, but [stepper_z] endstop_pin is ${zEnd ? pin(zEnd) : 'not set'}: Z must home on probe:z_virtual_endstop (Voron’s Tap guide). Take the other endstop_pin out of your config.`);
+    const macro = by.get('gcode_macro RavenOS')?.options ?? {};
+    // numbers as Klipper/Jinja read them (2.5e2 too); a list "[x, y]" whole, or nothing
+    const FLOAT = /^\s*"?\s*([-+]?(\d+(\.\d*)?|\.\d+)([eE][-+]?\d+)?)\s*"?\s*$/;
+    const n = (v: string | undefined) => {
+      const m = v === undefined ? null : FLOAT.exec(v);
+      return m && Number.isFinite(Number(m[1])) ? Number(m[1]) : null;
+    };
+    const pair = /^\s*\[([^,\]]*),([^,\]]*)\]\s*$/.exec(macro.variable_bed_size ?? '');
+    const bed: (number | null)[] = pair ? [n(pair[1]), n(pair[2])] : [null, null];
+    // RavenOS indexes bed_size[0] and [1]: a set value that isn't two numbers fails G28 Z (no fallback then)
+    const badBed = macro.variable_bed_size !== undefined && (bed[0] === null || bed[1] === null);
+    if (badBed) wrongP(`With the ${tap} Z homes at the bed centre, but [gcode_macro RavenOS] variable_bed_size (${macro.variable_bed_size}) isn’t two numbers [X, Y]: RavenOS’s G28 Z can’t read it. Fix it or take it out of your config.`);
+    const travel = (a: 'x' | 'y') => {
+      const o = by.get(`stepper_${a}`)?.options ?? {};
+      const lo = o.position_min === undefined ? 0 : n(o.position_min);
+      const hi = n(o.position_max);
+      return lo !== null && hi !== null ? { lo, hi } : null;
+    };
+    // homing.cfg _RAVEN_SAFE_Z_HOME: safe_home_x/y, else bed_size / 2 (> 0), else the middle of the travel; clamped to it
+    const centre = (a: 'x' | 'y', i: 0 | 1) => {
+      const b = bed[i] ?? null;
+      const t = travel(a);
+      return b !== null && b > 0 ? b / 2 : t ? (t.lo + t.hi) / 2 : null;
+    };
+    const cx = centre('x', 0);
+    const cy = centre('y', 1);
+    const sx = macro.variable_safe_home_x;
+    const sy = macro.variable_safe_home_y;
+    const tx = travel('x');
+    const ty = travel('y');
+    if (sx !== undefined || sy !== undefined) {
+      // as homing.cfg's |float(centre): a value that isn't a number (settings.cfg's own "middle") is the centre
+      if (cx === null || cy === null || (n(sx) ?? cx) !== cx || (n(sy) ?? cy) !== cy)
+        wrongP(`With the ${tap} Z homes at the bed centre (Voron’s Tap guide), but [gcode_macro RavenOS] variable_safe_home_x/y (${sx ?? 'not set'}, ${sy ?? 'not set'}) send the nozzle elsewhere for G28 Z. Take them out of your config.`);
+    }
+    if (badBed) {
+      // refused above
+    } else if (cx === null || cy === null || !tx || !ty) wrongP(`With the ${tap} Z homes at the bed centre, but the config gives neither [gcode_macro RavenOS] variable_bed_size nor the X/Y travel (position_min/max) to find it.`);
+    else if (cx < tx.lo || cx > tx.hi || cy < ty.lo || cy > ty.hi)
+      wrongP(`With the ${tap} Z homes at the bed centre ${cx},${cy}, outside the X travel ${tx.lo}..${tx.hi} or Y travel ${ty.lo}..${ty.hi}: RavenOS would stop short of it. Fix variable_bed_size or position_min/max.`);
+    else if (tapZ && !wrongProbe.length) probe.push(`Z homes on the ${tap} with the nozzle at the bed centre, ${cx},${cy}`);
+  }
+  if (st.hw.zHome === 'switch' && tap)
+    wrongP(`With the ${tap} the nozzle is the probe: Z homes on it, not on the Z switch. Pick “The probe” for “Z homes on” in Hardware.`);
+  else if (st.hw.zHome === 'switch') {
     const macro = by.get('gcode_macro RavenOS')?.options ?? {};
     const num = (v: string | undefined) => (v !== undefined && /^\s*"?\s*-?\d+(\.\d+)?\s*"?\s*$/.test(v) ? Number(v.replace(/"/g, '')) : null);
     const hx = num(macro.variable_safe_home_x);
@@ -371,7 +424,9 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
       ...unread,
       ...(wrongProbe.length ? { wrong: wrongProbe } : {}),
       title: 'Probe and Z homing',
-      ask: 'Before the first Z home: QUERY_PROBE says “open” with nothing at the probe and “TRIGGERED” when you trigger it by hand, and the probe triggers before the nozzle reaches the bed. Keep a hand on the power switch for the first G28 Z.',
+      ask: tap
+        ? `Before the first Z home: QUERY_PROBE says “open” with the nozzle free and “TRIGGERED” while you gently lift the nozzle by hand. Don’t home Z if either reading is wrong (the ${tap}’s pin is ours, not Voron’s: change ^ / ! on the pin). The Tap triggers when the nozzle touches the bed: keep a hand on the power switch for the first G28 Z.`
+        : 'Before the first Z home: QUERY_PROBE says “open” with nothing at the probe and “TRIGGERED” when you trigger it by hand, and the probe triggers before the nozzle reaches the bed. Keep a hand on the power switch for the first G28 Z.',
       lines: [...probe, ...caveat],
     },
     {
