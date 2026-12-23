@@ -21,7 +21,7 @@ This repo holds the **source code of the RavenOS app** for Windows and Linux: th
 | **RavenOS on the printer** | The printer's Raspberry Pi | The macros the printer runs and the extra pages in Mainsail. Updates from Mainsail | [RavenOS](https://github.com/Raven3DTech/RavenOS) |
 | **User guide** | Your browser | Every step explained, with pictures | [raven3dtech.github.io](https://raven3dtech.github.io/) |
 
-**Standalone RavenOS Configurator** *(coming soon)*: for printers without RavenOS, to flash their boards and get a `printer.cfg` to start with. It will be released here.
+**Coming soon:** a standalone **RavenOS Configurator** for printers without RavenOS (mainline Klipper or Kalico), and a standalone **RavenOS Flashing Tool** so everyone can flash their boards easily. See the [roadmap](https://github.com/Raven3DTech/RavenOS#roadmap).
 
 Today, releases, downloads and issues are all on the [RavenOS](https://github.com/Raven3DTech/RavenOS) repo. Please report problems there: [open an issue](https://github.com/Raven3DTech/RavenOS/issues).
 
