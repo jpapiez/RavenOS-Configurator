@@ -15,7 +15,7 @@ import { mmuKind, type AddonState } from './addons.js';
 import { guideName, guideOf, motorMapLabel, type MotorMap } from './wiring.js';
 import { zSwitchAt } from './hardware.js';
 import { SAVE_CONFIG_MARK } from './gone-parts.js';
-import { partMeta, probePort } from './hw-lists.js';
+import { partMeta, probePort, probePortPin } from './hw-lists.js';
 
 export type BuildCheckId = 'sockets' | 'zdrive' | 'probe' | 'heaters';
 export interface BuildCheck {
@@ -229,15 +229,14 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
     const ptext = files[`configuration/z-probe/${id}.cfg`] ?? '';
     const meta = partMeta(ptext);
     const title = typeof meta?.title === 'string' ? meta.title : id;
-    const own = (meta?.boardPins as Record<string, Record<string, string>> | undefined)?.[st.main.id];
-    const ps = parseCfg(ptext).find((s) => PROBES.test(s.name) && PROBE_PINS.some((k) => s.options[k] !== undefined));
-    const k = ps && PROBE_PINS.find((k) => ps.options[k] !== undefined);
-    const guide = ps && k ? realPin(own?.[`${ps.name}.${k}`] ?? ps.options[k]!) : undefined;
-    const used = ps && k ? by.get(ps.name)?.options[k] : undefined;
+    const ps = parseCfg(ptext).find((s) => PROBES.test(s.name) && s.options.pin !== undefined);
+    // the connector's pin from the library (a kept config can rename an alias: it can't move the connector)
+    const guide = probePortPin(files, id, st.main.id);
+    const used = ps ? by.get(ps.name)?.options.pin : undefined;
     const now = used !== undefined ? realPin(used) : undefined;
     const board = boardOf.get('mcu');
-    if (guide?.real && now?.mcu === 'mcu' && now.real === guide.real) probe.push(`Plug the ${title} into the ${port} connector on ${board}`);
-    else probe.push(`The guide wires the ${title} to the ${port} connector on ${board}${guide?.real ? ` (${guide.real})` : ''}; this config reads it ${used !== undefined ? `on ${pin(used)}` : 'nowhere'}. Wire it to the pin the config reads, or change the config.`);
+    if (guide && now?.mcu === 'mcu' && now.real === guide) probe.push(`Plug the ${title} into the ${port} connector on ${board}`);
+    else probe.push(`The guide wires the ${title} to the ${port} connector on ${board}${guide ? ` (${guide})` : ''}; this config reads it ${used !== undefined ? `on ${pin(used)}` : 'nowhere'}. Wire it to the pin the config reads, or change the config.`);
   }
   if (!probe.length) probe.push('No probe and no Z endstop in the config');
   // Z on a switch (Voron's guide): where RavenOS's homing puts the nozzle for G28 Z is [gcode_macro RavenOS]

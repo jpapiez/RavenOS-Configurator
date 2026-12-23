@@ -66,6 +66,20 @@ export function probePort(files: Record<string, string>, probe: string | null | 
   return str(typeof board === 'string' ? p[board] : undefined) ?? str(p.default);
 }
 
+/**
+ * The main-board pin of that connector, from the library alone (the board's override in the probe file, else the probe
+ * file's pin name in the board's own [board_pins]): "PF1", or undefined.
+ */
+export function probePortPin(files: Record<string, string>, probe: string, board: string): string | undefined {
+  const text = files[`configuration/z-probe/${probe}.cfg`] ?? '';
+  const own = (partMeta(text)?.boardPins as Record<string, Record<string, string>> | undefined)?.[board];
+  const ps = parseCfg(text).find((s) => s.options.pin !== undefined);
+  if (!ps) return undefined;
+  const v = (own?.[`${ps.name}.pin`] ?? ps.options.pin!).replace(/^[\^~!]*/, '');
+  if (/^P[A-Z]\d+$/i.test(v)) return v.toUpperCase();
+  return boardOf(files, board, false)?.pinOf.get(v)?.toUpperCase();
+}
+
 /** The parts of one folder (hotends, extruders, z-probe), in order (file names, Z → A). */
 export function partList(files: Record<string, string>, folder: 'hotends' | 'extruders' | 'z-probe'): RawOption[] {
   const re = new RegExp(`^configuration/${folder}/([a-z0-9][a-z0-9._-]*)\\.cfg$`, 'i');

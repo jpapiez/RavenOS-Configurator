@@ -154,6 +154,12 @@ describe('Voron Trident: the inductive probe on Voron’s port per board, and th
     // on T0's toolboard the Hardware list names no main-board connector
     const o11 = on('btt-octopus-11');
     expect(buildChecks(FILES, o11, write(o11)).find((c) => c.id === 'probe')!.lines.find((x) => /connector/.test(x))).toMatch(/^Plug the Voron Inductive Probe \(Trident\) into the PROBE connector on /);
+    // a kept config that renames the alias: the PROBE connector is still PB7 on the board
+    const remapped = write(o11).replace(/probe_pin\s*=\s*PB7/, 'probe_pin=PG15');
+    expect(remapped).not.toBe(write(o11));
+    const rl = buildChecks(FILES, o11, remapped).find((c) => c.id === 'probe')!.lines;
+    expect(rl.some((x) => /^Plug the/.test(x))).toBe(false);
+    expect(rl.find((x) => /connector/.test(x))).toMatch(/to the PROBE connector on .* \(PB7\); this config reads it on ~!probe_pin = PG15/);
     const onEbb = (hwListsFromData(FILES, { controlboard: 'btt-manta-m8p-20', toolheads: [{ toolNumber: 0, toolboard: 'btt-ebb36-12' }] }).probes as { id: string; title: string }[]).find((p) => p.id === 'voron-inductive')!;
     expect(onEbb.title).toBe('Voron Inductive Probe (Trident)');
   });
