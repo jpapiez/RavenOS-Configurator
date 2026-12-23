@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { isNewerRelease, plainNotes, readRelease } from '../src/app-update.js';
 
-const FROM = 'https://github.com/Raven3DTech/RavenOS-Configurator/releases/download/';
+const FROM = 'https://github.com/Raven3DTech/RavenOS/releases/download/';
 const asset = (name: string, o = {}) => ({ name, size: 10, digest: 'sha256:' + 'a'.repeat(64), browser_download_url: FROM + 'v0.2.0/' + name, ...o });
 const rel = (o = {}) => ({ tag_name: 'v0.2.0', published_at: '2027-01-20T01:00:00Z', html_url: 'https://github.com/x', body: '## New\n- **a** [b](http://c)', assets: [asset('ravenos-0.2.0-setup.exe'), asset('ravenos-0.2.0-amd64.deb'), asset('ravenos-0.2.0-x86_64.AppImage')], ...o });
 

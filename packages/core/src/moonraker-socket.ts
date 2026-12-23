@@ -87,7 +87,7 @@ export class MoonrakerSocket {
           client_name: this.opts.clientName,
           version: this.opts.clientVersion,
           type: 'desktop',
-          url: 'https://github.com/Raven3DTech/RavenOS-Configurator',
+          url: 'https://github.com/Raven3DTech/RavenOS',
         };
         if (this.opts.apiKey) params.api_key = this.opts.apiKey;
         this.call<{ connection_id: number }>('server.connection.identify', params)

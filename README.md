@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/readme/banner.png" alt="RavenOS: Klipper set up in 10 steps" width="900"></p>
 
 <p align="center">
-  <a href="https://github.com/Raven3DTech/RavenOS-Configurator/releases/latest"><b>📥 Download</b></a> ·
+  <a href="https://github.com/Raven3DTech/RavenOS/releases/latest"><b>📥 Download</b></a> ·
   <a href="https://raven3dtech.github.io/"><b>📖 User guide</b></a> ·
   <a href="https://discord.gg/Udsu4x6rMU"><b>💬 Discord</b></a> ·
   <a href="https://github.com/Raven3DTech/RavenOS"><b>🖨️ RavenOS (printer side)</b></a>
@@ -78,7 +78,7 @@ It writes a clean `printer.cfg` for your exact hardware: drivers, motors, probe,
 | Ubuntu, Debian, Linux Mint | `ravenos-x.y.z-amd64.deb` |
 | Any other Linux | `ravenos-x.y.z-x86_64.AppImage` |
 
-Get them from **[Releases](https://github.com/Raven3DTech/RavenOS-Configurator/releases/latest)**. Step by step: [Install the app](https://raven3dtech.github.io/start/install-the-app/). The app tells you when a new version is out.
+Get them from **[Releases](https://github.com/Raven3DTech/RavenOS/releases/latest)**. Step by step: [Install the app](https://raven3dtech.github.io/start/install-the-app/). The app tells you when a new version is out.
 
 This is a first release. It has been tested on our own Rat Rig printers, but your setup will find things we haven't. Please tell us: open an issue here or post on [Discord](https://discord.gg/Udsu4x6rMU).
 

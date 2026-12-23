@@ -78,7 +78,7 @@ const local = {
       logo: 'r3dtechos',
       releases: [
         // url is never fetched: the file is already in the cache under its SHA-256.
-        { version, date, channel: 'stable', url: `https://github.com/Raven3DTech/RavenOS-Configurator/releases/download/v${version}/${path.basename(cached)}`, size, sha256: sha, debian: 'trixie', pi: ALL_PI, features: ['configurator', 'cloud-init', 'pairing', 'idex'] },
+        { version, date, channel: 'stable', url: `https://github.com/Raven3DTech/RavenOS/releases/download/v${version}/${path.basename(cached)}`, size, sha256: sha, debian: 'trixie', pi: ALL_PI, features: ['configurator', 'cloud-init', 'pairing', 'idex'] },
       ],
     },
   ],

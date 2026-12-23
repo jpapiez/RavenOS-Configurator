@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
-const REPO = 'Raven3DTech/RavenOS-Configurator';
+const REPO = 'Raven3DTech/RavenOS';
 const FEED = { latest: `https://api.github.com/repos/${REPO}/releases/latest`, files: `https://github.com/${REPO}/releases/download/` };
 const PAGE = `https://github.com/${REPO}/releases`;
 
