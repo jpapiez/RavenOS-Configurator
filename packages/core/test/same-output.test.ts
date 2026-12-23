@@ -6,6 +6,8 @@
  * Changed since: the Voron 2.4's 0.9° X/Y motors carry their step angle in our library (L5); one name for a UART pin
  * shared by several motors; the Voron V0.1 has its maker's Z switch values;
  * the filament sensor pins are in RavenOS.cfg (2026-12-19); the Clockwork 2 is 50:10 as Voron's configs say (RatOS had the\n * Clockwork 1's 50:17, 2026-12-23).
+ * voron-trident.* were made from our library when the Trident joined it (a new setup on Voron's sockets, Z switch at 120,240):
+ * no RatOS output to match, they guard it against regressions.
  */
 import fs from 'node:fs';
 import path from 'node:path';

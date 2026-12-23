@@ -2,7 +2,7 @@
  "id": "voron-trident",
  "name": "Trident",
  "manufacturer": "Voron Design",
- "description": "CoreXY with a fixed gantry; the bed rides on three Z lead screws (Z tilt). 3 sizes. Check two defaults against your build: Z rotation_distance 8 is for the TR8x8 lead screws of Voron's config (4 for TR8x4), and Z homes on the inductive probe instead of a Z switch.",
+ "description": "CoreXY with a fixed gantry; the bed rides on three Z lead screws (Z tilt). 3 sizes. Z homes on a Z switch, as in Voron's config: enter where the nozzle sits over it. The inductive probe only levels the bed (Z tilt). Z rotation_distance 8 is for TR8x8 lead screws (4 for TR8x4). This profile is untested on hardware.",
  "documentationLink": "https://github.com/VoronDesign/Voron-Trident",
  "image": "photo.png",
  "kinematics": "corexy",
@@ -100,7 +100,100 @@
     "rotationDistance": 0
    }
   ],
-  "board": "btt-octopus-11"
+  "board": "btt-octopus-11",
+  "zHome": "switch",
+  "guideWiring": {
+   "source": "VoronDesign/Voron-Trident@7fcb3257a3063225934d9608f82037aa6587d844",
+   "boards": {
+    "btt-octopus-11": {
+     "x": "MOTOR0",
+     "y": "MOTOR1",
+     "z": "MOTOR2",
+     "z1": "MOTOR3",
+     "z2": "MOTOR4",
+     "extruder": "MOTOR6"
+    },
+    "btt-octopus-11-407": {
+     "x": "MOTOR0",
+     "y": "MOTOR1",
+     "z": "MOTOR2",
+     "z1": "MOTOR3",
+     "z2": "MOTOR4",
+     "extruder": "MOTOR6"
+    },
+    "btt-octopus-pro-429": {
+     "x": "MOTOR0",
+     "y": "MOTOR1",
+     "z": "MOTOR2",
+     "z1": "MOTOR3",
+     "z2": "MOTOR4",
+     "extruder": "MOTOR6"
+    },
+    "btt-octopus-pro-446": {
+     "x": "MOTOR0",
+     "y": "MOTOR1",
+     "z": "MOTOR2",
+     "z1": "MOTOR3",
+     "z2": "MOTOR4",
+     "extruder": "MOTOR6"
+    },
+    "btt-octopus-pro-h723": {
+     "x": "MOTOR0",
+     "y": "MOTOR1",
+     "z": "MOTOR2",
+     "z1": "MOTOR3",
+     "z2": "MOTOR4",
+     "extruder": "MOTOR6"
+    },
+    "btt-octopus-pro-h723-11": {
+     "x": "MOTOR0",
+     "y": "MOTOR1",
+     "z": "MOTOR2",
+     "z1": "MOTOR3",
+     "z2": "MOTOR4",
+     "extruder": "MOTOR6"
+    },
+    "btt-manta-m8p": {
+     "x": "MOTOR0",
+     "y": "MOTOR1",
+     "z": "MOTOR2",
+     "z1": "MOTOR4",
+     "z2": "MOTOR5",
+     "extruder": "MOTOR7"
+    },
+    "btt-manta-m8p-11": {
+     "x": "MOTOR0",
+     "y": "MOTOR1",
+     "z": "MOTOR2",
+     "z1": "MOTOR4",
+     "z2": "MOTOR5",
+     "extruder": "MOTOR7"
+    },
+    "btt-manta-m8p-20": {
+     "x": "MOTOR0",
+     "y": "MOTOR1",
+     "z": "MOTOR2",
+     "z1": "MOTOR4",
+     "z2": "MOTOR5",
+     "extruder": "MOTOR7"
+    },
+    "btt-kraken": {
+     "x": "MOTOR0",
+     "y": "MOTOR1",
+     "z": "MOTOR4",
+     "z1": "MOTOR5",
+     "z2": "MOTOR6",
+     "extruder": "MOTOR2"
+    }
+   }
+  },
+  "zSwitch": {
+   "source": "VoronDesign/Voron-Trident@7fcb3257a3063225934d9608f82037aa6587d844/Firmware/Octopus/Trident_Octopus_Config.cfg",
+   "position_endstop": -0.5,
+   "homing_speed": 8,
+   "second_homing_speed": 3,
+   "homing_retract_dist": 3
+  }
  },
  "frame": {
   "sections": [
