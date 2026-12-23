@@ -106,12 +106,12 @@ export function boardLinks(x: Pick<RavenConfigInput, 'main' | 'toolboards' | 'se
     missing.push(`main board ${i + 2} (${e.id}) isn’t on the Pi’s USB (flash it in Board preparation, plug it in, then scan again)`);
     return null;
   });
-  const wantsBeacon = x.hw.heads.some((h) => probeAddon(h.probe) === 'beacon');
-  const beacon = wantsBeacon ? beaconSerial(x.serials) : undefined;
-  if (wantsBeacon && !beacon) missing.push('the Beacon isn’t on the Pi’s USB (plug it in, then scan again)');
-  const wantsCarto = x.hw.heads.some((h) => probeAddon(h.probe) === 'cartographer');
-  const cartographer = wantsCarto ? cartographerSerial(x.serials) : undefined;
-  if (wantsCarto && !cartographer) missing.push('the Cartographer isn’t on the Pi’s USB (plug it in, then scan again; a CAN Cartographer isn’t supported yet)');
+  // The probe the config is written for: T0's (writeHardwareCfg writes one probe), so its own serial and no other head's.
+  const want = probeAddon(x.hw.heads[0]?.probe);
+  const beacon = want === 'beacon' ? beaconSerial(x.serials) : undefined;
+  if (want === 'beacon' && !beacon) missing.push('the Beacon isn’t on the Pi’s USB (plug it in, then scan again)');
+  const cartographer = want === 'cartographer' ? cartographerSerial(x.serials) : undefined;
+  if (want === 'cartographer' && !cartographer) missing.push('the Cartographer isn’t on the Pi’s USB (plug it in, then scan again; a CAN Cartographer isn’t supported yet)');
   return { main, toolboards, extras, probeSerial: beacon ?? cartographer, missing };
 }
 

@@ -44,7 +44,7 @@ export interface BuildCheckState {
   motorMap?: MotorMap;
 }
 
-const PROBES = /^(probe|bltouch|beacon|cartographer|scanner|smart_effector|dockable_probe|raven_dock_probe|probe_eddy_current\b.*)$/;
+const PROBES = /^(probe|bltouch|beacon|cartographer|mcu cartographer|scanner|smart_effector|dockable_probe|raven_dock_probe|probe_eddy_current\b.*)$/;
 const PROBE_PINS = ['pin', 'sensor_pin', 'control_pin'];
 const PROBE_OPTS = ['serial', 'canbus_uuid', 'x_offset', 'y_offset', 'z_offset', 'activate_gcode', 'deactivate_gcode'];
 const HEATER_PINS = ['heater_pin', 'sensor_pin'];
@@ -295,8 +295,9 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
   }
   // Eddy-current probes: one per printer, and a saved model before Z can home on it.
   const savedModel = (re: RegExp) => secs.some((s) => re.test(s.name)) || new RegExp(`^#\\*# \\[${re.source.slice(1)}`, 'm').test(text);
-  if (by.has('beacon') && (by.has('cartographer') || by.has('scanner')))
-    wrongP(`[beacon] and [${by.has('cartographer') ? 'cartographer' : 'scanner'}] are both in the config: one eddy probe per printer. Take the one you don’t have out of your config.`);
+  const eddy = ['beacon', 'cartographer', 'scanner'].filter((n) => by.has(n));
+  if (eddy.length > 1)
+    wrongP(`${eddy.map((n) => `[${n}]`).join(' and ')} are ${eddy.length > 2 ? 'all' : 'both'} in the config: one eddy probe per printer (an old Cartographer plugin’s [scanner] goes when you move to [cartographer]). Take the ones you don’t use out of your config.`);
   if (by.has('cartographer') && !savedModel(/^cartographer scan_model /))
     probe.push('Before the first G28 Z: calibrate the Cartographer (G28 X Y, CARTOGRAPHER_SCAN_CALIBRATE, TESTZ to about 0.1 mm, ACCEPT, SAVE_CONFIG). No scan model is saved yet, so Z can’t home on it. Cartographer hasn’t been tried on a printer with RavenOS yet.');
   if (by.has('beacon') && !savedModel(/^beacon model /))

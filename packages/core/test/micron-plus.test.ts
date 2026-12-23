@@ -4,7 +4,7 @@
  * geometry, limits and motor values (pinned sources in printer.json and the probe file).
  */
 import { describe, expect, it } from 'vitest';
-import { ravenFiles } from '../src/config-save.js';
+import { boardLinks, ravenFiles } from '../src/config-save.js';
 import { slotLookup } from '../src/config-writer.js';
 import { fromPrinterDefaults } from '../src/hardware.js';
 import { hwDefaultsFromData } from '../src/hw-lists.js';
@@ -214,6 +214,16 @@ describe('PrintersForAnts Micron+ from its library defaults', () => {
     expect(buildChecks(FILES, st, `${c}\n#*# [cartographer scan_model default]\n#*# x = 1\n`).find((x) => x.id === 'probe')!.lines.some((l) => l.startsWith('Before the first G28 Z'))).toBe(false);
     // One eddy probe per printer: a kept [beacon] next to the Cartographer is refused.
     expect(buildChecks(FILES, st, `${c}\n[beacon]\nserial: /dev/beacon\n`).find((x) => x.id === 'probe')!.wrong).toEqual([expect.stringMatching(/^\[beacon\] and \[cartographer\] are both in the config/)]);
+    // A kept old-plugin [scanner] next to the new [cartographer] (moving plugins): refused too.
+    expect(buildChecks(FILES, st, `${c}\n[scanner]\nmcu: scanner\n`).find((x) => x.id === 'probe')!.wrong).toEqual([expect.stringMatching(/^\[cartographer\] and \[scanner\] are both in the config/)]);
+    // The check shows the MCU Klipper will talk to.
+    expect(p.lines).toContain('[mcu cartographer] serial /dev/serial/by-id/usb-cartographer_cartographer_42-if00');
+  });
+  it('the probe serial is T0’s probe’s (the one written), never another head’s: Cartographer on T0, Beacon on T1', () => {
+    const serials = ['/dev/serial/by-id/usb-Beacon_Beacon_RevH_FC1-if00', '/dev/serial/by-id/usb-cartographer_cartographer_42-if00'];
+    const hw = { heads: [{ probe: 'micron-cartographer' }, { probe: 'micron-beacon' }] } as never;
+    expect(boardLinks({ main: { id: 'x' }, toolboards: [], serials, hw } as never).probeSerial).toBe(serials[1]);
+    expect(boardLinks({ main: { id: 'x' }, toolboards: [], serials: [serials[0]!], hw } as never).missing).toContain('the Cartographer isn’t on the Pi’s USB (plug it in, then scan again; a CAN Cartographer isn’t supported yet)');
   });
   it('a RavenOS from before Cartographer: “update RavenOS”, not the installer’s raw error', () => {
     expect(addonScriptResult(3, "ravenos-addon: unknown add-on 'cartographer'")).toEqual({ error: expect.stringMatching(/^Update RavenOS to use Cartographer/) });
