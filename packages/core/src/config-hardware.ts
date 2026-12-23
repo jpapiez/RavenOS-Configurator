@@ -30,6 +30,8 @@ export interface HardwareInput {
   pins: BoardPins;
   /** Toolheads whose CPAP blower has no pin in printer.cfg yet (Q619). */
   noCpapPin?: number[];
+  /** Z homes on a Z switch (the probe only levels): the switch keeps its own homing retract. */
+  zOnSwitch?: boolean;
 }
 
 /** Klipper section of a toolhead's extruder. */
@@ -354,7 +356,8 @@ export function writeHardwareCfg(x: HardwareInput): WrittenFile {
     const m = mesh(x, off);
     const carto = secs.some((s) => s.name === 'cartographer');
     // Cartographer3D's Klipper setup: the scan model's zero reference at the middle of the bed, and Z homing with no
-    // retract (docs.cartographer3d.com, Klipper Setup).
+    // retract when Z homes on it (docs.cartographer3d.com, Klipper Setup). Z on a switch keeps the switch's retract
+    // (Voron's guide: 3 mm, so the switch homes with two touches).
     const mid = carto ? bedSize(x) : null;
     parts.push(
       formatSection('bed_mesh', [
@@ -364,7 +367,7 @@ export function writeHardwareCfg(x: HardwareInput): WrittenFile {
         ...(mid ? [['zero_reference_position', `${mid.x / 2},${mid.y / 2}`] as [string, string]] : []),
       ]),
     );
-    if (carto) parts.push(formatSection('stepper_z', [['homing_retract_dist', 0]]));
+    if (carto && !x.zOnSwitch) parts.push(formatSection('stepper_z', [['homing_retract_dist', 0]]));
     if (dock) {
       // RavenOS klippy/extras/raven_dock_probe.py; the dock's position is the user's, in printer.cfg (Q238)
       parts.push('[raven_dock_probe]');

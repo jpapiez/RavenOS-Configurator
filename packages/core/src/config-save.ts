@@ -242,6 +242,7 @@ export function writeRavenOsCfg(x: RavenConfigInput): WrittenFile & { missing: s
     boards: { main: x.main.id, toolboards: tbIds },
     hw: { heads: x.hw.heads, controllerFan: x.hw.controllerFan, chamberLighting: x.hw.chamberLighting, chamberAirFilter: x.hw.chamberAirFilter, toolheadAlignmentSystem: x.hw.toolheadAlignmentSystem },
     ...(x.noCpapPin?.length ? { noCpapPin: x.noCpapPin } : {}),
+    ...(zSwitch ? { zOnSwitch: true } : {}),
     probeSerial: links.probeSerial,
     pins,
   });

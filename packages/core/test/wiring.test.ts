@@ -79,8 +79,8 @@ describe('the sockets in the printer’s running config', () => {
 });
 
 describe('Voron V2.4: Z homes on its switch, the probe levels the gantry', () => {
-  const write = (hw: Partial<RavenSaveState['hw']>) => {
-    const g = ravenFiles({ files: FILES, printer: V24.printer, hw: { ...V24.hw, ...hw }, motors: V24.motors, main: V24.main, toolboards: V24.toolboards, serials: [], canInterface: V24.canInterface, editable: false, autotune: null }, null, []);
+  const write = (hw: Partial<RavenSaveState['hw']>, serials: string[] = []) => {
+    const g = ravenFiles({ files: FILES, printer: V24.printer, hw: { ...V24.hw, ...hw }, motors: V24.motors, main: V24.main, toolboards: V24.toolboards, serials, canInterface: V24.canInterface, editable: false, autotune: null }, null, []);
     return g.ravenos.text + g.top.text;
   };
   // RavenOS.cfg and printer.cfg each hold part of a section.
@@ -101,6 +101,19 @@ describe('Voron V2.4: Z homes on its switch, the probe levels the gantry', () =>
   it('probe (or no choice): as before', () => {
     expect(write({ zHome: 'probe' })).toBe(write({}));
     expect(sec(write({}), 'stepper_z')).toContain('probe:z_virtual_endstop');
+  });
+  it('a Cartographer levelling with Z on the switch: the switch keeps the guide’s 3 mm retract (two touches); on the Cartographer, 0', () => {
+    const carto = (zHome: 'switch' | 'probe') => {
+      const hw = { zHome, zSwitchXY: '233.5,248', heads: V24.hw.heads.map((h, i) => (i === 0 ? { ...h, probe: 'micron-cartographer' } : h)) };
+      return sec(write(hw, ['/dev/serial/by-id/usb-cartographer_cartographer_42-if00']), 'stepper_z');
+    };
+    const onSwitch = carto('switch');
+    expect(onSwitch).toContain('endstop_pin: z_endstop_pin');
+    expect(onSwitch).toMatch(/^homing_retract_dist: 3$/m);
+    expect(onSwitch).not.toMatch(/^homing_retract_dist: 0$/m);
+    const onCarto = carto('probe');
+    expect(onCarto).toContain('endstop_pin: probe:z_virtual_endstop');
+    expect(onCarto).toMatch(/^homing_retract_dist: 0$/m);
   });
   it('the build check refuses a switch without its X,Y and tells you to calibrate with one', () => {
     const probe = (hw: Partial<RavenSaveState['hw']>) => buildChecks(FILES, { ...V24, hw: { ...V24.hw, ...hw } }, write(hw)).find((c) => c.id === 'probe')!;
