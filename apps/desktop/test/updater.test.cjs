@@ -70,7 +70,8 @@ test('knows how it was installed', () => {
   assert.equal(k({ packaged: false, platform: 'linux' }), 'source');
 });
 
-test('AppImage: replaced under its own name; a read-only folder is explained', async (t) => {
+// AppImage is Linux-only; Windows has no exec bit or read-only folders by mode.
+test('AppImage: replaced under its own name; a read-only folder is explained', { skip: process.platform === 'win32' }, async (t) => {
   const d = tmp(t);
   fs.writeFileSync(path.join(d, 'new'), 'new');
   fs.writeFileSync(path.join(d, 'R.AppImage'), 'old');
