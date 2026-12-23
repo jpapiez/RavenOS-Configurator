@@ -240,6 +240,9 @@ describe('PrintersForAnts Micron+ from its library defaults', () => {
     const kept = '[mcu cartographer]\nserial: /dev/c\n\n[cartographer]\nmcu: cartographer\n';
     expect(ravenFiles(input, top, [], { keptRavenos: kept }).top.text).toContain('#*# [cartographer scan_model default]');
     expect(ravenFiles(input, top, [], { keptRavenos: null }).top.text).not.toContain('cartographer scan_model');
+    // Both files count, not only the kept one: a part only the new RavenOS.cfg has keeps its printer.cfg lines.
+    const withPid = '[extruder]\ndir_pin: e\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*#\n#*# [extruder]\n#*# pid_kp = 20\n';
+    expect(ravenFiles(input, withPid, [], { keptRavenos: kept }).top.text).toContain('#*# [extruder]\n#*# pid_kp = 20');
   });
   it('the probe serial is T0’s probe’s (the one written), never another head’s: Cartographer on T0, Beacon on T1', () => {
     const serials = ['/dev/serial/by-id/usb-Beacon_Beacon_RevH_FC1-if00', '/dev/serial/by-id/usb-cartographer_cartographer_42-if00'];

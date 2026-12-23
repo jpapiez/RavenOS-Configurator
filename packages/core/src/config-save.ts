@@ -353,7 +353,7 @@ export function ravenFiles(
     return r;
   });
   // A part's calibration stays while either RavenOS.cfg the Summary may keep has it (the build check refuses one left without its part)
-  const clean = dropGoneParts(top.text, opts.keptRavenos ? `\n${opts.keptRavenos}` : full.text, opts.lastTop ?? null);
+  const clean = dropGoneParts(top.text, opts.keptRavenos ? `${full.text}\n${opts.keptRavenos}` : full.text, opts.lastTop ?? null);
   const text = withReminders(clean.text, full.text, x.printer.id, x.files);
   const all = [...notes, ...clean.notes];
   // the merge base keeps the Configurator's value where the user's stays, so a kept line stays theirs next time
