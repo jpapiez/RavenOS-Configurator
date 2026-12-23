@@ -140,9 +140,22 @@ describe('Voron Trident: the inductive probe on Voron’s port per board, and th
     expect(probes('btt-manta-m8p-20')).toBe('Voron Inductive Probe (Trident) · M4-STOP port');
     expect(probes('btt-kraken')).toBe('Voron Inductive Probe (Trident) · IND-DET port');
     expect(probes('btt-octopus-11')).toBe('Voron Inductive Probe (Trident) · PROBE port');
+    // a board Voron's files don't name: no connector
+    expect(probes('btt-octopus-max-ez')).toBe('Voron Inductive Probe (Trident)');
     const st = on('btt-manta-m8p-20');
     const lines = buildChecks(FILES, st, write(st)).find((c) => c.id === 'probe')!.lines;
     expect(lines.find((l) => /connector/.test(l))).toMatch(/^Plug the Voron Inductive Probe \(Trident\) into the M4-STOP connector on .*M8P/);
+    // a kept config reading the probe elsewhere (BTT's PD8, a toolboard): the guide's wiring, not an instruction
+    for (const used of ['PD8', 'toolboard_t0:probe_pin']) {
+      const l = buildChecks(FILES, st, `${write(st)}\n[probe]\npin: ${used}\n`).find((c) => c.id === 'probe')!.lines;
+      expect(l.some((x) => /^Plug the/.test(x))).toBe(false);
+      expect(l.find((x) => /connector/.test(x))).toMatch(new RegExp(`^The guide wires the Voron Inductive Probe \\(Trident\\) to the M4-STOP connector on .*M8P.* \\(PF1\\); this config reads it on ${used}`));
+    }
+    // on T0's toolboard the Hardware list names no main-board connector
+    const o11 = on('btt-octopus-11');
+    expect(buildChecks(FILES, o11, write(o11)).find((c) => c.id === 'probe')!.lines.find((x) => /connector/.test(x))).toMatch(/^Plug the Voron Inductive Probe \(Trident\) into the PROBE connector on /);
+    const onEbb = (hwListsFromData(FILES, { controlboard: 'btt-manta-m8p-20', toolheads: [{ toolNumber: 0, toolboard: 'btt-ebb36-12' }] }).probes as { id: string; title: string }[]).find((p) => p.id === 'voron-inductive')!;
+    expect(onEbb.title).toBe('Voron Inductive Probe (Trident)');
   });
   it('a board override only replaces a pin: a non-pin option or a non-pin value keeps the probe file’s', () => {
     const f = 'configuration/z-probe/voron-inductive.cfg';

@@ -229,7 +229,9 @@ export function hwListsFromData(files: Record<string, string>, config: Record<st
     hotends: partList(files, 'hotends'),
     extruders: partList(files, 'extruders'),
     probes: partList(files, 'z-probe').map((o) => {
-      const port = probePort(files, o.id, config.controlboard);
+      // the connector is on the main board: a probe on T0's toolboard isn't plugged there
+      const t0 = heads.find((h) => h.toolNumber === 0) ?? heads[0];
+      const port = typeof t0?.toolboard === 'string' && t0.toolboard ? undefined : probePort(files, o.id, config.controlboard);
       return port ? { ...o, title: `${o.title} · ${port} port` } : o;
     }),
     thermistors: thermistors(),
