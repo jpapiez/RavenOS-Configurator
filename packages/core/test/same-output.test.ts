@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ravenFiles, type RavenSaveState } from '../src/config-save.js';
+import { libraryFanChoice } from '../src/fan-profiles.js';
 import { moveSlotNames, slotsOf } from '../src/motion.js';
 import { FILES } from './library.js';
 
@@ -41,6 +42,21 @@ describe('same output from our library as from RatOS data', () => {
       });
     }
   }
+});
+
+describe('a CPAP pin you set on a printer without the guide’s fan swap: the merge base keeps it (printer.cfg isn’t “changed on disk” after the save)', () => {
+  it('v-core-3', () => {
+    const st = JSON.parse(fs.readFileSync(path.join(FX, 'v-core-3.state.json'), 'utf8')) as RavenSaveState;
+    const hw = { ...st.hw, heads: st.hw.heads.map((h, i) => (i ? h : { ...h, partFan: libraryFanChoice('CPAP-BLOWER') })) };
+    const write = (disk: string | null, lastTop: string | null) =>
+      ravenFiles({ files: FILES, printer: { ...st.printer, size: '300' }, hw, motors: st.motors, main: st.main, toolboards: st.toolboards, serials: SERIALS, canInterface: st.canInterface, editable: false, autotune: null }, disk, st.ownIncludes ?? [], { lastTop });
+    const fresh = write(null, null).top;
+    const own = fresh.text.replace(/^(aliases: cpap_pin_t0=).*$/m, '$1PB0');
+    expect(own).not.toBe(fresh.text);
+    const saved = write(own, fresh.base).top;
+    expect(saved.text).toMatch(/^aliases: cpap_pin_t0=PB0$/m);
+    expect(saved.base).toMatch(/^aliases: cpap_pin_t0=PB0$/m);
+  });
 });
 
 describe('filament sensor pins are in RavenOS.cfg only (user 2026-12-19)', () => {

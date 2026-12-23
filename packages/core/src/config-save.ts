@@ -380,7 +380,7 @@ export function ravenFiles(
   const text = withReminders(clean.text, full.text, x.printer.id, x.files);
   const all = [...notes, ...clean.notes];
   // the merge base keeps the Configurator's value where the user's stays, so a kept line stays theirs next time
-  return { ravenos, top: { ...top, text, base: cpapBase(mergeBase(text, all), mineCpap) }, notes: all };
+  return { ravenos, top: { ...top, text, base: cpapBase(mergeBase(text, all), mineCpap.filter((c) => c.was)) }, notes: all };
 }
 
 /** The given whole lines taken out of a text (an old reminder the block now writes itself). */
