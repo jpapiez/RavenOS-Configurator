@@ -76,6 +76,8 @@ import {
   type AutotuneDb,
   linkedAddons,
   type BlockNote,
+  type BuildCheck,
+  checksKey,
   type OwnCheck,
 } from '@r3dtech/core';
 import type { Connected } from './FirstBoot';
@@ -250,6 +252,9 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
   const [boardsMissing, setBoardsMissing] = useState<string[]>([]);
   /** Q345: printer.cfg's YOUR PRINTER notes from the last plan, and the lines where "Use Configurator's" was pressed. */
   const [blockNotes, setBlockNotes] = useState<BlockNote[]>([]);
+  // Build checks (2026-12-23): what the files say about sockets, Z drive, probe and heaters; ticked per check, for these exact checks.
+  const [checks, setChecks] = useState<BuildCheck[] | null>(null);
+  const [ticked, setTicked] = useState<{ key: string; ids: string[] }>({ key: '', ids: [] });
   const [useOurs, setUseOurs] = useState<string[]>([]);
   // Q348: your files on the printer the save leaves alone, and the ones you set to "Use Configurator's".
   const [own, setOwn] = useState<OwnCheck>({ notes: [], states: {} });
@@ -258,6 +263,9 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
   const [merged, setMerged] = useState<Record<string, string>>({});
   const [fileIg, setFileIg] = useState<string[]>([]);
   const [save, setSave] = useState<SaveState>({ state: 'edit', stage: 0 });
+  // "Install the add-ons first" (see provisionAddons).
+  const [provision, setProvision] = useState<{ state: 'running' | 'done' | 'failed'; rows: AddonRow[]; error?: string } | null>(null);
+  const provisioned = useRef(false); // something got installed: Klipper restarts after the save even if the save's own run finds it there
   // Edit on a Summary section: remember it, so that step shows "Back to Summary" (user 2026-12-06: no walking all steps again).
   const [fromSummary, setFromSummary] = useState(false);
   // Furthest inner step reached: the side list keeps its ticks after jumping back.
@@ -267,6 +275,9 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
     if (inner === SUMMARY) setFromSummary(false);
   }, [inner, reached]);
   const filesReq = useRef(0);
+  const checksReq = useRef(0);
+  /** The Summary's file choices (SaveLists, as JSON) the shown build checks are of. */
+  const checksFor = useRef('');
 
   // Q22: continue where you left off with this printer (not in screenshot links with ?pick=).
   useEffect(() => {
@@ -524,21 +535,54 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
         }
       : null;
   const fullKey = ravenState ? JSON.stringify(ravenState) : '';
+  // The build checks are of the files as the save will leave them, so they go with the same choices the save sends
+  // (overwrite, skip, merged): saveLists of the rows shown. When those change, the checks are read again (refreshChecks).
+  const listsNow = Array.isArray(files) ? saveLists(files, fileOw, fileIg, merged) : null;
+  // Your own files (add-ons, macros) are written right after the config: the checks include them as written.
+  const ownNow = { addons, useOurs: ownUseOurs };
+  const listsKey = listsNow ? JSON.stringify([listsNow, ownNow]) : '';
   const loadFiles = () => {
     if (!pi || !ravenState) return;
     setFiles('loading');
+    setChecks(null);
     const n = ++filesReq.current; // only the newest answer counts (the config changes while motors and lists arrive)
-    host.pi.ravenFiles(pi.address, ravenState).then(
+    ++checksReq.current;
+    const L = saveLists(Array.isArray(files) ? files : [], fileOw, fileIg, merged);
+    const own = ownNow;
+    host.pi.ravenFiles(pi.address, ravenState, L, own).then(
       (r) => {
         if (n !== filesReq.current) return;
+        checksFor.current = JSON.stringify([L, own]);
         setFiles(r.rows);
         setBoardsMissing(r.missing);
         setBlockNotes(r.blockNotes ?? []);
+        setChecks(r.checks ?? null);
         setRavenEditable(r.editable);
       },
       (e: unknown) => n === filesReq.current && setFiles({ error: errorText(e instanceof Error ? e.message : String(e)) }),
     );
   };
+  /** Read the build checks again for the current choices (the rows stay as shown). */
+  const refreshChecks = () => {
+    if (!pi || !ravenState || !listsNow) return;
+    setChecks(null);
+    const n = filesReq.current;
+    const c = ++checksReq.current;
+    const key = listsKey;
+    host.pi.ravenFiles(pi.address, ravenState, listsNow, ownNow).then(
+      (r) => {
+        if (n !== filesReq.current || c !== checksReq.current) return;
+        checksFor.current = key;
+        setChecks(r.checks ?? null);
+      },
+      (e: unknown) => n === filesReq.current && c === checksReq.current && setFiles({ error: errorText(e instanceof Error ? e.message : String(e)) }),
+    );
+  };
+  useEffect(() => {
+    if (inner !== SUMMARY || !listsKey || listsKey === checksFor.current || save.state === 'saving' || save.state === 'saved') return;
+    refreshChecks();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inner, listsKey, save.state]);
   const switchEditable = async (v: boolean) => {
     if (!pi) return;
     setRavenEditable(await host.pi.ravenSetEditable(pi.address, v));
@@ -595,6 +639,46 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
       );
     }, 30000);
   };
+  const checksNow = checks ? checksKey(checks) : '';
+  const tickedIds = ticked.key === checksNow ? ticked.ids : [];
+  const confirmed = checks && checks.every((c) => tickedIds.includes(c.id)) ? checksNow : undefined;
+  /**
+   * The add-ons the hardware needs, installed one after the other (ravenos-addon.sh; GitHub-linked ones the same way):
+   * their files only. The installer never edits printer.cfg and keeps a config folder that's there, so nothing includes
+   * them before the config is written, and Klipper isn't restarted. `failed`: the add-on that stopped it, and why.
+   */
+  const installAddons = async (address: string, show: (rows: AddonRow[]) => void): Promise<{ rows: AddonRow[]; changed: boolean; failed?: string }> => {
+    const plugins = willInstall(addons, (hw?.heads ?? []).map((h) => h.probe), motorDrivers);
+    let rows: AddonRow[] = plugins.map((x) => ({ name: x.name, state: 'waiting' }));
+    show(rows);
+    let changed = false;
+    for (const [n, x] of plugins.entries()) {
+      const set = (patch: Partial<AddonRow>) => {
+        rows = rows.map((r, i) => (i === n ? { ...r, ...patch } : r));
+        show(rows);
+      };
+      set({ state: 'installing' });
+      try {
+        const r = x.piId ? await host.pi.installAddon(address, x.piId, (line) => set({ line })) : await host.pi.installLinked(address, x.repo, (line) => set({ line }));
+        set({ state: r, line: undefined });
+        if (r === 'installed') changed = true;
+      } catch (e) {
+        set({ state: 'failed', line: undefined });
+        return { rows, changed, failed: `${x.name}: ${e instanceof Error ? e.message : String(e)}` };
+      }
+    }
+    return { rows, changed };
+  };
+  // "Install the add-ons first" (a first install: a unit's config comes with its add-on, and the build checks need to
+  // read it). Then the checks are read again; the save still needs every one confirmed.
+  const provisionAddons = async () => {
+    if (!pi) return;
+    setProvision({ state: 'running', rows: [] });
+    const r = await installAddons(pi.address, (rows) => setProvision((p) => ({ state: p?.state ?? 'running', rows })));
+    if (r.changed) provisioned.current = true;
+    setProvision({ state: r.failed ? 'failed' : 'done', rows: r.rows, ...(r.failed ? { error: r.failed } : {}) });
+    if (!r.failed) loadFiles();
+  };
   const runSave = async () => {
     if (!pi || !ravenState) return;
     const fail = (stage: number, e: unknown, backup?: string) =>
@@ -608,45 +692,38 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
     } catch (e) {
       return fail(0, e);
     }
-    setSave({ state: 'saving', stage: 1, backup });
+    // §2a, provision before activation: the add-ons the hardware needs go on first, one after the other (ravenos-addon.sh,
+    // GitHub-linked ones the same way). That only puts their files on the Pi (the installer never edits printer.cfg and
+    // keeps a config folder that's there): nothing includes them before the config below is written, and Klipper isn't
+    // restarted. So the build checks read an MMU unit's config as the save will include it. A failed one stops here,
+    // with none of your configuration written.
+    const plugins = willInstall(addons, (hw?.heads ?? []).map((h) => h.probe), motorDrivers);
+    setSave({ state: 'saving', stage: 1, backup, addons: [] });
+    const inst = await installAddons(pi.address, (rows) => setSave((s) => ({ ...s, addons: rows })));
+    let rows = inst.rows;
+    let addonChanged = inst.changed || provisioned.current;
+    if (inst.failed) return fail(1, new Error(`${inst.failed} · none of your configuration was written, Klipper was not restarted. Save again to retry.`), backup);
+    // The config and your own files in one step, both from the plan the build checks were made of (raven-save checks
+    // it against your confirmation, then writes exactly that).
+    setSave({ state: 'saving', stage: 2, backup, addons: rows });
     let results;
-    try {
-      const L = saveLists(Array.isArray(files) ? files : [], fileOw, fileIg, merged);
-      results = await host.pi.ravenSave(pi.address, ravenState, L.overwriteFiles, L.skipFiles, L.mergedFiles, !newInstall);
-    } catch (e) {
-      return fail(1, e, backup);
-    }
-    setSave({ state: 'saving', stage: 2, backup, results });
-    setUseOurs([]); // written: the app's value is now the merge base
     let own;
     try {
-      own = await host.pi.writeOwnFiles(pi.address, addons, ownUseOurs);
-      setOwnUseOurs([]);
+      const L = saveLists(Array.isArray(files) ? files : [], fileOw, fileIg, merged);
+      const r = await host.pi.ravenSave(pi.address, { ...ravenState, ...(confirmed ? { confirmed } : {}) }, L.overwriteFiles, L.skipFiles, L.mergedFiles, !newInstall, { addons, useOurs: ownUseOurs });
+      results = r.files;
+      own = r.own ?? { written: [], removed: [], skipped: [], printerCfg: 'unchanged' as const };
     } catch (e) {
+      // e.g. the build checks changed on the printer since you ticked them (or an add-on just brought new files): show
+      // the checks as they are now.
+      refreshChecks();
       return fail(2, e, backup);
     }
-    // §2a: the add-ons the hardware needs, one after the other (ravenos-addon.sh). Those by GitHub link
-    // go the same way. A failed one stops here: Klipper isn't restarted on a config whose module is missing.
-    const plugins = willInstall(addons, (hw?.heads ?? []).map((h) => h.probe), motorDrivers);
-    let rows: AddonRow[] = plugins.map((x) => ({ name: x.name, state: 'waiting' }));
-    const setRow = (n: number, patch: Partial<AddonRow>) => {
-      rows = rows.map((r, i) => (i === n ? { ...r, ...patch } : r));
-      setSave((s) => ({ ...s, addons: rows }));
-    };
+    setUseOurs([]); // written: the app's value is now the merge base
+    setOwnUseOurs([]);
+    provisioned.current = false;
+    setProvision(null);
     setSave({ state: 'saving', stage: 3, backup, results, own, addons: rows });
-    let addonChanged = false;
-    for (const [n, x] of plugins.entries()) {
-      setRow(n, { state: 'installing' });
-      try {
-        const say = (line: string) => setRow(n, { line });
-        const r = x.piId ? await host.pi.installAddon(pi.address, x.piId, say) : await host.pi.installLinked(pi.address, x.repo, say);
-        setRow(n, { state: r, line: undefined });
-        if (r === 'installed') addonChanged = true;
-      } catch (e) {
-        setRow(n, { state: 'failed', line: undefined });
-        return fail(3, new Error(`${x.name}: ${e instanceof Error ? e.message : String(e)} · your files are saved, Klipper was not restarted. Save again to retry.`), backup);
-      }
-    }
     // A4: add-ons only for hardware that's used (the TMC4671 plugin) come off once nothing uses them. Config first, then
     // this, then one restart below. "absent" = it was never there: no row, nothing changed.
     for (const id of willRemove(plugins)) {
@@ -990,6 +1067,9 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
               canEditable
               onEditable={(v) => void switchEditable(v)}
               blockNotes={blockNotes}
+              checks={checks}
+              ticked={tickedIds}
+              onTick={(id, on) => setTicked({ key: checksNow, ids: on ? [...tickedIds.filter((x) => x !== id), id] : tickedIds.filter((x) => x !== id) })}
               onUseOurs={(id) => setUseOurs((u) => (u.includes(id) ? u : [...u, id]))}
               ownNotes={own.notes.filter((x) => !ownUseOurs.includes(x.path))}
               // A13: "Use Configurator's" on a file you changed on the printer = it gets written after all
@@ -999,6 +1079,8 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
               onMerged={(name, text) => setMerged((m) => { const n = { ...m }; if (text === null) delete n[name]; else n[name] = text; return n; })}
               save={save}
               onSave={() => void runSave()}
+              onProvision={() => void provisionAddons()}
+              provision={provision}
               onEdit={(n) => (setSave({ state: 'edit', stage: 0 }), setFromSummary(true), setInner(n - 1))}
               onBack={() => setInner(6)}
               onNext={onNext}

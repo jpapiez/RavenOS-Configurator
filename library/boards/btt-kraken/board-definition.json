@@ -33,9 +33,9 @@
  },
  "stepperSPI": {
   "software": {
-   "sclk": "PE12",
-   "mosi": "PE14",
-   "miso": "PE13"
+   "sclk": "PC6",
+   "mosi": "PC8",
+   "miso": "PC7"
   }
  },
  "integratedDrivers": {

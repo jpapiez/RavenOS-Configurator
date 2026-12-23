@@ -56,6 +56,12 @@ describe('Q334 YOUR PRINTER block', () => {
     expect(y.lines.map((l) => l.key)).toEqual(['dir_pin', 'rotation_distance', 'position_max', 'position_endstop']);
   });
 
+  it('keeps a section that had no options to begin with: [raven_dock_probe] switches the dock module on', () => {
+    const p = pullBlockLines('[bed_mesh]\nmesh_min: 20,27.5\n\n[raven_dock_probe]\n\n[gcode_macro RavenOS]\nvariable_homing_z_hop: 25\n');
+    expect(p.ravenos).toMatch(/^\[raven_dock_probe\]$/m);
+    expect(pullBlockLines('[raven_dock_probe]\n').ravenos).toContain('[raven_dock_probe]');
+  });
+
   it('a new printer gets the block with live lines and parking at the back (Q343)', () => {
     const { text, notes } = write(null, null);
     const region = blockRegion(text)!;

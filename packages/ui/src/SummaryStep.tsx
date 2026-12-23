@@ -49,6 +49,8 @@ import {
   noteId,
   fanTitle,
   macroNameOk,
+  type BuildCheck,
+  provisionable,
 } from '@r3dtech/core';
 
 /**
@@ -126,6 +128,10 @@ export interface SummaryProps {
   /** Q345 / Q344: printer.cfg's YOUR PRINTER lines you changed, removed or that moved there; "Use Configurator's" per line. */
   blockNotes?: BlockNote[];
   onUseOurs?(id: string): void;
+  /** Build checks of the files about to be written (null = not read yet); the save needs every one ticked. */
+  checks?: BuildCheck[] | null;
+  ticked?: string[];
+  onTick?(id: string, on: boolean): void;
   /** Q348: your files on the printer the save leaves alone; "Use Configurator's" per file. */
   ownNotes?: OwnNote[];
   /** A13: each file of yours against the printer's copy; empty until read. */
@@ -136,6 +142,9 @@ export interface SummaryProps {
   onMerged(name: string, text: string | null): void;
   save: SaveState;
   onSave(): void;
+  /** Install the add-ons before the save (files only), so the build checks can read a unit's config they bring. */
+  onProvision?(): void;
+  provision?: { state: 'running' | 'done' | 'failed'; rows: AddonRow[]; error?: string } | null;
   onEdit(inner: number): void;
   onBack(): void;
   onNext(): void;
@@ -292,7 +301,22 @@ export function SummaryStep(p: SummaryProps) {
   const rows = files.map((f) => ({ f, r: fileRow(f, p.ow.includes(f.fileName), p.ig.includes(f.fileName), p.merged[f.fileName] !== undefined) }));
   const [mergeOpen, setMergeOpen] = useState<string | null>(() => new URLSearchParams(window.location.search).get('merge'));
   const own = ownFiles(addons);
-  const block = Array.isArray(p.files) ? saveBlock(I, rows.map((x) => x.r)) : 'Reading the files from the Pi first';
+  const unticked = p.checks ? p.checks.filter((c) => !p.ticked?.includes(c.id)).length : 0;
+  const unread = [...new Set((p.checks ?? []).flatMap((c) => c.unread ?? []))];
+  // A first install: a unit's config comes with its add-on, so it can't be read before the add-on is installed.
+  const prov = provisionable(unread, addons);
+  const block = !Array.isArray(p.files)
+    ? 'Reading the files from the Pi first'
+    : (saveBlock(I, rows.map((x) => x.r)) ??
+      (p.checks === null
+        ? 'Reading the build checks first'
+        : prov.others.length
+          ? `${prov.others.join(', ')} can’t be read: printer.cfg includes it, so the build checks can’t be complete`
+          : prov.byAddons.length
+            ? `${prov.byAddons.join(', ')} comes with an add-on that isn’t on the printer yet: install the add-ons first, then check your build`
+          : unticked
+            ? `Confirm the ${unticked} build check${unticked > 1 ? 's' : ''} first (Check your build)`
+            : null));
   const errs = issueCount(I, 'error');
   const warns = issueCount(I, 'warning');
   const need = rows.some((x) => x.r.needsDecision);
@@ -330,6 +354,13 @@ export function SummaryStep(p: SummaryProps) {
             </button>
             <button className="btn sm" onClick={() => setKeepX([...keepX, x.xEndstopAsk!])}>
               No, on the main board
+            </button>
+          </div>
+        )}
+        {x.hotendAsk !== undefined && editing && (
+          <div className="sacts">
+            <button className="btn sm" onClick={() => p.onHw({ ...hw, picked: [...new Set([...hw.picked, `T${x.hotendAsk}.hotend`])], moved: hw.moved.filter((m) => m !== `T${x.hotendAsk}.hotend`) })}>
+              Yes, T{x.hotendAsk} has this hotend
             </button>
           </div>
         )}
@@ -796,6 +827,8 @@ export function SummaryStep(p: SummaryProps) {
         : 'so Klipper loads the new files (never during a print)';
   const STAGES: [string, string, boolean?][] = [
     ['Back up to this PC', p.save.backup ? `→ ${p.save.backup}` : 'your printer’s backup folder'],
+    // First: an add-on's files are on the Pi before the config that includes them is checked and written.
+    ['Install the add-ons', addonStage(p.plugins, p.save.addons)],
     [
       `Write ${files.length} config files`,
       p.save.results
@@ -803,7 +836,6 @@ export function SummaryStep(p: SummaryProps) {
         : `${files.map((f) => f.fileName).join(' · ')} · each old file is kept next to it as <name>-<date>.cfg (last 5)`,
     ],
     ['Write your own files', ownStage()],
-    ['Install the add-ons', addonStage(p.plugins, p.save.addons)],
     [p.save.restart === 'printing' ? 'Restart Klipper after the print' : 'Restart Klipper', restartLine],
     ['Ready for the reboot', 'the next step reboots the Pi and checks every board'],
   ];
@@ -865,6 +897,30 @@ export function SummaryStep(p: SummaryProps) {
       {mmu}
       {extras}
 
+      {p.checks && p.save.state !== 'saved' && (
+        <>
+          <h3 className="ch3">Check your build</h3>
+          <div className="hint" style={{ margin: '0 0 .5rem' }}>
+            What the files about to be written say about the parts that move and heat. Check each against your printer and tick it; nothing is written until all are ticked. Change anything and they need ticking again.
+          </div>
+          {p.checks.map((c) => (
+            <div key={c.id} className="panel" style={{ marginBottom: '.5rem' }}>
+              <label style={{ display: 'flex', gap: '.5rem', alignItems: 'flex-start', cursor: 'pointer' }}>
+                <input type="checkbox" checked={!!p.ticked?.includes(c.id)} disabled={!editing} onChange={(e) => p.onTick?.(c.id, e.target.checked)} />
+                <span>
+                  <b>{c.title}</b>: {c.ask}
+                </span>
+              </label>
+              <ul className="mono" style={{ margin: '.35rem 0 0', paddingLeft: '1.6rem' }}>
+                {c.lines.map((l, n) => (
+                  <li key={n}>{l}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </>
+      )}
+
       <h3 className="ch3">Configuration Files</h3>
       <div className="hint" style={{ margin: '0 0 .5rem' }}>
         What this save does to each file on the printer.
@@ -887,6 +943,21 @@ export function SummaryStep(p: SummaryProps) {
       </div>
       {prog}
 
+      {!prov.others.length && prov.byAddons.length > 0 && p.onProvision && p.save.state !== 'saving' && p.save.state !== 'saved' && (
+        <div className="full awarn" style={{ margin: '0 0 12px' }}>
+          <b>Install the add-ons first</b>
+          <br />
+          {prov.byAddons.join(', ')} comes with its add-on, which isn’t on the printer yet. Installing puts the add-ons’ files on the
+          printer only: nothing includes them and Klipper isn’t restarted until you confirm the build checks and save.
+          {p.provision?.rows.length ? <div className="sub">{p.provision.rows.map((r) => `${r.name}: ${r.state}`).join(' · ')}</div> : null}
+          {p.provision?.state === 'failed' && <div className="serr">{p.provision.error}</div>}
+          <div className="sacts">
+            <button className="btn sm" disabled={p.provision?.state === 'running'} onClick={p.onProvision}>
+              {p.provision?.state === 'running' ? 'Installing…' : p.provision?.state === 'failed' ? 'Try again' : 'Install the add-ons'}
+            </button>
+          </div>
+        </div>
+      )}
       <div className="ps-next">
         {editing ? <button className="btn" onClick={p.onBack}>← Extras &amp; settings</button> : <span />}
         {p.save.state === 'saved' ? (

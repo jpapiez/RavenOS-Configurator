@@ -18,6 +18,9 @@ import { autosaveBlock, writeTopPrinterCfg } from './config-top.js';
 import { BRUSH_HEAD_OLD, CHAMBER_HEAD_OLD, brushTemplate, freshLayout, chamberTemplate, cpapLive, cpapTemplate, hasCpapPins, updateCpap, blockRegion, type CpapPin, dropSensorPins, ledTemplate, mergeBase, mergeBlock, printChoices, pullBlockLines, type BlockNote, type BlockSection } from './printer-block.js';
 import { dropGoneParts } from './gone-parts.js';
 import { parseCfg } from './klipper-cfg.js';
+import { lastIncludes, planOwnFiles, withOwnIncludes, type OwnPlan } from './own-files.js';
+import type { AddonState } from './addons.js';
+import { buildChecks, type BuildCheck } from './build-check.js';
 import { printerFrame } from './printer-frames.js';
 import { BEACON_REMINDER, HEATER, heatersWithControl, isOldPidReminder, pidHint, startOptions, withReminders } from './heater-start.js';
 import type { HwState } from './hardware.js';
@@ -385,6 +388,141 @@ export interface RavenWriteResult {
   backup?: string;
 }
 
+/** The Summary's choices per file (saveLists makes them). */
+export interface SaveLists {
+  overwriteFiles: string[];
+  skipFiles: string[];
+  mergedFiles: { fileName: string; content: string }[];
+}
+
+/**
+ * What the save does with one reviewed file, and what the file then holds on the printer. The writer and the build
+ * checks both use this, so the checks are of what the save leaves on the printer.
+ */
+export function fileTarget(f: ConfigFile, lists: SaveLists): { merged: boolean; write: boolean; target: string; after: string | null } {
+  const m = lists.mergedFiles.find((x) => x.fileName === f.fileName);
+  const target = m ? m.content : (f.newContent ?? '');
+  const write = !lists.skipFiles.includes(f.fileName) && (!!m || f.state === 'created' || !!f.overwrite || lists.overwriteFiles.includes(f.fileName));
+  const unchanged = f.state === 'unchanged' && !m;
+  return { merged: !!m, write, target, after: unchanged || write ? target : (f.diskContent ?? null) };
+}
+
+/** Each reviewed file as it will be on the printer after the save (null = not there). */
+export function filesAfter(rows: ConfigFile[], lists: SaveLists): Record<string, string | null> {
+  return Object.fromEntries(rows.map((f) => [f.fileName, fileTarget(f, lists).after]));
+}
+
+/** Klipper's SAVE_CONFIG block (#*# lines) as config text; Klipper applies it last. */
+export function saveConfigText(text: string): string {
+  return text
+    .split(/\r?\n/)
+    .filter((l) => l.startsWith('#*#'))
+    .map((l) => l.replace(/^#\*#\s?/, ''))
+    .join('\n');
+}
+
+const GLOB = /[*?[]/;
+/** A Klipper include glob (Python glob: * and ? stay within one folder) as a RegExp over paths under config/. */
+function globRe(glob: string): RegExp {
+  let re = '';
+  for (let i = 0; i < glob.length; i++) {
+    const c = glob[i]!;
+    if (c === '*') re += '[^/]*';
+    else if (c === '?') re += '[^/]';
+    else if (c === '[') {
+      const end = glob.indexOf(']', i + 2);
+      if (end < 0) re += '\\[';
+      else {
+        const body = glob.slice(i + 1, end);
+        re += `[${body.startsWith('!') ? `^${body.slice(1)}` : body}]`;
+        i = end;
+      }
+    } else re += c.replace(/[.+^${}()|\\\/]/g, '\\$&');
+  }
+  return new RegExp(`^${re}$`);
+}
+/** The files an include line names: a glob's matches in `list` (sorted, as Klipper does), else the one path. */
+const includeTargets = (path: string, list: string[] | undefined): string[] | null =>
+  GLOB.test(path) ? (list ? list.filter((p) => globRe(path).test(p)).sort() : null) : [path];
+const INCLUDE_LINE = /^\[include\s+(\S(?:.*\S)?)\s*\]\s*$/;
+/**
+ * Where an include line points, as a path under config/: relative to the including file, or through the printer's config
+ * folder when written absolute (/home/<user>/printer_data/config/…, ~/printer_data/config/…). A glob's brackets stay
+ * whole ("timelapse.cf[g]"). undefined = not an include line; path null = outside config/ (raw: as written).
+ */
+function includePath(line: string, file: string): { path: string | null; raw: string } | undefined {
+  const m = INCLUDE_LINE.exec(line.replace(/(^|\s)[#;].*$/, '').trim());
+  if (!m || /^\s/.test(line)) return undefined;
+  const raw = m[1]!;
+  const root = /^(?:~|\/home\/[^/]+)\/printer_data\/config\/(.*)$/.exec(raw);
+  if (!root && /^[/~]/.test(raw)) return { path: null, raw };
+  const p = root ? root[1]! : (file.includes('/') ? file.slice(0, file.lastIndexOf('/') + 1) : '') + raw;
+  const parts: string[] = [];
+  for (const x of p.split('/')) {
+    if (!x || x === '.') continue;
+    if (x === '..') {
+      if (!parts.length) return { path: null, raw };
+      parts.pop();
+    } else parts.push(x);
+  }
+  return { path: parts.join('/'), raw };
+}
+/** The include paths (under config/) in one file's text. */
+const includesIn = (text: string, file: string): string[] => text.split(/\r?\n/).flatMap((l) => (includePath(l, file)?.path ? [includePath(l, file)!.path!] : []));
+
+/**
+ * printer.cfg with its includes put in place (as Klipper reads it) and its SAVE_CONFIG block last. `read` gives an
+ * included file's text by its path under config/ (null = not readable: listed in `unresolved`). An include is
+ * relative to the file that has it (includePath). A glob is expanded over `list` (the paths under config/ after the
+ * save); without a list it's unresolved. Loops and includes outside config/ are unresolved.
+ */
+export function effectiveConfig(top: string, read: (path: string) => string | null, list?: string[]): { text: string; unresolved: string[] } {
+  const unresolved: string[] = [];
+  const miss = (p: string) => void (unresolved.includes(p) || unresolved.push(p));
+  const expand = (text: string, file: string, seen: string[]): string =>
+    text
+      .split(/\r?\n/)
+      .map((l) => {
+        const inc = includePath(l, file);
+        if (!inc) return l;
+        if (inc.path === null) return miss(inc.raw), '';
+        const path = inc.path;
+        const targets = includeTargets(path, list);
+        if (!targets) return miss(path), '';
+        return targets
+          .map((t) => {
+            const body = seen.includes(t) || seen.length > 32 ? null : read(t);
+            if (body === null) return miss(t), '';
+            return expand(body.replace(/^#\*#.*$/gm, ''), t, [...seen, t]);
+          })
+          .join('\n');
+      })
+      .join('\n');
+  return { text: `${expand(top.replace(/^#\*#.*$/gm, ''), 'printer.cfg', [])}\n${saveConfigText(top)}`, unresolved };
+}
+
+/**
+ * The files printer.cfg includes, by path under config/, read from the Pi, and the paths under config/ after the save
+ * (for globs). `have` = files known already (the files as they'll be after the save; null = not there): not read, but
+ * what they include is.
+ */
+export async function readIncludes(mr: Pick<Mr, 'downloadText' | 'listFiles'>, top: string, have: Record<string, string | null>): Promise<{ files: Record<string, string | null>; list: string[] }> {
+  const out: Record<string, string | null> = { ...have };
+  let list: string[] | undefined;
+  const paths = async () =>
+    (list ??= [...new Set([...(await mr.listFiles('config')).map((e) => e.path), ...Object.keys(have)])].filter((p) => have[p] !== null));
+  const queue = [...includesIn(top, 'printer.cfg'), ...Object.entries(have).flatMap(([p, t]) => (t ? includesIn(t, p) : []))];
+  for (let n = 0; queue.length && n < 60; n++) {
+    const inc = queue.shift()!;
+    for (const path of includeTargets(inc, GLOB.test(inc) ? await paths() : undefined) ?? []) {
+      if (path in out) continue;
+      out[path] = await readConfigText(mr, path);
+      if (out[path]) queue.push(...includesIn(out[path]!, path));
+    }
+  }
+  return { files: out, list: await paths() };
+}
+
 /**
  * Write the reviewed files (the Summary's overwrite / skip / merged lists, as saveLists makes them). Before a file
  * is replaced, its old text is copied next to it as `<name>-<date>.cfg` and only the last 5 such copies stay (RatOS).
@@ -393,7 +531,7 @@ export interface RavenWriteResult {
 export async function writeRavenFiles(
   mr: Mr,
   rows: ConfigFile[],
-  lists: { overwriteFiles: string[]; skipFiles: string[]; mergedFiles: { fileName: string; content: string }[] },
+  lists: SaveLists,
   editable: boolean,
   now = new Date(),
   /** Q328 = 1: a new install (built and written by the app) keeps no backup copies; later saves do. */
@@ -404,14 +542,12 @@ export async function writeRavenFiles(
   const out: RavenWriteResult[] = [];
   let listing: string[] | null = null;
   for (const f of rows) {
-    const merged = lists.mergedFiles.find((m) => m.fileName === f.fileName);
-    const target = merged ? merged.content : (f.newContent ?? '');
+    const { merged, target, write } = fileTarget(f, lists);
     if (f.state === 'unchanged' && !merged) {
       mem.lastSaved[f.fileName] = f.baseContent ?? target;
       out.push({ fileName: f.fileName, action: 'unchanged' });
       continue;
     }
-    const write = !lists.skipFiles.includes(f.fileName) && (merged || f.state === 'created' || f.overwrite || lists.overwriteFiles.includes(f.fileName));
     if (!write) {
       out.push({ fileName: f.fileName, action: 'skipped' });
       continue;
@@ -564,6 +700,8 @@ export interface RavenSaveState {
   ownIncludes: string[];
   /** Q345: YOUR PRINTER lines where "Use Configurator's" was pressed (section/key). */
   useOurs?: string[];
+  /** Build checks confirmed in the Summary (checksKey of what was shown); the save refuses without a match. */
+  confirmed?: string;
 }
 
 /** The USB devices on the Pi now (by-id paths), from Moonraker. */
@@ -583,11 +721,56 @@ export async function planRavenSave(
   s: RavenSaveState,
   /** The Pi's motor_database.cfg as just read (or the PC's last copy); null = Klipper's defaults for every motor. */
   motorDb: string | null = null,
-): Promise<{ rows: ConfigFile[]; missing: string[]; editable: boolean; blockNotes: BlockNote[] }> {
+  /** The Summary's choices: the checks are of the files as these leave them. */
+  lists: SaveLists = { overwriteFiles: [], skipFiles: [], mergedFiles: [] },
+  /** Your own files as the save writes them next (the checks include them). */
+  own?: OwnSave,
+): Promise<{ rows: ConfigFile[]; missing: string[]; editable: boolean; blockNotes: BlockNote[]; checks: BuildCheck[]; ownPlan?: OwnPlan }> {
   const [serials, mem, ravenosOnDisk, topOnDisk] = await Promise.all([piSerials(mr), readMemory(mr), readConfigText(mr, RAVENOS_CFG), readConfigText(mr, 'printer.cfg')]);
   const autotune = motorDb ? parseMotorDb(motorDb) : null;
   const gen = ravenFiles({ files, printer: s.printer, hw: s.hw, motors: s.motors, main: s.main, toolboards: s.toolboards, ...(s.extras?.length ? { extras: s.extras } : {}), serials, canInterface: s.canInterface, editable: mem.editable, autotune }, topOnDisk, s.ownIncludes, { lastTop: mem.lastSaved['printer.cfg'] ?? null, useOurs: s.useOurs ?? [] });
-  return { rows: reviewFiles({ ravenos: gen.ravenos.text, top: gen.top.text, topBase: gen.top.base }, { ravenos: ravenosOnDisk, top: topOnDisk }, mem), missing: gen.ravenos.missing, editable: mem.editable, blockNotes: gen.notes };
+  const planned = reviewFiles({ ravenos: gen.ravenos.text, top: gen.top.text, topBase: gen.top.base }, { ravenos: ravenosOnDisk, top: topOnDisk }, mem);
+  // Your own files' plan, made once: the checks are of it and the save writes it (writeOwnFiles(…, ownPlan)).
+  const ownPlan = own ? await planOwnFiles(mr, own.addons, own.useOurs) : undefined;
+  const checks = await checksAfter(mr, files, s, planned, lists, own && ownPlan ? { ...own, plan: ownPlan } : undefined);
+  return { rows: planned, missing: gen.ravenos.missing, editable: mem.editable, blockNotes: gen.notes, checks, ...(ownPlan ? { ownPlan } : {}) };
+}
+
+/** Your own files (add-ons, macros) as the save then writes them: their writer runs right after the config's. */
+export interface OwnSave {
+  addons: AddonState;
+  useOurs: string[];
+}
+
+/**
+ * The build checks of what the printer will hold after the save: the reviewed files as the Summary's choices leave them
+ * (written, merged or left as they are), your own files and their include lines as their writer leaves them,
+ * printer.cfg's includes read from the Pi (globs expanded), SAVE_CONFIG last.
+ */
+export async function checksAfter(
+  mr: Pick<Mr, 'downloadText' | 'listFiles' | 'dbGet'>,
+  files: Record<string, string>,
+  s: RavenSaveState,
+  rows: ConfigFile[],
+  lists: SaveLists,
+  own?: OwnSave & { plan: OwnPlan },
+): Promise<BuildCheck[]> {
+  const after = filesAfter(rows, lists);
+  if (own) {
+    const plan = own.plan;
+    for (const u of plan.uploads) after[u.path] = u.text;
+    for (const p of plan.deletes) after[p] = null;
+    const before = after['printer.cfg'];
+    if (before != null) {
+      after['printer.cfg'] = withOwnIncludes(before, own.addons, await lastIncludes(mr));
+      // What the own files' writer writes: exactly this, and only onto this printer.cfg.
+      plan.top = { before, after: after['printer.cfg']! };
+    }
+  }
+  const top = after['printer.cfg'] ?? '';
+  const { files: known, list } = await readIncludes(mr, top, after);
+  const eff = effectiveConfig(top, (p) => known[p] ?? null, list);
+  return buildChecks(files, s, eff.text, eff.unresolved);
 }
 
 /** "Make editable" for RavenOS.cfg: kept in the same memory as the merge base. */

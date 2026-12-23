@@ -240,6 +240,10 @@ export function writeHardwareCfg(x: HardwareInput): WrittenFile {
     }
   }
 
+  // The bed thermistor sits on the main board, behind that board's pull-up (LDO Leviathan: 2200 Ω, Klipper assumes 4700);
+  // without it the bed reads colder than it is and overheats.
+  if (main.d.thermistorPullup) parts.push(formatSection('heater_bed', [['pullup_resistor', main.d.thermistorPullup]]));
+
   // Probe and mesh area.
   const probeId = x.hw.heads[0]?.probe;
   if (probeId) {

@@ -20,6 +20,12 @@ import {
   type MainsailRestoreResult,
   type RavenSaveState,
   type BlockNote,
+  type BuildCheck,
+  type SaveLists,
+  type OwnSave,
+  filesAfter,
+  effectiveConfig,
+  buildChecks,
   type RavenWriteResult,
   SAMPLE_MANIFEST,
   applyUpstreamVersions,
@@ -193,9 +199,9 @@ export interface PiAccess {
   /** Driver tuning (Q152 = 1): TMC Autotune's motor list from the printer, its GitHub or this PC's last copy; null = never read. */
   autotuneMotors(address: string): Promise<AutotuneList | null>;
   /** T6 step 7: our save. The review rows for RavenOS.cfg + printer.cfg (compare only), boards not found, the "Make editable" switch. */
-  ravenFiles(address: string, st: RavenSaveState): Promise<{ rows: ConfigFile[]; missing: string[]; editable: boolean; blockNotes?: BlockNote[] }>;
+  ravenFiles(address: string, st: RavenSaveState, lists?: SaveLists, own?: OwnSave): Promise<{ rows: ConfigFile[]; missing: string[]; editable: boolean; blockNotes?: BlockNote[]; checks?: BuildCheck[] }>;
   /** Back up next to each file and write; allowed while printing. */
-  ravenSave(address: string, st: RavenSaveState, overwriteFiles: string[], skipFiles: string[], mergedFiles?: MergedFile[], backups?: boolean): Promise<RavenWriteResult[]>;
+  ravenSave(address: string, st: RavenSaveState, overwriteFiles: string[], skipFiles: string[], mergedFiles?: MergedFile[], backups?: boolean, own?: OwnSave): Promise<{ files: RavenWriteResult[]; own?: OwnWriteResult }>;
   ravenSetEditable(address: string, editable: boolean): Promise<boolean>;
   /** Q31: restart Klipper unless a print runs. */
   ravenRestart(address: string): Promise<'restarted' | 'printing'>;
@@ -514,9 +520,9 @@ export interface DesktopBridge {
   ownCheck(address: string, addons: AddonState): Promise<OwnCheck>;
   mainsailInfo(address: string): Promise<MainsailPrinterInfo>;
   mainsailRestore(address: string, ui: MainsailUi): Promise<MainsailRestoreResult>;
-  ravenFiles(address: string, st: RavenSaveState): Promise<{ rows: unknown; missing: string[]; editable: boolean; blockNotes?: BlockNote[] }>;
+  ravenFiles(address: string, st: RavenSaveState, lists?: SaveLists, own?: OwnSave): Promise<{ rows: unknown; missing: string[]; editable: boolean; blockNotes?: BlockNote[]; checks?: BuildCheck[] }>;
   piAutotuneMotors(address: string): Promise<AutotuneList | null>;
-  ravenSave(address: string, st: RavenSaveState, overwriteFiles: string[], skipFiles: string[], mergedFiles?: MergedFile[], backups?: boolean): Promise<RavenWriteResult[]>;
+  ravenSave(address: string, st: RavenSaveState, overwriteFiles: string[], skipFiles: string[], mergedFiles?: MergedFile[], backups?: boolean, own?: OwnSave): Promise<{ files: RavenWriteResult[]; own?: OwnWriteResult }>;
   ravenSetEditable(address: string, editable: boolean): Promise<boolean>;
   ravenRestart(address: string): Promise<'restarted' | 'printing'>;
   installAddon(address: string, id: string): Promise<'installed' | 'already'>;
@@ -691,11 +697,11 @@ export function detectHost(): Host {
         mainsailInfo: (a) => bridge.mainsailInfo(a),
         mainsailRestore: (a, ui) => bridge.mainsailRestore(a, ui),
         autotuneMotors: (a) => bridge.piAutotuneMotors(a),
-        ravenFiles: async (a, st) => {
-          const r = await bridge.ravenFiles(a, st);
+        ravenFiles: async (a, st, lists, own) => {
+          const r = await bridge.ravenFiles(a, st, lists, own);
           return { ...r, rows: configFilesFrom(r.rows) };
         },
-        ravenSave: (a, st, ow, ig, mg, bk) => bridge.ravenSave(a, st, ow, ig, mg, bk),
+        ravenSave: (a, st, ow, ig, mg, bk, own) => bridge.ravenSave(a, st, ow, ig, mg, bk, own),
         ravenSetEditable: (a, v) => bridge.ravenSetEditable(a, v),
         ravenRestart: (a) => bridge.ravenRestart(a),
         async installAddon(a, id, onLine) {
@@ -1251,19 +1257,24 @@ function simulatedPi(): PiAccess {
       return { text: SAMPLE_AUTOTUNE_DB, from: q === 'copy' ? 'copy' : 'printer' };
     },
     // T6 step 7 (preview): the sample rows (?edit=on|edited = "Make editable" on, and you changed RavenOS.cfg).
-    async ravenFiles() {
+    async ravenFiles(_a, st, lists) {
       await wait(500);
       const fresh = new URLSearchParams(window.location.search).get('files') === 'fresh';
       const rows = configFilesFrom(SAMPLE_FILES(fresh, previewEditable.on, new URLSearchParams(window.location.search).get('edit') === 'edited'));
-      return { rows, missing: new URLSearchParams(window.location.search).get('missing') === '1' ? ['the Beacon isn’t on the Pi’s USB (plug it in, then scan again)'] : [], editable: previewEditable.on };
+      // The checks of the files as the Summary's choices leave them (as the desktop does; no includes beyond these here).
+      const after = filesAfter(rows, lists ?? { overwriteFiles: [], skipFiles: [], mergedFiles: [] });
+      const eff = effectiveConfig(after['printer.cfg'] ?? '', (p) => after[p] ?? null);
+      const checks = buildChecks({}, st, eff.text, eff.unresolved);
+      return { rows, missing: new URLSearchParams(window.location.search).get('missing') === '1' ? ['the Beacon isn’t on the Pi’s USB (plug it in, then scan again)'] : [], editable: previewEditable.on, checks };
     },
-    async ravenSave(_a, _st, _ow, ig, mg) {
+    async ravenSave(a, st, _ow, ig, mg, _bk, own) {
       await wait(1500);
-      return ['RavenOS.cfg', 'printer.cfg'].map((fileName) => ({
+      const files = ['RavenOS.cfg', 'printer.cfg'].map((fileName) => ({
         fileName,
         action: ig.includes(fileName) ? ('skipped' as const) : mg?.some((m) => m.fileName === fileName) ? ('merged' as const) : ('overwritten' as const),
         ...(ig.includes(fileName) ? {} : { backup: fileName.replace('.cfg', '-20261208_101500.cfg') }),
       }));
+      return { files, ...(own ? { own: await this.writeOwnFiles(a, own.addons, own.useOurs) } : {}) };
     },
     async ravenSetEditable(_a, v) {
       await wait(300);
