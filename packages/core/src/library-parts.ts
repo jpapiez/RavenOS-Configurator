@@ -55,6 +55,8 @@ export interface LibraryProbe extends PartBase {
    * port): board id → "section.option" → the value as written (main board pins). Other boards use the pin names.
    */
   boardPins?: Record<string, Record<string, string>>;
+  /** The connector it plugs into, as printed on the board: board id → name, "default" for other boards. */
+  ports?: Record<string, string>;
   /** One of [probe] / [bltouch] / [beacon] / [probe_eddy_current], plus [output_pin …] and [mcu …] it uses. */
   sections: CfgSection[];
 }

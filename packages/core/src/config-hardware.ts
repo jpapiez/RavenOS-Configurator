@@ -260,10 +260,6 @@ export function writeHardwareCfg(x: HardwareInput): WrittenFile {
     for (const s of secs) {
       const o: [string, string][] = [];
       for (const [k, v] of Object.entries(s.options)) {
-        if (at === null && typeof own?.[`${s.name}.${k}`] === 'string') {
-          o.push([k, own[`${s.name}.${k}`]!]);
-          continue;
-        }
         if (/_gcode$/.test(k)) {
           // RatOS's macros stay out: our own line switches the same pin, with half a second for it to come out
           if (enable && k === 'activate_gcode') o.push([k, `SET_PIN PIN=${enable} VALUE=1\nG4 P500`]);
@@ -277,6 +273,12 @@ export function writeHardwareCfg(x: HardwareInput): WrittenFile {
         }
         const pm = /^([!^~]*)([a-z0-9_]+_pin)$/.exec(v);
         if (pm) {
+          // only a pin name may be swapped for the maker's pin on this board (a main-board pin, its own modifiers)
+          const mine = at === null ? own?.[`${s.name}.${k}`] : undefined;
+          if (mine !== undefined && /^[!^~]*P[A-Z]\d{1,2}$/.test(mine)) {
+            o.push([k, mine]);
+            continue;
+          }
           const where = at !== null && has(pm[2]!, at) ? at : null;
           o.push([k, pin(pm[2]!, where, pm[1])]);
           continue;

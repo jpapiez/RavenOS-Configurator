@@ -8,7 +8,7 @@ import { ravenFiles, type RavenSaveState } from '../src/config-save.js';
 import { buildChecks } from '../src/build-check.js';
 import { slotLookup } from '../src/config-writer.js';
 import { fromPrinterDefaults } from '../src/hardware.js';
-import { hwDefaultsFromData } from '../src/hw-lists.js';
+import { hwDefaultsFromData, hwListsFromData } from '../src/hw-lists.js';
 import { motorsFromDefaults } from '../src/motion.js';
 import { defaultSockets, guideSlots } from '../src/wiring.js';
 import { FILES } from './library.js';
@@ -134,6 +134,30 @@ describe('Voron Trident: the inductive probe on Voron’s port per board, and th
     expect(sec(write(on('btt-manta-m8p-11')), 'probe').pin).toBe('PC0');
     expect(sec(write(on('btt-manta-m8p-20')), 'probe').pin).toBe('PF1');
     expect(sec(write(on('btt-kraken')), 'probe').pin).toBe('~!PD11');
+  });
+  it('names the board’s connector for the probe: in the Hardware list and in the probe check', () => {
+    const probes = (board: string) => (hwListsFromData(FILES, { controlboard: board }).probes as { id: string; title: string }[]).find((p) => p.id === 'voron-inductive')!.title;
+    expect(probes('btt-manta-m8p-20')).toBe('Voron Inductive Probe (Trident) · M4-STOP port');
+    expect(probes('btt-kraken')).toBe('Voron Inductive Probe (Trident) · IND-DET port');
+    expect(probes('btt-octopus-11')).toBe('Voron Inductive Probe (Trident) · PROBE port');
+    const st = on('btt-manta-m8p-20');
+    const lines = buildChecks(FILES, st, write(st)).find((c) => c.id === 'probe')!.lines;
+    expect(lines.find((l) => /connector/.test(l))).toMatch(/^Plug the Voron Inductive Probe \(Trident\) into the M4-STOP connector on .*M8P/);
+  });
+  it('a board override only replaces a pin: a non-pin option or a non-pin value keeps the probe file’s', () => {
+    const f = 'configuration/z-probe/voron-inductive.cfg';
+    const text = FILES[f]!.replace('"btt-kraken":{"probe.pin":"~!PD11"}', '"btt-kraken":{"probe.pin":"~!PD11","probe.speed":"99","probe.activate_gcode":"M112"}');
+    expect(text).not.toBe(FILES[f]);
+    const files = { ...FILES, [f]: text };
+    const st = on('btt-kraken');
+    const g = ravenFiles({ files, printer: st.printer, hw: st.hw, motors: st.motors, main: st.main, toolboards: st.toolboards, serials: [], editable: false, autotune: null }, null, []);
+    const p = sec(`${g.ravenos.text}\n${g.top.text}`, 'probe');
+    expect(p.pin).toBe('~!PD11');
+    expect(p.speed).toBe('10.0');
+    expect(p.activate_gcode).toBeUndefined();
+    const bad = { ...FILES, [f]: FILES[f]!.replace('"btt-kraken":{"probe.pin":"~!PD11"}', '"btt-kraken":{"probe.pin":"M112"}') };
+    const g2 = ravenFiles({ files: bad, printer: st.printer, hw: st.hw, motors: st.motors, main: st.main, toolboards: st.toolboards, serials: [], editable: false, autotune: null }, null, []);
+    expect(sec(`${g2.ravenos.text}\n${g2.top.text}`, 'probe').pin).toBe('~!probe_pin');
   });
   it('the heater check says where Voron’s guide puts the bed SSR when this config heats another pin', () => {
     const st = on('btt-octopus-11');

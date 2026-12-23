@@ -15,6 +15,7 @@ import { mmuKind, type AddonState } from './addons.js';
 import { guideName, guideOf, motorMapLabel, type MotorMap } from './wiring.js';
 import { zSwitchAt } from './hardware.js';
 import { SAVE_CONFIG_MARK } from './gone-parts.js';
+import { partMeta, probePort } from './hw-lists.js';
 
 export type BuildCheckId = 'sockets' | 'zdrive' | 'probe' | 'heaters';
 export interface BuildCheck {
@@ -37,7 +38,7 @@ export interface BuildCheckState {
   extras?: { id: string }[];
   toolboards?: ({ id: string } | null)[];
   motors: { axis: string; title: string; slot: string | null }[];
-  hw: { heads: { hotend?: string; thermistor?: string }[]; picked?: string[]; zDrive?: string; zHome?: 'probe' | 'switch'; zSwitchXY?: string };
+  hw: { heads: { hotend?: string; thermistor?: string; probe?: string | null }[]; picked?: string[]; zDrive?: string; zHome?: 'probe' | 'switch'; zSwitchXY?: string };
   /** Where the motor sockets came from (missing: saved before maps were kept, i.e. the board’s default map). */
   motorMap?: MotorMap;
 }
@@ -214,6 +215,13 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
         .join(' · ')}`,
     );
   for (const s of secs.filter((s) => PROBES.test(s.name))) probe.push(`[${s.name}] ${opts(s, PROBE_PINS, PROBE_OPTS).join(' · ') || '(no options)'}`);
+  // a probe whose maker names the board's connector for it (Voron's M4-STOP on an M8P): say which one
+  for (const id of new Set(st.hw.heads.map((h) => h.probe).filter((p): p is string => !!p))) {
+    const port = probePort(files, id, st.main.id);
+    if (!port) continue;
+    const title = partMeta(files[`configuration/z-probe/${id}.cfg`] ?? '')?.title;
+    probe.push(`Plug the ${typeof title === 'string' ? title : id} into the ${port} connector on ${boardOf.get('mcu')}`);
+  }
   if (!probe.length) probe.push('No probe and no Z endstop in the config');
   // Z on a switch (Voron's guide): where RavenOS's homing puts the nozzle for G28 Z is [gcode_macro RavenOS]
   // variable_safe_home_x/y as the printer will read it (a kept or merged file can change it), inside the X/Y travel.

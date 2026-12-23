@@ -57,6 +57,15 @@ const untitledProbe = (id: string, text: string) => (/^\[(probe|bltouch|beacon)\
 export const isDockProbe = (files: Record<string, string>, id: string | null | undefined): boolean =>
   !!id && partMeta(files[`configuration/z-probe/${id}.cfg`] ?? '')?.type === 'stowable-probe';
 
+/** The connector a probe plugs into on this main board as its file names it ("M4-STOP"), or undefined. */
+export function probePort(files: Record<string, string>, probe: string | null | undefined, board: unknown): string | undefined {
+  if (!probe) return undefined;
+  const ports = partMeta(files[`configuration/z-probe/${probe}.cfg`] ?? '')?.ports;
+  if (!ports || typeof ports !== 'object') return undefined;
+  const p = ports as Record<string, unknown>;
+  return str(typeof board === 'string' ? p[board] : undefined) ?? str(p.default);
+}
+
 /** The parts of one folder (hotends, extruders, z-probe), in order (file names, Z → A). */
 export function partList(files: Record<string, string>, folder: 'hotends' | 'extruders' | 'z-probe'): RawOption[] {
   const re = new RegExp(`^configuration/${folder}/([a-z0-9][a-z0-9._-]*)\\.cfg$`, 'i');
@@ -219,7 +228,10 @@ export function hwListsFromData(files: Record<string, string>, config: Record<st
   return {
     hotends: partList(files, 'hotends'),
     extruders: partList(files, 'extruders'),
-    probes: partList(files, 'z-probe'),
+    probes: partList(files, 'z-probe').map((o) => {
+      const port = probePort(files, o.id, config.controlboard);
+      return port ? { ...o, title: `${o.title} · ${port} port` } : o;
+    }),
     thermistors: thermistors(),
     heads: headLists,
     controllerFan: controllerFanList,
