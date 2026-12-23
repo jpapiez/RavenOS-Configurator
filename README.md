@@ -1,5 +1,3 @@
-<p align="center"><img src="docs/readme/banner.png" alt="RavenOS: Klipper set up in 10 steps" width="900"></p>
-
 <p align="center">
   <a href="https://github.com/Raven3DTech/RavenOS"><b>🐦 RavenOS (main page)</b></a> ·
   <a href="https://github.com/Raven3DTech/RavenOS/releases/latest"><b>📥 Download</b></a> ·
