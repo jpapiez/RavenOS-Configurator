@@ -685,6 +685,7 @@ const ravenStateOk = (st) =>
   (st.useOurs === undefined || (Array.isArray(st.useOurs) && st.useOurs.length <= 200 && st.useOurs.every((x) => typeof x === 'string' && /^[\w .-]{1,80}\/\w{1,80}$/.test(x)))) &&
   (st.confirmed === undefined || typeof st.confirmed === 'string') &&
   (st.motorMap === undefined || core.MOTOR_MAPS.includes(st.motorMap)) &&
+  (st.guidePins === undefined || typeof st.guidePins === 'boolean') &&
   (st.hw.zHome === undefined || st.hw.zHome === 'probe' || st.hw.zHome === 'switch') &&
   (st.hw.zSwitchXY === undefined || (typeof st.hw.zSwitchXY === 'string' && st.hw.zSwitchXY.length <= 50));
 /** Summary: the review rows (compare only) and what's missing (boards not found → the save is blocked). */

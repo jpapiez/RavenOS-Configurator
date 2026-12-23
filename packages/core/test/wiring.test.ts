@@ -7,8 +7,9 @@ import { ravenFiles, type RavenSaveState } from '../src/config-save.js';
 import { buildChecks } from '../src/build-check.js';
 import { SAVE_CONFIG_MARK } from '../src/gone-parts.js';
 import { slotLookup } from '../src/config-writer.js';
-import { fromPrinterDefaults } from '../src/hardware.js';
-import { hwDefaultsFromData } from '../src/hw-lists.js';
+import { fromPrinterDefaults, optionsFrom } from '../src/hardware.js';
+import { hwDefaultsFromData, hwListsFromData } from '../src/hw-lists.js';
+import { cpapPinFrom, libraryFanChoice } from '../src/fan-profiles.js';
 import { motorsFromDefaults } from '../src/motion.js';
 import { FILES } from './library.js';
 
@@ -180,7 +181,7 @@ describe('Voron printers on Voron’s socket map: the config follows the guide�
     return { printer: { id, size: id === 'voron-v01' ? '120' : '300' }, hw, motors, main: { id: board }, toolboards: [null], motorMap: map } as RavenSaveState;
   };
   const gen = (st: RavenSaveState, files = FILES) => {
-    const g = ravenFiles({ files, printer: st.printer, hw: st.hw, motors: st.motors, main: st.main, toolboards: st.toolboards, serials: [], editable: false, autotune: null, motorMap: st.motorMap }, null, []);
+    const g = ravenFiles({ files, printer: st.printer, hw: st.hw, motors: st.motors, main: st.main, toolboards: st.toolboards, serials: [], editable: false, autotune: null, motorMap: st.motorMap, ...(st.guidePins !== undefined ? { guidePins: st.guidePins } : {}) }, null, []);
     return g.ravenos.text + g.top.text;
   };
   const opt = (t: string, name: string, key: string) => new RegExp(`^${key}: (.*)$`, 'm').exec([...t.matchAll(new RegExp(`^\\[${name}\\]\\n((?:(?!\\[).*\\n)*)`, 'gm'))].map((m) => m[1]).join(''))?.[1];
@@ -228,5 +229,50 @@ describe('Voron printers on Voron’s socket map: the config follows the guide�
     // with the guide's pin: no such line
     const ok = setup('voron-v24', 'btt-manta-m8p', 'guide');
     expect(buildChecks(FILES, ok, gen(ok)).find((c) => c.id === 'probe')!.lines.some((l) => l.startsWith('Z endstop:'))).toBe(false);
+  });
+  it('the printer’s default probe stands for the guide’s: an untouched V2.4 on a Spider 2.2 reads it on Voron’s port', () => {
+    const st = setup('voron-v24', 'fysetc-spider-22', 'guide');
+    st.hw.heads[0]!.probe = (defaults('voron-v24').toolheads[0] as { probe: string }).probe;
+    expect(opt(gen(st), 'probe', 'pin')).toBe('^PA3');
+  });
+  it('another probe on the main board keeps its own pin, and the check says the guide’s is open', () => {
+    const st = setup('voron-v24', 'fysetc-spider-22', 'guide');
+    st.hw.heads[0]!.probe = 'bltouch';
+    const t = gen(st);
+    expect(opt(t, 'bltouch', 'sensor_pin')).not.toMatch(/PA3/);
+    const lines = buildChecks(FILES, st, t).find((c) => c.id === 'probe')!.lines;
+    expect(lines).toContainEqual(expect.stringMatching(/^Open in Voron’s guide: it reads its own probe on \^PA3; the .+ keeps its own pin \(.+\)\. Check that it is the port your probe is plugged into/));
+    // the guide's own probe: no such line
+    const own = setup('voron-v24', 'fysetc-spider-22', 'guide');
+    expect(buildChecks(FILES, own, gen(own)).find((c) => c.id === 'probe')!.lines.some((l) => /reads its own probe/.test(l))).toBe(false);
+  });
+  it('a CPAP blower on a Spider 2.2 on the guide’s map goes on the guide’s part fan port (PA14), clear of the hotend fan', () => {
+    const blower = (map: 'guide' | 'board') => {
+      const st = setup('voron-v24', 'fysetc-spider-22', map);
+      st.hw.heads[0]!.partFan = libraryFanChoice('CPAP-BLOWER');
+      return gen(st);
+    };
+    const t = blower('guide');
+    expect(t).toMatch(/^aliases: cpap_pin_t0=PA14$/m);
+    expect(opt(t, 'heater_fan toolhead_cooling_fan', 'pin')).toBe('fan_part_cooling_pin');
+    expect(blower('board')).toMatch(/^aliases: cpap_pin_t0=PA13$/m);
+    // the screen offers the same ports
+    const ports = (guidePins: boolean) => {
+      const L = hwListsFromData(FILES, { printer: 'voron-v24', controlboard: 'fysetc-spider-22', ...(guidePins ? { guidePins } : {}), toolheads: [{ axis: 'x', toolNumber: 0, hotendFan: '2pin' }] });
+      return optionsFrom(L.heads[0]!.partFan).find((o) => o.id === 'fan:CPAP-BLOWER')!.ports;
+    };
+    expect(cpapPinFrom(ports(true), [{ partFan: 'fan:CPAP-BLOWER', hotendFan: '2pin' }], 0)).toBe('PA14');
+    expect(cpapPinFrom(ports(false), [{ partFan: 'fan:CPAP-BLOWER', hotendFan: '2pin' }], 0)).toBe('PA13');
+  });
+  it('a socket moved by hand after the guide’s map keeps its pins (and the check says so); the board’s map, or a save without the flag, doesn’t', () => {
+    const st = setup('voron-v24', 'btt-octopus-11', 'guide');
+    const moved = { ...st, motorMap: 'own' as const, motors: st.motors.map((m) => (m.axis === 'z3' ? { ...m, slot: 'MOTOR7' } : m)) };
+    const kept = { ...moved, guidePins: true };
+    expect(opt(gen(kept), 'heater_bed', 'heater_pin')).toBe('PA3');
+    expect(buildChecks(FILES, kept, '').find((c) => c.id === 'sockets')!.lines).toContainEqual(expect.stringMatching(/^The other pins stay .*guide.*’s \(the bed’s SSR output, the Z endstop, the probe and the fans\)$/));
+    for (const s of [{ ...moved, guidePins: false }, moved]) {
+      expect(opt(gen(s), 'heater_bed', 'heater_pin')).toBe('heater_bed_heating_pin');
+      expect(buildChecks(FILES, s, '').find((c) => c.id === 'sockets')!.lines.some((l) => l.startsWith('The other pins stay'))).toBe(false);
+    }
   });
 });

@@ -55,27 +55,51 @@ export interface BoardGuide {
   source: string;
   bedHeater?: { pin: string; port: string };
   zEndstop?: string;
-  probe?: { part: string; pin: string };
+  /** The guide's probe pin, for the probe parts it stands for: the guide's own and the printer's default probe. */
+  probe?: { parts: string[]; pin: string };
   fans?: { part: string; hotend: string };
   open: { check: GuideCheck; text: string }[];
 }
 
 /**
- * The guide's pins for this board when the motors are on the guide's socket map (Voron printers: the config matches
- * Voron's build guide); null on any other map (RatOS's, the printer's own, yours) or a board the guide doesn't cover.
+ * Whether the config takes the guide's pins (bed SSR output, Z endstop, probe, fans): set when the sockets came from
+ * the guide and kept when you then move a motor by hand (your own map), so one socket edit doesn't move the bed heater;
+ * a save from before this was kept: on the guide's map.
  */
-export function boardGuide(defaults: unknown, map: MotorMap | undefined, boardId: string): BoardGuide | null {
+export const guidePinsOn = (st: { motorMap?: MotorMap; guidePins?: boolean }) => st.guidePins === true || (st.guidePins === undefined && st.motorMap === 'guide');
+
+/**
+ * The guide's pins for this board when the config follows the guide (guidePinsOn; Voron printers: the config matches
+ * Voron's build guide); null otherwise (RatOS's map, the printer's own) or on a board the guide doesn't cover.
+ */
+export function boardGuide(defaults: unknown, on: boolean, boardId: string): BoardGuide | null {
   const g = guideOf(defaults);
-  if (map !== 'guide' || !g?.boards[boardId]) return null;
+  if (!on || !g?.boards[boardId]) return null;
   const pin = g.probe?.[boardId];
+  const dflt = (defaults as { toolheads?: { probe?: unknown }[] } | null | undefined)?.toolheads?.[0]?.probe;
+  const parts = [...new Set([g.probePart, typeof dflt === 'string' ? dflt : undefined].filter((p): p is string => !!p))];
   return {
     source: g.source,
     ...(g.bedHeater?.[boardId] ? { bedHeater: g.bedHeater[boardId] } : {}),
     ...(g.zEndstop?.[boardId] ? { zEndstop: g.zEndstop[boardId] } : {}),
-    ...(pin && g.probePart ? { probe: { part: g.probePart, pin } } : {}),
+    ...(pin && g.probePart ? { probe: { parts, pin } } : {}),
     ...(g.fans?.[boardId] ? { fans: g.fans[boardId] } : {}),
     open: g.open?.[boardId] ?? [],
   };
+}
+
+const PART_FAN = 'fan_part_cooling_pin';
+const HOTEND_FAN = 'fan_toolhead_cooling_pin';
+/**
+ * The main board's fan pin names as the config uses them: where the board names its part and hotend fan ports the other
+ * way round from the guide's (Spider 2.2, SKR 3 EZ), the part fan goes on the guide's part fan port, so the two names
+ * swap. Everything that places a fan on a port (the fans, a CPAP blower's default pin) looks pins up through this.
+ */
+export function guideFanPins(bg: BoardGuide | null, mainPin: (name: string) => string | undefined): { swapped: boolean; pinOf: (name: string) => string | undefined } {
+  const f = bg?.fans;
+  const up = (n: string) => mainPin(n)?.trim().toUpperCase();
+  const swapped = !!f && f.part.toUpperCase() !== f.hotend.toUpperCase() && up(PART_FAN) === f.hotend.toUpperCase() && up(HOTEND_FAN) === f.part.toUpperCase();
+  return { swapped, pinOf: swapped ? (n) => mainPin(n === PART_FAN ? HOTEND_FAN : n === HOTEND_FAN ? PART_FAN : n) : mainPin };
 }
 
 /**

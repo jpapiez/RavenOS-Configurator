@@ -176,6 +176,8 @@ export interface HwContext {
   controlboard: string;
   /** Toolboard id per toolhead (null = wired to the main board). */
   toolboards: (string | null)[];
+  /** Whether the config follows the build guide's pins (wiring.ts guidePinsOn): a CPAP blower's default port is then the guide's. */
+  guidePins?: boolean;
 }
 
 const str = (v: unknown) => (typeof v === 'string' ? v : undefined);
@@ -285,6 +287,7 @@ export function listQueryConfig(s: HwState, ctx: HwContext): Record<string, unkn
     printer: ctx.printer,
     ...(ctx.size ? { size: ctx.size } : {}),
     controlboard: ctx.controlboard,
+    ...(ctx.guidePins ? { guidePins: true } : {}),
     toolheads: s.heads.map((h, i) => ({
       axis: axisOf(i),
       // The tool number, so badges and names follow the tool (T0 / T1), not the axis.

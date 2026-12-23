@@ -17,7 +17,7 @@ import { isDockProbe, partMeta } from './hw-lists.js';
 import { cpapPinName, libraryFanOfChoice, libraryFanOptions } from './fan-profiles.js';
 import { type CfgSection, formatSection, parseCfg } from './klipper-cfg.js';
 import { accessoryOwn } from './library-render.js';
-import { guidePinName, type BoardGuide } from './wiring.js';
+import { guideFanPins, guidePinName, type BoardGuide } from './wiring.js';
 
 export interface HardwareInput {
   files: Record<string, string>;
@@ -198,9 +198,7 @@ export function writeHardwareCfg(x: HardwareInput): WrittenFile {
   // Fans.
   // On the guide's map, a board whose part and hotend fan names are the other way round from the guide's (Spider 2.2,
   // SKR 3 EZ): the part fan goes on the guide's part fan port, with that port's own values.
-  const gf = x.guide?.fans;
-  const up = (n: string) => raw(n, null)?.trim().toUpperCase();
-  const swapFans = !!gf && gf.part !== gf.hotend && up('fan_part_cooling_pin') === gf.hotend.toUpperCase() && up('fan_toolhead_cooling_pin') === gf.part.toUpperCase();
+  const swapFans = guideFanPins(x.guide ?? null, (n) => raw(n, null)).swapped;
   const fan = (role: 'part' | 'hotend' | 'controller', id: string | undefined, head: number) => {
     const c = fanChoice(id);
     if (!c) return null;
@@ -337,9 +335,9 @@ export function writeHardwareCfg(x: HardwareInput): WrittenFile {
         }
         const pm = /^([!^~]*)([a-z0-9_]+_pin)$/.exec(v);
         if (pm) {
-          // on the guide's map, the guide's probe takes the guide's pin (its modifiers too; the board's name for it
-          // when it has one)
-          if (at === null && s.name === 'probe' && k === 'pin' && x.guide?.probe?.part === probeId) {
+          // on the guide's map, the guide's probe (and the printer's default one, which stands for it) takes the
+          // guide's pin (its modifiers too; the board's name for it when it has one)
+          if (at === null && s.name === 'probe' && k === 'pin' && x.guide?.probe?.parts.includes(probeId)) {
             const g = guidePinName(x.guide.probe.pin, [pm[2]!], x.pins.main);
             const named = /^([!^~]*)([a-z0-9_]+_pin)$/.exec(g);
             o.push([k, named ? pin(named[2]!, null, named[1]) : g]);

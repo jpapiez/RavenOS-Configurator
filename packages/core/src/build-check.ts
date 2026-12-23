@@ -17,7 +17,7 @@ import { SAVE_CONFIG_MARK, savedOrphans } from './gone-parts.js';
 const saveConfigLines = (text: string) => text.split(/\r?\n/).filter((l) => l.startsWith('#*#')).map((l) => l.replace(/^#\*#\s?/, '')).join('\n');
 import type { ZDrive } from './library-parts.js';
 import { mmuKind, type AddonState } from './addons.js';
-import { boardGuide, guideName, guideOf, motorMapLabel, type BoardGuide, type MotorMap } from './wiring.js';
+import { boardGuide, guideName, guidePinsOn, guideOf, motorMapLabel, type BoardGuide, type MotorMap } from './wiring.js';
 import { zSwitchAt } from './hardware.js';
 import { partMeta, probePort, probePortPin } from './hw-lists.js';
 
@@ -45,6 +45,8 @@ export interface BuildCheckState {
   hw: { heads: { hotend?: string; thermistor?: string; probe?: string | null }[]; picked?: string[]; zDrive?: string; zHome?: 'probe' | 'switch'; zSwitchXY?: string };
   /** Where the motor sockets came from (missing: saved before maps were kept, i.e. the board’s default map). */
   motorMap?: MotorMap;
+  /** The config keeps the build guide's pins after a socket edit by hand (wiring.ts guidePinsOn). */
+  guidePins?: boolean;
 }
 
 const PROBES = /^(probe|bltouch|beacon|cartographer|mcu cartographer|scanner|smart_effector|dockable_probe|raven_dock_probe|probe_eddy_current\b.*)$/;
@@ -99,6 +101,8 @@ function socketMapLines(files: Record<string, string>, st: BuildCheckState): str
   const name = (axis: string) => (axis === 'extruder' ? 'the extruder' : axis.toUpperCase());
   const diff = guide ? st.motors.filter((m) => guide[m.axis] && m.slot !== TOOLBOARD && m.slot !== guide[m.axis]) : [];
   if (diff.length) out.push(`${guideName(g!.source, true)} puts ${diff.map((m) => `${name(m.axis)} on ${guide![m.axis]} (you have ${m.slot ?? 'none'})`).join(', ')}`);
+  // sockets moved by hand after the guide's map: its pins stay (the bed's SSR output, Z endstop, probe, fans)
+  if (guide && st.motorMap !== 'guide' && guidePinsOn(st)) out.push(`The other pins stay ${guideName(g!.source, true).replace(/^The/, 'the')}’s (the bed’s SSR output, the Z endstop, the probe and the fans)`);
   return out;
 }
 
@@ -123,7 +127,7 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
   const secs = parseCfg(text);
   const by = new Map<string, CfgSection>(secs.map((s) => [s.name, s]));
   // Voron printers on Voron's socket map: the config follows the guide's pins; what the guide leaves open is said.
-  const bg = boardGuide(printerDefaults(files, st), st.motorMap, st.main.id);
+  const bg = boardGuide(printerDefaults(files, st), guidePinsOn(st), st.main.id);
 
   // Pin names per MCU ([board_pins] with its mcu option; none = the main mcu), and which board each MCU is.
   const aliases = new Map<string, Map<string, string>>();
@@ -252,6 +256,13 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
   if (bg && !bg.zEndstop && zEnd && /^[\^~!]*(?:mcu:)?z0_endstop_pin$/.test(zEnd.trim()))
     probe.push(`Z endstop: ${guideName(bg.source, true)} gives no Z endstop pin for this board, and the board has no Z endstop pin of its own, so Z homes on the endstop plug of the Z motor’s socket (${pin(zEnd)}). Plug the Z switch in there.`);
   if (bg) probe.push(...openPoints(bg, 'probe'));
+  // the guide's probe pin is for its own probe: another probe on the main board keeps its own pin (not picked for you)
+  const p0 = st.hw.heads[0]?.probe;
+  const p0Pin = by.get('probe')?.options.pin ?? by.get('bltouch')?.options.sensor_pin;
+  if (bg?.probe && p0 && !bg.probe.parts.includes(p0) && p0Pin && realPin(p0Pin).mcu === 'mcu') {
+    const t = partMeta(files[`configuration/z-probe/${p0}.cfg`] ?? '')?.title;
+    probe.push(`Open in ${guideName(bg.source, true)}: it reads its own probe on ${bg.probe.pin}; the ${typeof t === 'string' ? t : p0} keeps its own pin (${pin(p0Pin)}). Check that it is the port your probe is plugged into, and that no other part of the config reads that pin.`);
+  }
   // Z on a switch (Voron's guide): where RavenOS's homing puts the nozzle for G28 Z is [gcode_macro RavenOS]
   // variable_safe_home_x/y as the printer will read it (a kept or merged file can change it), inside the X/Y travel.
   const wrongProbe: string[] = [];
