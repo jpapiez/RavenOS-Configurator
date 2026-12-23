@@ -19,6 +19,7 @@ import { parseAliases, parseCfg } from './klipper-cfg.js';
 import { ACCESSORY_FOLDERS } from './library-data.js';
 import { accessoryOwn } from './library-render.js';
 import { cpapPorts, libraryFanChoice, libraryFans } from './fan-profiles.js';
+import { boardGuide, guideFanPins } from './wiring.js';
 
 type Badge = { children: string; color: 'purple' | 'sky' };
 export interface RawOption {
@@ -171,6 +172,8 @@ export function hwListsFromData(files: Record<string, string>, config: Record<st
   const mainBadge: Badge[] = [{ color: 'purple', children: mainName }];
   const heads = (Array.isArray(config.toolheads) ? config.toolheads : []) as QueryHead[];
   const controllerFan = typeof config.controllerFan === 'string' ? config.controllerFan : undefined;
+  // a CPAP blower's default port: the guide's part fan port when the config follows the guide (wiring.ts guideFanPins)
+  const fanPin = guideFanPins(config.guidePins === true && typeof config.printer === 'string' && typeof config.controlboard === 'string' ? boardGuide(hwDefaultsFromData(files, config.printer), true, config.controlboard) : null, (n) => main?.pinOf.get(n)).pinOf;
 
   const accessoryOptions = (folder: AccessoryFolder, tb: Board | null, tool: number | null): RawOption[] => {
     const out: RawOption[] = [];
@@ -207,7 +210,7 @@ export function hwListsFromData(files: Record<string, string>, config: Record<st
       }
       // C17 (Q426): library part fans with their own driver (CPAP BLOWER) on every board: on the main board's
       // fan ports by default (Q619), the user can change the pin in printer.cfg (cpap_pin_tN)
-      if (kind === 'part') for (const f of libraryFans().filter((x) => x.use === 'part')) out.push({ id: libraryFanChoice(f.id), title: f.title, badge: mainBadge, ports: cpapPorts((n) => main?.pinOf.get(n)) });
+      if (kind === 'part') for (const f of libraryFans().filter((x) => x.use === 'part')) out.push({ id: libraryFanChoice(f.id), title: f.title, badge: mainBadge, ports: cpapPorts(fanPin) });
       return out;
     };
 

@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ravenFiles, type RavenSaveState } from '../src/config-save.js';
+import { libraryFanChoice } from '../src/fan-profiles.js';
 import { moveSlotNames, slotsOf } from '../src/motion.js';
 import { FILES } from './library.js';
 
@@ -35,7 +36,7 @@ describe('same output from our library as from RatOS data', () => {
     const sizes = fs.readdirSync(FX).flatMap((n) => new RegExp(`^${id}-(\\d+)\\.RavenOS\\.cfg$`).exec(n)?.[1] ?? []);
     for (const size of sizes) {
       it(`${id} ${size}`, () => {
-        const g = ravenFiles({ files, printer: { ...st.printer, size }, hw: st.hw, motors: st.motors, main: st.main, toolboards: st.toolboards, serials: SERIALS, canInterface: st.canInterface, editable: false, autotune: null }, null, st.ownIncludes ?? []);
+        const g = ravenFiles({ files, printer: { ...st.printer, size }, hw: st.hw, motors: st.motors, main: st.main, toolboards: st.toolboards, serials: SERIALS, canInterface: st.canInterface, editable: false, autotune: null, motorMap: st.motorMap, guidePins: st.guidePins }, null, st.ownIncludes ?? []);
         expect(g.ravenos.text).toBe(fs.readFileSync(path.join(FX, `${id}-${size}.RavenOS.cfg`), 'utf8'));
         expect(g.top.text).toBe(fs.readFileSync(path.join(FX, `${id}-${size}.printer.cfg`), 'utf8'));
       });
@@ -43,10 +44,25 @@ describe('same output from our library as from RatOS data', () => {
   }
 });
 
+describe('a CPAP pin you set on a printer without the guide’s fan swap: the merge base keeps it (printer.cfg isn’t “changed on disk” after the save)', () => {
+  it('v-core-3', () => {
+    const st = JSON.parse(fs.readFileSync(path.join(FX, 'v-core-3.state.json'), 'utf8')) as RavenSaveState;
+    const hw = { ...st.hw, heads: st.hw.heads.map((h, i) => (i ? h : { ...h, partFan: libraryFanChoice('CPAP-BLOWER') })) };
+    const write = (disk: string | null, lastTop: string | null) =>
+      ravenFiles({ files: FILES, printer: { ...st.printer, size: '300' }, hw, motors: st.motors, main: st.main, toolboards: st.toolboards, serials: SERIALS, canInterface: st.canInterface, editable: false, autotune: null }, disk, st.ownIncludes ?? [], { lastTop });
+    const fresh = write(null, null).top;
+    const own = fresh.text.replace(/^(aliases: cpap_pin_t0=).*$/m, '$1PB0');
+    expect(own).not.toBe(fresh.text);
+    const saved = write(own, fresh.base).top;
+    expect(saved.text).toMatch(/^aliases: cpap_pin_t0=PB0$/m);
+    expect(saved.base).toMatch(/^aliases: cpap_pin_t0=PB0$/m);
+  });
+});
+
 describe('filament sensor pins are in RavenOS.cfg only (user 2026-12-19)', () => {
   const st = JSON.parse(fs.readFileSync(path.join(FX, 'v-core-4-1-idex.state.json'), 'utf8')) as RavenSaveState;
   const write = (disk: string | null, lastTop: string | null = null, useOurs: string[] = []) =>
-    ravenFiles({ files: FILES, printer: { ...st.printer, size: '300' }, hw: st.hw, motors: st.motors, main: st.main, toolboards: st.toolboards, serials: SERIALS, canInterface: st.canInterface, editable: false, autotune: null }, disk, st.ownIncludes ?? [], { lastTop, useOurs });
+    ravenFiles({ files: FILES, printer: { ...st.printer, size: '300' }, hw: st.hw, motors: st.motors, main: st.main, toolboards: st.toolboards, serials: SERIALS, canInterface: st.canInterface, editable: false, autotune: null, motorMap: st.motorMap, guidePins: st.guidePins }, disk, st.ownIncludes ?? [], { lastTop, useOurs });
   const RULE = '#'.repeat(109);
   const fresh = write(null).top.text;
   // printer.cfg as the app wrote it from 2026-12-16 to 2026-12-19
@@ -83,7 +99,7 @@ describe('filament sensor pins are in RavenOS.cfg only (user 2026-12-19)', () =>
 describe('a line the user kept stays theirs on every later save (2026-12-21, the 500)', () => {
   const st = JSON.parse(fs.readFileSync(path.join(FX, 'v-core-4-1-idex.state.json'), 'utf8')) as RavenSaveState;
   const write = (disk: string | null, lastTop: string | null = null) =>
-    ravenFiles({ files: FILES, printer: { ...st.printer, size: '300' }, hw: st.hw, motors: st.motors, main: st.main, toolboards: st.toolboards, serials: SERIALS, canInterface: st.canInterface, editable: false, autotune: null }, disk, st.ownIncludes ?? [], { lastTop });
+    ravenFiles({ files: FILES, printer: { ...st.printer, size: '300' }, hw: st.hw, motors: st.motors, main: st.main, toolboards: st.toolboards, serials: SERIALS, canInterface: st.canInterface, editable: false, autotune: null, motorMap: st.motorMap, guidePins: st.guidePins }, disk, st.ownIncludes ?? [], { lastTop });
   const fresh = write(null).top.text;
   const ours = /^\[stepper_y\]\n(?:(?!\[).*\n)*?position_max: (\S+)/m.exec(fresh)?.[1];
   const yours = String(Number(ours) + 10);
@@ -116,7 +132,7 @@ describe('Voron V0.1: Z on its switch, or on a probe the user added', () => {
   const st = JSON.parse(fs.readFileSync(path.join(FX, 'voron-v01.state.json'), 'utf8')) as RavenSaveState;
   const write = (probe?: string) => {
     const hw = { ...st.hw, heads: st.hw.heads.map((h) => (probe ? { ...h, probe } : h)) };
-    const g = ravenFiles({ files: FILES, printer: st.printer, hw, motors: st.motors, main: st.main, toolboards: st.toolboards, serials: SERIALS, canInterface: st.canInterface, editable: false, autotune: null }, null, st.ownIncludes ?? []);
+    const g = ravenFiles({ files: FILES, printer: st.printer, hw, motors: st.motors, main: st.main, toolboards: st.toolboards, serials: SERIALS, canInterface: st.canInterface, editable: false, autotune: null, motorMap: st.motorMap, guidePins: st.guidePins }, null, st.ownIncludes ?? []);
     return g.ravenos.text + g.top.text;
   };
   const z = (t: string) => [...t.matchAll(/^\[stepper_z\]\n((?:(?!\[).*\n)*)/gm)].map((m) => m[1]).join('');
@@ -158,7 +174,7 @@ describe('Q575: setups saved with the old motor slot names', () => {
       let n = 0;
       const was = st.motors.map((m) => (m.slot === 'toolboard' ? m : { ...m, slot: names[n++]! }));
       const { motors } = moveSlotNames(was, [{ saved: saved(id), now: slotsOf(def(id).motorSlots) }]);
-      const g = ravenFiles({ files, printer: st.printer, hw: st.hw, motors, main: { id }, toolboards: st.toolboards, serials: SERIALS, canInterface: st.canInterface, editable: false, autotune: null }, null, []);
+      const g = ravenFiles({ files, printer: st.printer, hw: st.hw, motors, main: { id }, toolboards: st.toolboards, serials: SERIALS, canInterface: st.canInterface, editable: false, autotune: null, motorMap: st.motorMap, guidePins: st.guidePins }, null, []);
       const text = g.ravenos.text + g.top.text;
       for (const m of was) if (m.slot !== 'toolboard') expect([m.axis, stepPin(text, `stepper_${m.axis}`)]).toEqual([m.axis, old[id]![m.slot!]]);
     });
@@ -170,7 +186,7 @@ describe('CPAP BLOWER in a whole save (Q619)', () => {
   const st = JSON.parse(fs.readFileSync(path.join(FX, `${name}.state.json`), 'utf8')) as RavenSaveState & { printer: { id: string; size: string } };
   const save = (hotendFan: string, disk: string | null = null) => {
     const hw = { ...st.hw, heads: st.hw.heads.map((h, i) => ({ ...h, partFan: 'fan:CPAP-BLOWER', ...(i === 0 ? { hotendFan } : {}) })) };
-    return ravenFiles({ files: FILES, printer: st.printer, hw, motors: st.motors, main: st.main, toolboards: st.toolboards, serials: SERIALS, canInterface: st.canInterface, editable: false, autotune: null }, disk, [], { lastTop: disk });
+    return ravenFiles({ files: FILES, printer: st.printer, hw, motors: st.motors, main: st.main, toolboards: st.toolboards, serials: SERIALS, canInterface: st.canInterface, editable: false, autotune: null, motorMap: st.motorMap, guidePins: st.guidePins }, disk, [], { lastTop: disk });
   };
   it('every cpap pin name RavenOS.cfg uses has a live pin in printer.cfg, so Klipper starts', () => {
     const g = save('2pin-toolboard');

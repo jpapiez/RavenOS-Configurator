@@ -129,6 +129,35 @@
      "z": "MOTOR2",
      "extruder": "MOTOR3"
     }
+   },
+   "zEndstop": {
+    "btt-manta-m4p": "^PC2",
+    "btt-manta-m4p-22": "^PC2",
+    "btt-skr-3-ez": "^PC0",
+    "btt-skr-3-ez-h723": "^PC0",
+    "btt-skr-mini-e3-30": "^PC2"
+   },
+   "fans": {
+    "btt-manta-m4p": {
+     "part": "PD2",
+     "hotend": "PD3"
+    },
+    "btt-manta-m4p-22": {
+     "part": "PD2",
+     "hotend": "PD3"
+    },
+    "btt-skr-3-ez": {
+     "part": "PB6",
+     "hotend": "PB7"
+    },
+    "btt-skr-3-ez-h723": {
+     "part": "PB6",
+     "hotend": "PB7"
+    },
+    "btt-skr-mini-e3-30": {
+     "part": "PC6",
+     "hotend": "PC7"
+    }
    }
   }
  },

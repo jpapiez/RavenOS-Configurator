@@ -18,7 +18,7 @@ const SERIALS = ['/dev/serial/by-id/usb-Beacon_Beacon_RevH_0123456789ABCDEF-if00
 const ours = core.libraryFileSet(libraryBoards(), core.libraryAsFiles(libraryEntries()));
 const write = (files, size) => {
   const s = { ...st, printer: { ...st.printer, size } };
-  const g = core.ravenFiles({ files, printer: s.printer, hw: s.hw, motors: s.motors, main: s.main, toolboards: s.toolboards, serials: SERIALS, canInterface: s.canInterface, editable: false, autotune: null }, null, s.ownIncludes ?? []);
+  const g = core.ravenFiles({ files, printer: s.printer, hw: s.hw, motors: s.motors, main: s.main, toolboards: s.toolboards, serials: SERIALS, canInterface: s.canInterface, editable: false, autotune: null, motorMap: s.motorMap, guidePins: s.guidePins }, null, s.ownIncludes ?? []);
   return { 'RavenOS.cfg': g.ravenos.text, 'printer.cfg': g.top.text };
 };
 const sizes = Object.keys(JSON.parse(ours[`configuration/printers/${st.printer.id}/printer-definition.json`]).sizes);

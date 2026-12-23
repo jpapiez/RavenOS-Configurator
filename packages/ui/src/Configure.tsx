@@ -84,6 +84,8 @@ import {
   guideOf,
   guideName,
   guideSlots,
+  guidePinsOn,
+  handEdited,
   motorMapLabel,
   withSockets,
   type KlipperConfig,
@@ -170,6 +172,8 @@ interface Progress {
   motorsKey: string;
   /** Where the motors' sockets came from; missing with motors = saved before maps were kept (the board's default map). */
   motorMap?: MotorMap;
+  /** The config keeps the build guide's pins after a socket edit by hand (core guidePinsOn); missing = by the map. */
+  guidePins?: boolean;
   /** Q575: SLOT_NAMES when the motors' slots use our library's names; missing = saved before that. */
   slotNames?: number;
   addons: AddonState;
@@ -228,6 +232,9 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
   const [hwRails, setHwRails] = useState<unknown>(null);
   const [motors, setMotors] = useState<Motor[] | null>(null);
   const [motorMap, setMotorMap] = useState<MotorMap | undefined>(undefined);
+  // The guide's pins (bed SSR output, Z endstop, probe, fans): on with the guide's sockets, kept when you then move a
+  // motor by hand, off when you switch to another map. undefined = by the map (core guidePinsOn).
+  const [guidePins, setGuidePins] = useState<boolean | undefined>(undefined);
   /** Klipper's running config from the Pi: undefined = not read yet, null = Klipper wasn't ready (unknown). */
   const [klipperCfg, setKlipperCfg] = useState<KlipperConfig | null | undefined>(undefined);
   /** The picked printer's raw defaults (build-guide wiring, Z switch), once read. */
@@ -326,6 +333,7 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
         if (d.motors) {
           setMotors(renameMotors(d.motors));
           setMotorMap(d.motorMap);
+          setGuidePins(d.guidePins);
           // Q575: saved with the slots' old names → moved to ours once the scan has brought today's board data.
           if (d.slotNames !== SLOT_NAMES) setOldSlots([...d.rows.filter((r) => r.role === 'main'), ...d.rows.filter((r) => r.role === 'extra')].flatMap((r) => (r.board ? [r.board] : [])));
           motorsFor.current = d.motorsKey;
@@ -444,6 +452,7 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
           size: picked.size || undefined,
           controlboard: mainBoard.id,
           toolboards: headsOf(picked.printer).map((h) => (wire[h] === 'board' ? (onHead(trows, h)?.board?.id ?? null) : null)),
+          ...(guidePinsOn({ motorMap, guidePins }) ? { guidePins: true } : {}),
         }
       : null;
   useEffect(() => {
@@ -540,6 +549,7 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
     };
     if (!mainBoard.path) {
       setMotorMap('board');
+      setGuidePins(false);
       return make({});
     }
     // The printer's own sockets when its config says them, the build guide's on a new install, else the board's map.
@@ -551,6 +561,7 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
     ]).then(([board, printer]) => {
       const d = defaultSockets({ guide, board, printer });
       setMotorMap(d.map);
+      setGuidePins(d.map === 'guide');
       make(d.slots);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -563,18 +574,24 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
     if (!pi || !motors || !mainBoard?.path) return;
     if (to === 'guide' && guideNow) {
       setMotors(withSockets(motors, guideNow, motionBoards));
+      setGuidePins(true);
       return setMotorMap('guide');
     }
     const axes = motors.map((m) => m.axis);
     host.pi.slotLookup(pi.address, mainBoard.path, axes, tbBoards.every(Boolean)).then((board) => {
       setMotors((ms) => (ms ? withSockets(ms, board, motionBoards) : ms));
       setMotorMap('board');
+      setGuidePins(false);
     }, () => undefined);
   };
-  /** A socket picked by hand makes the map your own. */
+  /** A socket picked by hand makes the map your own; the guide's other pins stay as they were (guidePins). */
   const onMotors = (next: Motor[]) => {
     const slots = (ms: Motor[] | null) => JSON.stringify((ms ?? []).map((m) => m.slot));
-    if (slots(next) !== slots(motors)) setMotorMap('own');
+    if (slots(next) !== slots(motors)) {
+      const h = handEdited({ motorMap, guidePins });
+      setGuidePins(h.guidePins);
+      setMotorMap(h.motorMap);
+    }
     setMotors(next);
   };
   const guideTitle = guideName(guideSource).replace(/^(?!the )/, 'the ');
@@ -584,8 +601,8 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
         actions: !guideNow
           ? []
           : motorMap === 'guide'
-            ? [{ text: 'Use the board’s default map', use: () => useSockets('board') }]
-            : [{ text: `Use ${guideTitle}’s sockets`, use: () => useSockets('guide') }],
+            ? [{ text: 'Use the board’s default map (and its bed heater, Z endstop, probe and fan pins)', use: () => useSockets('board') }]
+            : [{ text: `Use ${guideTitle}’s sockets (and its bed heater, Z endstop, probe and fan pins)`, use: () => useSockets('guide') }],
       }
     : null;
 
@@ -611,6 +628,7 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
           hw,
           motors,
           ...(motorMap ? { motorMap } : {}),
+          ...(guidePins !== undefined ? { guidePins } : {}),
           main: { id: mainBoard.id, ...(mainCanUuid ? { uuid: mainCanUuid } : {}) },
           ...(extraBoards.length ? { extras: extraBoards.map((b) => ({ id: b.id })) } : {}),
           toolboards: heads.map((h) => {
@@ -913,6 +931,7 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
         motors,
         motorsKey: motorsFor.current,
         ...(motorMap ? { motorMap } : {}),
+        ...(guidePins !== undefined ? { guidePins } : {}),
         ...(oldSlots ? {} : { slotNames: SLOT_NAMES }),
         addons,
       };
@@ -921,9 +940,9 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
     }, 400);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [restored, progKey, picked, inner, reached, rowsRaw, trowsRaw, wire, prepBus, flashRaw, hw, hwRails, motors, motorMap, oldSlots, addons, save.state]);
+  }, [restored, progKey, picked, inner, reached, rowsRaw, trowsRaw, wire, prepBus, flashRaw, hw, hwRails, motors, motorMap, guidePins, oldSlots, addons, save.state]);
   // Something changed on another step after a save: it isn't saved any more, so the Summary offers "Confirm and save" again.
-  const choices = JSON.stringify([picked?.printer.id, picked?.size, rowsRaw, trowsRaw, wire, prepBus, hw, hwRails, motors, addons]);
+  const choices = JSON.stringify([picked?.printer.id, picked?.size, rowsRaw, trowsRaw, wire, prepBus, hw, hwRails, motors, addons, motorMap, guidePins]);
   const savedChoices = useRef('');
   useEffect(() => {
     if (save.state === 'saved') savedChoices.current = choices;

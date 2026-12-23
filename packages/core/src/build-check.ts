@@ -17,7 +17,7 @@ import { SAVE_CONFIG_MARK, savedOrphans } from './gone-parts.js';
 const saveConfigLines = (text: string) => text.split(/\r?\n/).filter((l) => l.startsWith('#*#')).map((l) => l.replace(/^#\*#\s?/, '')).join('\n');
 import type { ZDrive } from './library-parts.js';
 import { mmuKind, type AddonState } from './addons.js';
-import { guideName, guideOf, motorMapLabel, type MotorMap } from './wiring.js';
+import { boardGuide, guideName, guidePinsOn, guideOf, motorMapLabel, type BoardGuide, type MotorMap } from './wiring.js';
 import { zSwitchAt } from './hardware.js';
 import { partMeta, probePort, probePortPin } from './hw-lists.js';
 
@@ -45,6 +45,8 @@ export interface BuildCheckState {
   hw: { heads: { hotend?: string; thermistor?: string; probe?: string | null }[]; picked?: string[]; zDrive?: string; zHome?: 'probe' | 'switch'; zSwitchXY?: string };
   /** Where the motor sockets came from (missing: saved before maps were kept, i.e. the board’s default map). */
   motorMap?: MotorMap;
+  /** The config keeps the build guide's pins after a socket edit by hand (wiring.ts guidePinsOn). */
+  guidePins?: boolean;
 }
 
 const PROBES = /^(probe|bltouch|beacon|cartographer|mcu cartographer|scanner|smart_effector|dockable_probe|raven_dock_probe|probe_eddy_current\b.*)$/;
@@ -99,8 +101,13 @@ function socketMapLines(files: Record<string, string>, st: BuildCheckState): str
   const name = (axis: string) => (axis === 'extruder' ? 'the extruder' : axis.toUpperCase());
   const diff = guide ? st.motors.filter((m) => guide[m.axis] && m.slot !== TOOLBOARD && m.slot !== guide[m.axis]) : [];
   if (diff.length) out.push(`${guideName(g!.source, true)} puts ${diff.map((m) => `${name(m.axis)} on ${guide![m.axis]} (you have ${m.slot ?? 'none'})`).join(', ')}`);
+  // sockets moved by hand after the guide's map: its pins stay (the bed's SSR output, Z endstop, probe, fans)
+  if (guide && st.motorMap !== 'guide' && guidePinsOn(st)) out.push(`The other pins stay ${guideName(g!.source, true).replace(/^The/, 'the')}’s (the bed’s SSR output, the Z endstop, the probe and the fans)`);
   return out;
 }
+
+/** The points the build guide leaves open for this board, for one check: said, not picked for you. */
+const openPoints = (bg: BoardGuide, check: BuildCheckId) => bg.open.filter((o) => o.check === check).map((o) => `Open in ${guideName(bg.source, true)}: ${o.text}`);
 
 function slotTitle(files: Record<string, string>, st: BuildCheckState, slot: string | null): string {
   if (!slot) return 'no socket picked';
@@ -119,6 +126,8 @@ function slotTitle(files: Record<string, string>, st: BuildCheckState, slot: str
 export function buildChecks(files: Record<string, string>, st: BuildCheckState, text: string, unresolved: string[] = []): BuildCheck[] {
   const secs = parseCfg(text);
   const by = new Map<string, CfgSection>(secs.map((s) => [s.name, s]));
+  // Voron printers on Voron's socket map: the config follows the guide's pins; what the guide leaves open is said.
+  const bg = boardGuide(printerDefaults(files, st), guidePinsOn(st), st.main.id);
 
   // Pin names per MCU ([board_pins] with its mcu option; none = the main mcu), and which board each MCU is.
   const aliases = new Map<string, Map<string, string>>();
@@ -243,6 +252,17 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
     else probe.push(`The guide wires the ${title} to the ${port} connector on ${board}${guide ? ` (${guide})` : ''}; this config reads it ${used !== undefined ? `on ${pin(used)}` : 'nowhere'}. Wire it to the pin the config reads, or change the config.`);
   }
   if (!probe.length) probe.push('No probe and no Z endstop in the config');
+  // On the guide's map with no Z endstop pin from the guide, on a board with none of its own: the Z socket's plug.
+  if (bg && !bg.zEndstop && zEnd && /^[\^~!]*(?:mcu:)?z0_endstop_pin$/.test(zEnd.trim()))
+    probe.push(`Z endstop: ${guideName(bg.source, true)} gives no Z endstop pin for this board, and the board has no Z endstop pin of its own, so Z homes on the endstop plug of the Z motor’s socket (${pin(zEnd)}). Plug the Z switch in there.`);
+  if (bg) probe.push(...openPoints(bg, 'probe'));
+  // the guide's probe pin is for its own probe: another probe on the main board keeps its own pin (not picked for you)
+  const p0 = st.hw.heads[0]?.probe;
+  const p0Pin = by.get('probe')?.options.pin ?? by.get('bltouch')?.options.sensor_pin;
+  if (bg?.probe && p0 && !bg.probe.parts.includes(p0) && p0Pin && realPin(p0Pin).mcu === 'mcu') {
+    const t = partMeta(files[`configuration/z-probe/${p0}.cfg`] ?? '')?.title;
+    probe.push(`Open in ${guideName(bg.source, true)}: it reads its own probe on ${bg.probe.pin}; the ${typeof t === 'string' ? t : p0} keeps its own pin (${pin(p0Pin)}). Check that it is the port your probe is plugged into, and that no other part of the config reads that pin.`);
+  }
   // Z on a switch (Voron's guide): where RavenOS's homing puts the nozzle for G28 Z is [gcode_macro RavenOS]
   // variable_safe_home_x/y as the printer will read it (a kept or merged file can change it), inside the X/Y travel.
   const wrongProbe: string[] = [];
@@ -401,6 +421,27 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
     const real = aliases.get('mcu')?.get(m[1]!) ?? m[1]!;
     if (bare(real) !== bare(ssr.pin))
       heaters.push(`${guideName(gw!.source, true)} wires the bed’s SSR to ${ssr.pin} (${ssr.port}); this config heats the bed on ${real}. Plug the SSR into the output for ${real}, or change heater_pin.`);
+    // on the guide's map: the output by name, and that it switches the SSR (not the bed itself)
+    else if (bg) heaters.push(`Bed heater: ${ssr.pin} is the ${ssr.port} output on ${boardOf.get('mcu')}. It drives the bed’s SSR (${guideName(gw!.source, true)}): the SSR’s control wire goes there, the bed heater on the SSR.`);
+  }
+  if (bg) heaters.push(...openPoints(bg, 'heaters'));
+  // A CPAP blower's pin (cpap_pin_tN, yours in printer.cfg) on a pin another fan uses: Klipper refuses one pin twice,
+  // e.g. a pin kept from before the fans moved to the guide's ports.
+  const wrongH: string[] = [];
+  const FANS = /^(fan|fan_generic .+|heater_fan .+|controller_fan .+|temperature_fan .+)$/;
+  const realOf = (v: string) => {
+    const m = /^[\^~!]*(?:([\w-]+):)?(.+)$/.exec(v.trim())!;
+    const mcu = m[1] ?? 'mcu';
+    return `${mcu}:${bare(aliases.get(mcu)?.get(m[2]!) ?? m[2]!)}`;
+  };
+  const fans = secs.filter((s) => FANS.test(s.name) && s.options.pin);
+  for (const s of fans) {
+    const name = /^[\^~!]*(cpap_pin_t\d)$/.exec(s.options.pin!.trim())?.[1];
+    const other = name && fans.find((o) => o !== s && realOf(o.options.pin!) === realOf(s.options.pin!));
+    if (!name || !other) continue;
+    const line = `The CPAP blower’s ${pin(s.options.pin!)} is the pin [${other.name}] uses too (${other.options.pin}): Klipper won’t start with one pin used twice. Change ${name} in printer.cfg to the port the blower is wired to.`;
+    wrongH.push(line);
+    heaters.push(`Wrong: ${line}`);
   }
 
   return [
@@ -409,7 +450,7 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
       ...unread,
       title: 'Motor sockets',
       ask: 'Each motor’s cable is plugged into this socket. A Z motor in the wrong socket moves the wrong corner and can rack the gantry.',
-      lines: [...socketMapLines(files, st), ...sockets, ...caveat],
+      lines: [...socketMapLines(files, st), ...sockets, ...(bg ? openPoints(bg, 'sockets') : []), ...caveat],
     },
     {
       id: 'zdrive',
@@ -417,7 +458,7 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
       ...(wrongZ.length ? { wrong: wrongZ } : {}),
       title: 'Z drive',
       ask: 'These match your lead screws or Z belts and gears (e.g. rotation_distance 8 for TR8x8, 4 for TR8x4; gear_ratio for a geared Z).',
-      lines: [...(zdrive.length ? zdrive : ['No Z stepper in the config']), ...caveat],
+      lines: [...(zdrive.length ? zdrive : ['No Z stepper in the config']), ...(bg ? openPoints(bg, 'zdrive') : []), ...caveat],
     },
     {
       id: 'probe',
@@ -432,6 +473,7 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
     {
       id: 'heaters',
       ...unread,
+      ...(wrongH.length ? { wrong: wrongH } : {}),
       title: 'Hotend and heaters',
       ask: 'This is the hotend you fitted, and each heater and thermistor is plugged in on these pins with this sensor type (a bed on an SSR: the SSR’s control wire is on the bed heater pin).',
       lines: [...heaters, ...caveat],

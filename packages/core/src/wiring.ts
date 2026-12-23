@@ -15,19 +15,109 @@ import { setMotor, TOOLBOARD, type MotionBoard, type Motor } from './motion.js';
 export type MotorMap = 'guide' | 'board' | 'printer' | 'own';
 export const MOTOR_MAPS: readonly MotorMap[] = ['guide', 'board', 'printer', 'own'];
 
-/** A printer's build-guide wiring: the source (repo@commit) and per board id the socket per axis. */
+/** Which build check a point the guide leaves open belongs to. */
+export type GuideCheck = 'sockets' | 'zdrive' | 'probe' | 'heaters';
+
+/**
+ * A printer's build-guide wiring: the source (repo@commit) and per board id the socket per axis, and the pins the guide
+ * sets. Only a config on the guide's socket map gets the pins (an existing printer keeps its own wiring).
+ */
 export interface GuideWiring {
   source: string;
   boards: Record<string, Record<string, string>>;
   /** Per board id: the guide's bed SSR output (its pin and the board's name for that port). */
   bedHeater?: Record<string, { pin: string; port: string }>;
+  /** Per board id: the guide's [stepper_z] endstop_pin as it writes it (modifiers too). */
+  zEndstop?: Record<string, string>;
+  /** The library probe the guide's [probe] is (its inductive probe), and per board id that probe's pin as the guide writes it. */
+  probePart?: string;
+  probe?: Record<string, string>;
+  /** Per board id: the guide's part fan ([fan]) and hotend fan pins. */
+  fans?: Record<string, { part: string; hotend: string }>;
+  /** Per board id: what the guide leaves open. The build check says so; RavenOS doesn't pick for you. */
+  open?: Record<string, { check: GuideCheck; text: string }[]>;
 }
+
+const OPTIONAL = ['bedHeater', 'zEndstop', 'probe', 'fans', 'open'] as const;
 
 /** The build-guide wiring in a printer's defaults, or null when it has none. */
 export function guideOf(defaults: unknown): GuideWiring | null {
   const g = (defaults as { guideWiring?: unknown } | null | undefined)?.guideWiring as Partial<GuideWiring> | undefined;
   if (!g || typeof g.source !== 'string' || !g.boards || typeof g.boards !== 'object') return null;
-  return { source: g.source, boards: g.boards, ...(g.bedHeater && typeof g.bedHeater === 'object' ? { bedHeater: g.bedHeater } : {}) };
+  const out: GuideWiring = { source: g.source, boards: g.boards };
+  for (const k of OPTIONAL) if (g[k] && typeof g[k] === 'object') (out as unknown as Record<string, unknown>)[k] = g[k];
+  if (typeof g.probePart === 'string') out.probePart = g.probePart;
+  return out;
+}
+
+/** The guide's pins for one board, for a config on the guide's socket map. */
+export interface BoardGuide {
+  source: string;
+  bedHeater?: { pin: string; port: string };
+  zEndstop?: string;
+  /** The guide's probe pin, for the probe parts it stands for: the guide's own and the printer's default probe. */
+  probe?: { parts: string[]; pin: string };
+  fans?: { part: string; hotend: string };
+  open: { check: GuideCheck; text: string }[];
+}
+
+/**
+ * Whether the config takes the guide's pins (bed SSR output, Z endstop, probe, fans): set when the sockets came from
+ * the guide and kept when you then move a motor by hand (your own map), so one socket edit doesn't move the bed heater;
+ * a save from before this was kept: on the guide's map.
+ */
+export const guidePinsOn = (st: { motorMap?: MotorMap; guidePins?: boolean }) => st.guidePins === true || (st.guidePins === undefined && st.motorMap === 'guide');
+
+/**
+ * A socket moved by hand: the map becomes your own and whether the guide's pins stay is made explicit first, so a save
+ * from before the flag was kept (on the guide's map, no flag) keeps them too.
+ */
+export const handEdited = (st: { motorMap?: MotorMap; guidePins?: boolean }): { motorMap: MotorMap; guidePins: boolean } => ({ motorMap: 'own', guidePins: guidePinsOn(st) });
+
+/**
+ * The guide's pins for this board when the config follows the guide (guidePinsOn; Voron printers: the config matches
+ * Voron's build guide); null otherwise (RatOS's map, the printer's own) or on a board the guide doesn't cover.
+ */
+export function boardGuide(defaults: unknown, on: boolean, boardId: string): BoardGuide | null {
+  const g = guideOf(defaults);
+  if (!on || !g?.boards[boardId]) return null;
+  const pin = g.probe?.[boardId];
+  const dflt = (defaults as { toolheads?: { probe?: unknown }[] } | null | undefined)?.toolheads?.[0]?.probe;
+  const parts = [...new Set([g.probePart, typeof dflt === 'string' ? dflt : undefined].filter((p): p is string => !!p))];
+  return {
+    source: g.source,
+    ...(g.bedHeater?.[boardId] ? { bedHeater: g.bedHeater[boardId] } : {}),
+    ...(g.zEndstop?.[boardId] ? { zEndstop: g.zEndstop[boardId] } : {}),
+    ...(pin && g.probePart ? { probe: { parts, pin } } : {}),
+    ...(g.fans?.[boardId] ? { fans: g.fans[boardId] } : {}),
+    open: g.open?.[boardId] ?? [],
+  };
+}
+
+const PART_FAN = 'fan_part_cooling_pin';
+const HOTEND_FAN = 'fan_toolhead_cooling_pin';
+/**
+ * The main board's fan pin names as the config uses them: where the board names its part and hotend fan ports the other
+ * way round from the guide's (Spider 2.2, SKR 3 EZ), the part fan goes on the guide's part fan port, so the two names
+ * swap. Everything that places a fan on a port (the fans, a CPAP blower's default pin) looks pins up through this.
+ */
+export function guideFanPins(bg: BoardGuide | null, mainPin: (name: string) => string | undefined): { swapped: boolean; pinOf: (name: string) => string | undefined } {
+  const f = bg?.fans;
+  const up = (n: string) => mainPin(n)?.trim().toUpperCase();
+  const swapped = !!f && f.part.toUpperCase() !== f.hotend.toUpperCase() && up(PART_FAN) === f.hotend.toUpperCase() && up(HOTEND_FAN) === f.part.toUpperCase();
+  return { swapped, pinOf: swapped ? (n) => mainPin(n === PART_FAN ? HOTEND_FAN : n === HOTEND_FAN ? PART_FAN : n) : mainPin };
+}
+
+/**
+ * A guide's pin ("^PF5") as the config writes it: one of `names` when that board pin name is the same pin (its
+ * modifiers from the guide), else the guide's own pin. Klipper refuses two names for one pin, so a name the config
+ * already uses for that pin is kept.
+ */
+export function guidePinName(guidePin: string, names: string[], pins: [string, string][]): string {
+  const m = /^([!^~]*)(.+)$/.exec(guidePin.trim())!;
+  const want = m[2]!.toUpperCase();
+  const name = names.find((n) => pins.some(([k, v]) => k === n && v.trim().toUpperCase() === want));
+  return `${m[1]}${name ?? m[2]}`;
 }
 
 /** The guide's socket per axis for one board; null when the guide doesn't cover this board or any of the axes. */

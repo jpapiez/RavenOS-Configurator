@@ -17,6 +17,7 @@ import { isDockProbe, partMeta } from './hw-lists.js';
 import { cpapPinName, libraryFanOfChoice, libraryFanOptions } from './fan-profiles.js';
 import { type CfgSection, formatSection, parseCfg } from './klipper-cfg.js';
 import { accessoryOwn } from './library-render.js';
+import { guideFanPins, guidePinName, type BoardGuide } from './wiring.js';
 
 export interface HardwareInput {
   files: Record<string, string>;
@@ -30,6 +31,10 @@ export interface HardwareInput {
   pins: BoardPins;
   /** Toolheads whose CPAP blower has no pin in printer.cfg yet (Q619). */
   noCpapPin?: number[];
+  /** Z homes on a Z switch (the probe only levels): the switch keeps its own homing retract. */
+  zOnSwitch?: boolean;
+  /** On the build guide's socket map: the guide's pins for the main board (its probe's pin, the fans). */
+  guide?: BoardGuide;
 }
 
 /** Klipper section of a toolhead's extruder. */
@@ -191,6 +196,9 @@ export function writeHardwareCfg(x: HardwareInput): WrittenFile {
   if (Object.keys(retraction).length) parts.push(formatSection('firmware_retraction', Object.entries(retraction)));
 
   // Fans.
+  // On the guide's map, a board whose part and hotend fan names are the other way round from the guide's (Spider 2.2,
+  // SKR 3 EZ): the part fan goes on the guide's part fan port, with that port's own values.
+  const swapFans = guideFanPins(x.guide ?? null, (n) => raw(n, null)).swapped;
   const fan = (role: 'part' | 'hotend' | 'controller', id: string | undefined, head: number) => {
     const c = fanChoice(id);
     if (!c) return null;
@@ -199,12 +207,16 @@ export function writeHardwareCfg(x: HardwareInput): WrittenFile {
     const board = (at === null ? main : tbs[head]!).d;
     // tach2 / en2: the speed wire and enable of the 2-pin port, when the board has them (Orbitool O2S: shared with its
     // 4-pin port, library/boards/ldo-orbitool-o2s)
-    const names =
-      role === 'part'
+    const namesOf = (r: typeof role) =>
+      r === 'part'
         ? { pwm: ['fan_part_cooling_pin'], p4: ['4p_fan_part_cooling_pin'], tach: ['4p_fan_part_cooling_tach_pin'], en: '4p_fan_part_cooling_enable_pin', tach2: ['fan_part_cooling_tach_pin'], en2: 'fan_part_cooling_enable_pin' }
-        : role === 'hotend'
+        : r === 'hotend'
           ? { pwm: ['fan_toolhead_cooling_pin'], p4: ['4p_toolhead_cooling_pin', '4p_fan_toolhead_cooling_pin'], tach: ['4p_toolhead_cooling_tach_pin', '4p_fan_toolhead_cooling_tach_pin'], en: '', tach2: ['fan_toolhead_cooling_tach_pin'], en2: '' }
           : { pwm: ['fan_controller_board_pin'], p4: ['4p_controller_board_pin'], tach: ['4p_controller_board_tach_pin'], en: '', tach2: ['fan_controller_board_tach_pin'], en2: '' };
+    const names = namesOf(role);
+    // the 2-pin port this fan is on (the guide's, when the board names them the other way round)
+    const port: typeof role = swapFans && at === null && role !== 'controller' ? (role === 'part' ? 'hotend' : 'part') : role;
+    const two = namesOf(port);
     const o: [string, string | number][] = [];
     // RPM in Mainsail: 2 pulses per turn (every PC fan), polled fast enough for 30 000 RPM
     const speed = (tach: string, pull: string) => o.push(['tachometer_pin', pin(tach, at, pull)], ['tachometer_ppr', 2], ['tachometer_poll_interval', 0.0005]);
@@ -214,20 +226,20 @@ export function writeHardwareCfg(x: HardwareInput): WrittenFile {
       if (tach) speed(tach, '^');
       if (names.en && has(names.en, at)) o.push(['enable_pin', pin(names.en, at)]);
     } else {
-      const n = first(names.pwm, at);
+      const n = first(two.pwm, at);
       // A 4-pin fan's PWM wire on a 2-pin (low-side) port is pulled low when the port is on: inverted. Boards whose
       // port logic is already inverted (invertPinLogic) cancel that out.
       const boardInverts = (board.invertPinLogic ?? []).includes(raw(n, at) ?? '');
       const inverted = (c.mode === '4pin') !== boardInverts;
       o.push(['pin', pin(n, at, inverted ? '!' : '')]);
-      const cfg = role === 'part' ? board.partCoolingFan : role === 'hotend' ? board.toolheadCoolingFan : undefined;
+      const cfg = port === 'part' ? board.partCoolingFan : port === 'hotend' ? board.toolheadCoolingFan : undefined;
       if (c.mode === '4pin') o.push(['cycle_time', FOUR_PIN_CYCLE]);
       else if (cfg?.inputVoltagePwmCycleTime) o.push(['cycle_time', cfg.inputVoltagePwmCycleTime.value]);
       if (cfg?.maxPower) o.push(['max_power', cfg.maxPower.value]);
       // a 3-wire fan's speed wire on the 2-pin port (as the maker's config: no pull-up, the board has its own)
-      const tach = names.tach2.find((n) => has(n, at));
+      const tach = two.tach2.find((n) => has(n, at));
       if (tach) speed(tach, '');
-      if (names.en2 && has(names.en2, at)) o.push(['enable_pin', pin(names.en2, at)]);
+      if (two.en2 && has(two.en2, at)) o.push(['enable_pin', pin(two.en2, at)]);
     }
     return o;
   };
@@ -323,6 +335,14 @@ export function writeHardwareCfg(x: HardwareInput): WrittenFile {
         }
         const pm = /^([!^~]*)([a-z0-9_]+_pin)$/.exec(v);
         if (pm) {
+          // on the guide's map, the guide's probe (and the printer's default one, which stands for it) takes the
+          // guide's pin (its modifiers too; the board's name for it when it has one)
+          if (at === null && s.name === 'probe' && k === 'pin' && x.guide?.probe?.parts.includes(probeId)) {
+            const g = guidePinName(x.guide.probe.pin, [pm[2]!], x.pins.main);
+            const named = /^([!^~]*)([a-z0-9_]+_pin)$/.exec(g);
+            o.push([k, named ? pin(named[2]!, null, named[1]) : g]);
+            continue;
+          }
           // only a pin name may be swapped for the maker's pin on this board (a main-board pin, its own modifiers)
           const mine = at === null ? own?.[`${s.name}.${k}`] : undefined;
           if (mine !== undefined && /^[!^~]*P[A-Z]\d{1,2}$/.test(mine)) {
@@ -354,7 +374,8 @@ export function writeHardwareCfg(x: HardwareInput): WrittenFile {
     const m = mesh(x, off);
     const carto = secs.some((s) => s.name === 'cartographer');
     // Cartographer3D's Klipper setup: the scan model's zero reference at the middle of the bed, and Z homing with no
-    // retract (docs.cartographer3d.com, Klipper Setup).
+    // retract when Z homes on it (docs.cartographer3d.com, Klipper Setup). Z on a switch keeps the switch's retract
+    // (Voron's guide: 3 mm, so the switch homes with two touches).
     const mid = carto ? bedSize(x) : null;
     parts.push(
       formatSection('bed_mesh', [
@@ -364,7 +385,7 @@ export function writeHardwareCfg(x: HardwareInput): WrittenFile {
         ...(mid ? [['zero_reference_position', `${mid.x / 2},${mid.y / 2}`] as [string, string]] : []),
       ]),
     );
-    if (carto) parts.push(formatSection('stepper_z', [['homing_retract_dist', 0]]));
+    if (carto && !x.zOnSwitch) parts.push(formatSection('stepper_z', [['homing_retract_dist', 0]]));
     if (dock) {
       // RavenOS klippy/extras/raven_dock_probe.py; the dock's position is the user's, in printer.cfg (Q238)
       parts.push('[raven_dock_probe]');

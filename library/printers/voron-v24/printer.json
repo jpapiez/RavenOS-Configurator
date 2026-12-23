@@ -249,6 +249,175 @@
      "z3": "MOTOR7",
      "extruder": "MOTOR2"
     }
+   },
+   "bedHeater": {
+    "btt-octopus-11": {
+     "pin": "PA3",
+     "port": "HE1"
+    },
+    "btt-octopus-11-407": {
+     "pin": "PA3",
+     "port": "HE1"
+    },
+    "btt-octopus-pro-429": {
+     "pin": "PA3",
+     "port": "HE1"
+    },
+    "btt-octopus-pro-446": {
+     "pin": "PA3",
+     "port": "HE1"
+    },
+    "btt-octopus-pro-h723": {
+     "pin": "PA3",
+     "port": "HE1"
+    },
+    "btt-octopus-pro-h723-11": {
+     "pin": "PA3",
+     "port": "HE1"
+    },
+    "fysetc-spider": {
+     "pin": "PB4",
+     "port": "BED OUT"
+    },
+    "fysetc-spider-22": {
+     "pin": "PB4",
+     "port": "BED OUT"
+    },
+    "btt-manta-m8p": {
+     "pin": "PB5",
+     "port": "HE1"
+    },
+    "btt-manta-m8p-11": {
+     "pin": "PB5",
+     "port": "HE1"
+    },
+    "btt-manta-m8p-20": {
+     "pin": "PA1",
+     "port": "HE1"
+    },
+    "btt-kraken": {
+     "pin": "PF7",
+     "port": "HE1"
+    }
+   },
+   "zEndstop": {
+    "btt-octopus-11": "PG10",
+    "btt-octopus-11-407": "PG10",
+    "btt-octopus-pro-429": "PG10",
+    "btt-octopus-pro-446": "PG10",
+    "btt-octopus-pro-h723": "PG10",
+    "btt-octopus-pro-h723-11": "PG10",
+    "fysetc-spider": "^PA0",
+    "fysetc-spider-22": "^PA0",
+    "btt-manta-m8p": "^PF5",
+    "btt-manta-m8p-11": "^PF5",
+    "btt-manta-m8p-20": "^PF2",
+    "btt-kraken": "PF1"
+   },
+   "probePart": "voron-inductive",
+   "probe": {
+    "fysetc-spider": "^PA3",
+    "fysetc-spider-22": "^PA3",
+    "btt-manta-m8p": "PC0",
+    "btt-manta-m8p-11": "PC0",
+    "btt-manta-m8p-20": "PF1",
+    "btt-kraken": "~!PD11"
+   },
+   "fans": {
+    "btt-octopus-11": {
+     "part": "PA8",
+     "hotend": "PE5"
+    },
+    "btt-octopus-11-407": {
+     "part": "PA8",
+     "hotend": "PE5"
+    },
+    "btt-octopus-pro-429": {
+     "part": "PA8",
+     "hotend": "PE5"
+    },
+    "btt-octopus-pro-446": {
+     "part": "PA8",
+     "hotend": "PE5"
+    },
+    "btt-octopus-pro-h723": {
+     "part": "PA8",
+     "hotend": "PE5"
+    },
+    "btt-octopus-pro-h723-11": {
+     "part": "PA8",
+     "hotend": "PE5"
+    },
+    "fysetc-spider": {
+     "part": "PB1",
+     "hotend": "PB0"
+    },
+    "fysetc-spider-22": {
+     "part": "PA14",
+     "hotend": "PA13"
+    },
+    "btt-manta-m8p": {
+     "part": "PE6",
+     "hotend": "PE0"
+    },
+    "btt-manta-m8p-11": {
+     "part": "PE6",
+     "hotend": "PE0"
+    },
+    "btt-manta-m8p-20": {
+     "part": "PF7",
+     "hotend": "PF9"
+    },
+    "btt-kraken": {
+     "part": "PA0",
+     "hotend": "PA1"
+    }
+   },
+   "open": {
+    "btt-octopus-11": [
+     {
+      "check": "probe",
+      "text": "Voron’s guide leaves the probe pin to you on the Octopus: ~!PB7 (the PROBE port, no diode), PG15 (DIAG_7, only with a BAT85 diode) or ~!PC5 (the Octopus Pro’s PROBE port). RavenOS doesn’t pick one for you: the [probe] pin above is the probe part’s own. Check that it is the port your probe is plugged into."
+     }
+    ],
+    "btt-octopus-11-407": [
+     {
+      "check": "probe",
+      "text": "Voron’s guide leaves the probe pin to you on the Octopus: ~!PB7 (the PROBE port, no diode), PG15 (DIAG_7, only with a BAT85 diode) or ~!PC5 (the Octopus Pro’s PROBE port). RavenOS doesn’t pick one for you: the [probe] pin above is the probe part’s own. Check that it is the port your probe is plugged into."
+     }
+    ],
+    "btt-octopus-pro-429": [
+     {
+      "check": "probe",
+      "text": "Voron’s guide leaves the probe pin to you on the Octopus: ~!PB7 (the PROBE port, no diode), PG15 (DIAG_7, only with a BAT85 diode) or ~!PC5 (the Octopus Pro’s PROBE port). RavenOS doesn’t pick one for you: the [probe] pin above is the probe part’s own. Check that it is the port your probe is plugged into."
+     },
+     {
+      "check": "heaters",
+      "text": "Voron’s guide wires an Octopus Pro 1.1 differently from a Pro 1.0: the hotend heater (HE0) on PA0 and Z1’s enable on PA2, where a Pro 1.0 has PA2 and PA0. This board entry has the Pro 1.0’s pins, and the guide doesn’t say whether an F429 or F446 Octopus Pro can be a 1.1. If your board says V1.1, don’t heat or move it with this config: ask first."
+     }
+    ],
+    "btt-octopus-pro-446": [
+     {
+      "check": "probe",
+      "text": "Voron’s guide leaves the probe pin to you on the Octopus: ~!PB7 (the PROBE port, no diode), PG15 (DIAG_7, only with a BAT85 diode) or ~!PC5 (the Octopus Pro’s PROBE port). RavenOS doesn’t pick one for you: the [probe] pin above is the probe part’s own. Check that it is the port your probe is plugged into."
+     },
+     {
+      "check": "heaters",
+      "text": "Voron’s guide wires an Octopus Pro 1.1 differently from a Pro 1.0: the hotend heater (HE0) on PA0 and Z1’s enable on PA2, where a Pro 1.0 has PA2 and PA0. This board entry has the Pro 1.0’s pins, and the guide doesn’t say whether an F429 or F446 Octopus Pro can be a 1.1. If your board says V1.1, don’t heat or move it with this config: ask first."
+     }
+    ],
+    "btt-octopus-pro-h723": [
+     {
+      "check": "probe",
+      "text": "Voron’s guide leaves the probe pin to you on the Octopus: ~!PB7 (the PROBE port, no diode), PG15 (DIAG_7, only with a BAT85 diode) or ~!PC5 (the Octopus Pro’s PROBE port). RavenOS doesn’t pick one for you: the [probe] pin above is the probe part’s own. Check that it is the port your probe is plugged into."
+     }
+    ],
+    "btt-octopus-pro-h723-11": [
+     {
+      "check": "probe",
+      "text": "Voron’s guide leaves the probe pin to you on the Octopus: ~!PB7 (the PROBE port, no diode), PG15 (DIAG_7, only with a BAT85 diode) or ~!PC5 (the Octopus Pro’s PROBE port). RavenOS doesn’t pick one for you: the [probe] pin above is the probe part’s own. Check that it is the port your probe is plugged into."
+     }
+    ]
    }
   },
   "zSwitch": {

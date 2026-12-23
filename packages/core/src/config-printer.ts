@@ -22,6 +22,7 @@ import { driverOf, splitSlot, stepperOf, type DriverRegisters } from './motion.j
 import { SENSORLESS_SPEED, SENSORLESS_TUNE, sensorlessCurrent, sensorlessWhy, stallOf } from './sensorless.js';
 import { driverBoardProfile, driverMotorLink, libraryDriverOf } from './driver-profiles.js';
 import { boardDef, boardFolder } from './config-writer.js';
+import { guidePinName, type BoardGuide } from './wiring.js';
 
 /** One motor as the Motors screen keeps it (motion.ts Motor, only what the writer needs). */
 export interface PrinterMotor {
@@ -94,6 +95,8 @@ export interface PrinterInput {
   dockProbe?: boolean;
   /** A VAOC camera is fitted (hardware step, IDEX): its spot goes into the macro settings. */
   vaoc?: boolean;
+  /** On the build guide's socket map: the guide's pins for this board (bed SSR output, Z endstop). */
+  guide?: BoardGuide;
   pins: BoardPins;
 }
 
@@ -414,8 +417,11 @@ export function writePrinterCfg(x: PrinterInput): WrittenFile {
   if (safe && x.motors.some((m) => m.axis === 'dual_carriage')) parts.push(formatSection('dual_carriage', [['safe_distance', safe]]));
   const bed = frame.get('heater_bed');
   if (bed) {
-    for (const k of ['heater_pin', 'sensor_pin']) if (bed[k] && /_pin$/.test(bed[k]!)) pin(bed[k]!.replace(/^[!^~]+/, ''), null);
-    parts.push(formatSection('heater_bed', Object.entries(bed)));
+    // On the guide's map the bed heats on the guide's SSR output (Voron: HE1, not BED_OUT).
+    const ssr = x.guide?.bedHeater;
+    const b = ssr ? { ...bed, heater_pin: guidePinName(ssr.pin, [bed.heater_pin ?? ''].filter((n) => /_pin$/.test(n)), x.pins.main) } : bed;
+    for (const k of ['heater_pin', 'sensor_pin']) if (b[k] && /_pin$/.test(b[k]!)) pin(b[k]!.replace(/^[!^~]+/, ''), null);
+    parts.push(formatSection('heater_bed', Object.entries(b)));
   }
   // The macros' travel speed and accel (RatOS's behaviour: the printer's travel limits, 135 mm/s and 1000 mm/s² with
   // stealthchop). Bed mesh and Z tilt travel at it too (Klipper's own default is a slow 50 mm/s).
@@ -569,6 +575,13 @@ function endstop(m: PrinterMotor, x: PrinterInput, pin: PinFn, type: string, at:
   // On an extra main board: the slot's own endstop plug, pulled up as the maker writes it (^ouroboros:PD7).
   if (at !== null && typeof at === 'object') return pin(`${pinPrefix(m.axis)}_endstop_pin`, at, '^');
   // Z: the board's own z_endstop_pin (the slot names are z0_ …); a Z switch on a board without one: the Z socket's plug.
-  if (m.axis === 'z' && x.zSwitch && !x.pins.main.some(([k]) => k === 'z_endstop_pin')) return pin('z0_endstop_pin', null);
+  // On the build guide's map: the guide's Z endstop pin, under the board's name for it when it has one.
+  const zOwn = x.pins.main.some(([k]) => k === 'z_endstop_pin');
+  if (m.axis === 'z' && x.guide?.zEndstop) {
+    const g = guidePinName(x.guide.zEndstop, ['z_endstop_pin', 'z0_endstop_pin'], x.pins.main);
+    const named = /^([!^~]*)([a-z0-9_]+_pin)$/.exec(g);
+    return named ? pin(named[2]!, null, named[1]) : g;
+  }
+  if (m.axis === 'z' && x.zSwitch && !zOwn) return pin('z0_endstop_pin', null);
   return pin(m.axis === 'z' ? 'z_endstop_pin' : `${pinPrefix(m.axis)}_endstop_pin`, null);
 }

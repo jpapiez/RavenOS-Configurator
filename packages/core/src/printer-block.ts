@@ -254,7 +254,7 @@ export function ledTemplate(rgbHeader: string | null): string[] {
 export const CPAP_HEAD = '# CPAP BLOWER: the main board pin each blower\'s driver gets its speed signal from. RavenOS filled in your board\'s';
 const CPAP_NOTE = [CPAP_HEAD, '# fan ports: check them against your wiring and change the pin here if yours is wired to another one.'];
 /** A toolhead's blower: its default pin (null = no free port), its port even when taken; the fan's section name and Klipper options. */
-export interface CpapPin { head: number; pin: string | null; port: string | null; section: string; options: [string, string | number][] }
+export interface CpapPin { head: number; pin: string | null; port: string | null; section: string; options: [string, string | number][]; /** The default pin a save with the fans on the other ports wrote (the guide's fan swap on or off). */ was?: string }
 
 /** One toolhead's lines: live with its default pin, else commented out with the whole fan, so Klipper still starts (Q619). */
 function cpapLines(c: CpapPin): string[] {
@@ -285,13 +285,16 @@ export function cpapLive(top: string): number[] {
 
 /**
  * Brings the CPAP lines the app wrote itself up to date, before the block is merged: a "?" nobody filled in gets the
- * default pin, a default pin another fan now sits on is commented out again, a newly picked blower is added. Pins the
- * user filled in, changed or commented out stay. Nothing there yet = untouched (the block is then added as a whole).
+ * default pin, a default pin another fan now sits on is commented out again, a newly picked blower is added. A default
+ * pin the app wrote with the fans on the other ports (`was`, the guide's fan swap; unchanged since `lastTop`) moves to
+ * today's default. Pins the user filled in, changed or commented out stay. Nothing there yet = untouched (the block is
+ * then added as a whole).
  */
-export function updateCpap(region: string, pins: CpapPin[]): string {
+export function updateCpap(region: string, pins: CpapPin[], lastTop: string | null = null): string {
   if (!pins.length) return region;
   const L = region.split('\n');
-  const at = (want: string[]) => L.findIndex((_, i) => want.every((w, j) => L[i + j] === w));
+  const at = (want: string[], lines = L) => lines.findIndex((_, i) => want.every((w, j) => lines[i + j] === w));
+  const last = lastTop?.split('\n') ?? [];
   // the first version's block (until 2026-12-20): both names on one commented line, all "?"
   const old = L.findIndex((l, i) => l === '#[board_pins cpap]' && /^#aliases: cpap_pin_t\d=\?(, cpap_pin_t\d=\?)*$/.test(L[i + 1] ?? ''));
   if (old >= 0) {
@@ -304,17 +307,32 @@ export function updateCpap(region: string, pins: CpapPin[]): string {
     if (at(now) >= 0) continue;
     const was = cpapLines({ ...c, pin: c.pin ? null : c.port });
     const i = at(was);
-    if (i >= 0) L.splice(i, was.length, ...now);
+    if (i >= 0) {
+      L.splice(i, was.length, ...now);
+      continue;
+    }
+    if (!c.pin || !c.was || c.was === c.pin) continue;
+    const before = cpapLines({ ...c, pin: c.was });
+    const j = at(before);
+    if (j >= 0 && at(before, last) >= 0) L.splice(j, before.length, ...now);
   }
   const named = (h: number) => L.some((l) => CPAP_ALIAS.test(l) && l.includes(`cpap_pin_t${h}`));
-  const last = L.reduce((n, l, i) => (CPAP_ALIAS.test(l) ? i : n), -1);
+  const lastAlias = L.reduce((n, l, i) => (CPAP_ALIAS.test(l) ? i : n), -1);
   const add = pins.filter((c) => !named(c.head));
-  if (last >= 0 && add.length) {
-    let end = last + 1;
+  if (lastAlias >= 0 && add.length) {
+    let end = lastAlias + 1;
     while (end < L.length && L[end]!.trim() && !HEAD.test(L[end]!)) end++;
     L.splice(end, 0, ...add.flatMap((c) => ['', ...cpapLines(c)]));
   }
   return L.join('\n');
+}
+
+/**
+ * The merge base keeps the app's own default CPAP pin where yours stays (as it keeps the Configurator's value for any
+ * line you changed), so the next save knows the pin as yours: updateCpap only moves a pin the app wrote.
+ */
+export function cpapBase(base: string, pins: CpapPin[]): string {
+  return pins.reduce((t, c) => (c.pin ? t.replace(new RegExp(`^(\\[board_pins cpap_t${c.head}\\]\\naliases: cpap_pin_t${c.head}=).*$`, 'm'), `$1${c.pin}`) : t), base);
 }
 
 /**
