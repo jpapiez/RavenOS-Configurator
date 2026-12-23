@@ -262,8 +262,33 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
   // a nozzle probe (Voron Tap) homes Z: Voron's Tap guide takes Z off the switch (probe:z_virtual_endstop)
   const t0Probe = st.hw.heads[0]?.probe;
   const nozzleProbe = t0Probe ? partMeta(files[`configuration/z-probe/${t0Probe}.cfg`] ?? '') : null;
-  if (st.hw.zHome === 'switch' && nozzleProbe?.homesZ === true)
-    wrongP(`With the ${typeof nozzleProbe.title === 'string' ? nozzleProbe.title : t0Probe} the nozzle is the probe: Z homes on it, not on the Z switch. Pick “The probe” for “Z homes on” in Hardware.`);
+  const tap = nozzleProbe?.homesZ === true ? (typeof nozzleProbe.title === 'string' ? nozzleProbe.title : t0Probe!) : null;
+  if (tap) {
+    // what Klipper will read, not the Hardware choice: a kept or merged config may still home Z on a switch, or move
+    // RavenOS's Z homing away from the bed centre (homing.cfg _RAVEN_SAFE_Z_HOME: safe_home_x/y, else bed_size / 2)
+    if (!virtualZ) wrongP(`With the ${tap} the nozzle is the probe, but [stepper_z] endstop_pin is ${zEnd ? pin(zEnd) : 'not set'}: Z must home on probe:z_virtual_endstop (Voron’s Tap guide). Take the Z switch’s endstop_pin out of your config.`);
+    const macro = by.get('gcode_macro RavenOS')?.options ?? {};
+    const sx = macro.variable_safe_home_x;
+    const sy = macro.variable_safe_home_y;
+    const bed = (macro.variable_bed_size ?? '').match(/-?\d+(\.\d+)?/g)?.map(Number) ?? [];
+    // RavenOS's own fallback (settings.cfg bed_size [0, 0]): the middle of the axis travel
+    const mid = (a: 'x' | 'y') => {
+      const o = by.get(`stepper_${a}`)?.options ?? {};
+      const lo = Number(o.position_min ?? 0);
+      const hi = Number(o.position_max);
+      return Number.isFinite(lo) && Number.isFinite(hi) ? (lo + hi) / 2 : null;
+    };
+    const cx = bed[0]! > 0 ? bed[0]! / 2 : mid('x');
+    const cy = bed[1]! > 0 ? bed[1]! / 2 : mid('y');
+    const n = (v: string | undefined) => (v !== undefined && /^\s*"?\s*-?\d+(\.\d+)?\s*"?\s*$/.test(v) ? Number(v.replace(/"/g, '')) : null);
+    if (sx !== undefined || sy !== undefined) {
+      if (cx === null || cy === null || n(sx) !== cx || n(sy) !== cy)
+        wrongP(`With the ${tap} Z homes at the bed centre (Voron’s Tap guide), but [gcode_macro RavenOS] variable_safe_home_x/y (${sx ?? 'not set'}, ${sy ?? 'not set'}) send the nozzle elsewhere for G28 Z. Take them out of your config.`);
+    } else if (cx === null || cy === null) wrongP(`With the ${tap} Z homes at the bed centre, but the config gives neither [gcode_macro RavenOS] variable_bed_size nor the X/Y travel (position_max) to find it.`);
+    else if (virtualZ) probe.push(`Z homes on the ${tap} with the nozzle at the bed centre, ${cx},${cy}`);
+  }
+  if (st.hw.zHome === 'switch' && tap)
+    wrongP(`With the ${tap} the nozzle is the probe: Z homes on it, not on the Z switch. Pick “The probe” for “Z homes on” in Hardware.`);
   else if (st.hw.zHome === 'switch') {
     const macro = by.get('gcode_macro RavenOS')?.options ?? {};
     const num = (v: string | undefined) => (v !== undefined && /^\s*"?\s*-?\d+(\.\d+)?\s*"?\s*$/.test(v) ? Number(v.replace(/"/g, '')) : null);
@@ -376,7 +401,9 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
       ...unread,
       ...(wrongProbe.length ? { wrong: wrongProbe } : {}),
       title: 'Probe and Z homing',
-      ask: 'Before the first Z home: QUERY_PROBE says “open” with nothing at the probe and “TRIGGERED” when you trigger it by hand, and the probe triggers before the nozzle reaches the bed. Keep a hand on the power switch for the first G28 Z.',
+      ask: tap
+        ? `Before the first Z home: QUERY_PROBE says “open” with the nozzle free and “TRIGGERED” while you gently lift the nozzle by hand. Don’t home Z if either reading is wrong (the ${tap}’s pin is ours, not Voron’s: change ^ / ! on the pin). The Tap triggers when the nozzle touches the bed: keep a hand on the power switch for the first G28 Z.`
+        : 'Before the first Z home: QUERY_PROBE says “open” with nothing at the probe and “TRIGGERED” when you trigger it by hand, and the probe triggers before the nozzle reaches the bed. Keep a hand on the power switch for the first G28 Z.',
       lines: [...probe, ...caveat],
     },
     {

@@ -84,4 +84,22 @@ describe('Voron Tap on a Trident', () => {
     const ok = withTap(newSetup('250'));
     expect(buildChecks(FILES, ok, write(ok)).find((c) => c.id === 'probe')!.wrong ?? []).not.toContainEqual(expect.stringMatching(/nozzle is the probe: Z homes on it/));
   });
+  it('holds the config Klipper reads to the Tap: virtual Z endstop, Z homing at the bed centre, a Tap-specific ask', () => {
+    const st = withTap(newSetup('250'));
+    const text = write(st);
+    const c = buildChecks(FILES, st, text).find((c) => c.id === 'probe')!;
+    expect(c.wrong).toBeUndefined();
+    expect(c.lines).toContain('Z homes on the Voron Tap (the nozzle is the probe) with the nozzle at the bed centre, 125,125');
+    expect(c.ask).toMatch(/“TRIGGERED” while you gently lift the nozzle by hand\. Don’t home Z if either reading is wrong/);
+    expect(c.ask).not.toMatch(/before the nozzle reaches the bed/);
+    // a kept config still homing Z on the switch
+    const kept = text.replace(/^endstop_pin:\s*probe:z_virtual_endstop$/m, 'endstop_pin: z_endstop_pin');
+    expect(kept).not.toBe(text);
+    expect(buildChecks(FILES, st, kept).find((c) => c.id === 'probe')!.wrong).toContainEqual(expect.stringMatching(/^With the Voron Tap .* \[stepper_z\] endstop_pin is z_endstop_pin = .*: Z must home on probe:z_virtual_endstop/));
+    // kept switch coordinates move G28 Z away from the bed centre; the centre itself is fine
+    const at = (x: string, y: string) => `${text}\n[gcode_macro RavenOS]\nvariable_safe_home_x: ${x}\nvariable_safe_home_y: ${y}\n`;
+    expect(at('120', '240')).not.toBe(text);
+    expect(buildChecks(FILES, st, at('120', '240')).find((c) => c.id === 'probe')!.wrong).toContain('With the Voron Tap (the nozzle is the probe) Z homes at the bed centre (Voron’s Tap guide), but [gcode_macro RavenOS] variable_safe_home_x/y (120, 240) send the nozzle elsewhere for G28 Z. Take them out of your config.');
+    expect(buildChecks(FILES, st, at('125', '125')).find((c) => c.id === 'probe')!.wrong).toBeUndefined();
+  });
 });
