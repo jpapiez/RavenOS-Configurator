@@ -46,7 +46,7 @@ export interface BuildCheckState {
 
 const PROBES = /^(probe|bltouch|beacon|cartographer|mcu cartographer|scanner|smart_effector|dockable_probe|raven_dock_probe|probe_eddy_current\b.*)$/;
 const PROBE_PINS = ['pin', 'sensor_pin', 'control_pin'];
-const PROBE_OPTS = ['serial', 'canbus_uuid', 'x_offset', 'y_offset', 'z_offset', 'activate_gcode', 'deactivate_gcode'];
+const PROBE_OPTS = ['serial', 'canbus_uuid', 'mcu', 'x_offset', 'y_offset', 'z_offset', 'activate_gcode', 'deactivate_gcode'];
 const HEATER_PINS = ['heater_pin', 'sensor_pin'];
 const HEATER_OPTS = ['sensor_type', 'pullup_resistor', 'max_temp'];
 
@@ -298,6 +298,18 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
   const eddy = ['beacon', 'cartographer', 'scanner'].filter((n) => by.has(n));
   if (eddy.length > 1)
     wrongP(`${eddy.map((n) => `[${n}]`).join(' and ')} are ${eddy.length > 2 ? 'all' : 'both'} in the config: one eddy probe per printer (an old Cartographer plugin’s [scanner] goes when you move to [cartographer]). Take the ones you don’t use out of your config.`);
+  // A saved probe model without its probe: Klipper refuses the section ("not a valid config section").
+  const savedNames = [...secs.map((s) => s.name), ...[...text.matchAll(/^#\*# \[([^\]]+)\]/gm)].map((m) => m[1]!.trim())];
+  for (const [re, owner] of [[/^beacon model /, 'beacon'], [/^cartographer (scan_model|touch_model) /, 'cartographer']] as const) {
+    const orphan = savedNames.find((n) => re.test(n));
+    if (orphan && !by.has(owner)) wrongP(`[${orphan}] is saved (SAVE_CONFIG) but there’s no [${owner}] in the config: Klipper won’t start. Keep the ${owner} in RavenOS.cfg, or take its saved model out of printer.cfg.`);
+  }
+  // The MCU the Cartographer is on, as its [cartographer] names it.
+  const cmcu = by.get('cartographer')?.options.mcu?.trim();
+  if (cmcu && cmcu !== 'cartographer') {
+    const m = by.get(`mcu ${cmcu}`);
+    probe.push(m ? `[mcu ${cmcu}] ${opts(m, [], ['serial', 'canbus_uuid']).join(' · ') || '(no serial or canbus_uuid)'}` : `[mcu ${cmcu}] missing`);
+  }
   if (by.has('cartographer') && !savedModel(/^cartographer scan_model /))
     probe.push('Before the first G28 Z: calibrate the Cartographer (G28 X Y, CARTOGRAPHER_SCAN_CALIBRATE, TESTZ to about 0.1 mm, ACCEPT, SAVE_CONFIG). No scan model is saved yet, so Z can’t home on it. Cartographer hasn’t been tried on a printer with RavenOS yet.');
   if (by.has('beacon') && !savedModel(/^beacon model /))

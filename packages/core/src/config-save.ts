@@ -308,7 +308,8 @@ export function ravenFiles(
   topOnDisk: string | null,
   ownIncludeLines: string[] = [],
   /** Q334: printer.cfg as the app wrote it last time (merge base of the YOUR PRINTER block), "Use Configurator's" lines. */
-  opts: { lastTop?: string | null; useOurs?: string[] } = {},
+  /** keptRavenos: RavenOS.cfg on the Pi while "Make editable" is on (the Summary may keep it instead of ours). */
+  opts: { lastTop?: string | null; useOurs?: string[]; keptRavenos?: string | null } = {},
 ) {
   const idexHw = x.hw.heads.length > 1;
   const first = writeRavenOsCfg(x);
@@ -351,7 +352,8 @@ export function ravenFiles(
     notes = [...(pins?.notes ?? []), ...r.notes];
     return r;
   });
-  const clean = dropGoneParts(top.text, full.text, opts.lastTop ?? null);
+  // A part's calibration stays while either RavenOS.cfg the Summary may keep has it (the build check refuses one left without its part)
+  const clean = dropGoneParts(top.text, opts.keptRavenos ? `\n${opts.keptRavenos}` : full.text, opts.lastTop ?? null);
   const text = withReminders(clean.text, full.text, x.printer.id, x.files);
   const all = [...notes, ...clean.notes];
   // the merge base keeps the Configurator's value where the user's stays, so a kept line stays theirs next time
@@ -758,7 +760,7 @@ export async function planRavenSave(
 ): Promise<{ rows: ConfigFile[]; missing: string[]; editable: boolean; blockNotes: BlockNote[]; checks: BuildCheck[]; ownPlan?: OwnPlan }> {
   const [serials, mem, ravenosOnDisk, topOnDisk] = await Promise.all([piSerials(mr), readMemory(mr), readConfigText(mr, RAVENOS_CFG), readConfigText(mr, 'printer.cfg')]);
   const autotune = motorDb ? parseMotorDb(motorDb) : null;
-  const gen = ravenFiles({ files, printer: s.printer, hw: s.hw, motors: s.motors, main: s.main, toolboards: s.toolboards, ...(s.extras?.length ? { extras: s.extras } : {}), serials, canInterface: s.canInterface, editable: mem.editable, autotune }, topOnDisk, s.ownIncludes, { lastTop: mem.lastSaved['printer.cfg'] ?? null, useOurs: s.useOurs ?? [] });
+  const gen = ravenFiles({ files, printer: s.printer, hw: s.hw, motors: s.motors, main: s.main, toolboards: s.toolboards, ...(s.extras?.length ? { extras: s.extras } : {}), serials, canInterface: s.canInterface, editable: mem.editable, autotune }, topOnDisk, s.ownIncludes, { lastTop: mem.lastSaved['printer.cfg'] ?? null, useOurs: s.useOurs ?? [], keptRavenos: mem.editable ? ravenosOnDisk : null });
   const planned = reviewFiles({ ravenos: gen.ravenos.text, top: gen.top.text, topBase: gen.top.base }, { ravenos: ravenosOnDisk, top: topOnDisk }, mem);
   // Your own files' plan, made once: the checks are of it and the save writes it (writeOwnFiles(…, ownPlan)).
   const ownPlan = own ? await planOwnFiles(mr, own.addons, own.useOurs) : undefined;

@@ -218,6 +218,28 @@ describe('PrintersForAnts Micron+ from its library defaults', () => {
     expect(buildChecks(FILES, st, `${c}\n[scanner]\nmcu: scanner\n`).find((x) => x.id === 'probe')!.wrong).toEqual([expect.stringMatching(/^\[cartographer\] and \[scanner\] are both in the config/)]);
     // The check shows the MCU Klipper will talk to.
     expect(p.lines).toContain('[mcu cartographer] serial /dev/serial/by-id/usb-cartographer_cartographer_42-if00');
+    // A kept [cartographer] pointing at another MCU: that MCU is shown (and part of what you confirm).
+    const moved = buildChecks(FILES, st, `${c}\n[cartographer]\nmcu: carto2\n\n[mcu carto2]\ncanbus_uuid: abc123\n`).find((x) => x.id === 'probe')!.lines;
+    expect(moved).toContain('[mcu carto2] canbus_uuid abc123');
+    expect(moved.some((l) => l.startsWith('[cartographer] mcu carto2'))).toBe(true);
+    // A saved model without its probe: Klipper won't start, so the save refuses.
+    const orphan = buildChecks(FILES, { ...st, hw: { heads: [{ probe: 'micron-boop' }] } }, `${write('micron-plus', '180', 'dragon-high-flow', undefined, 'micron-boop')}\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# [cartographer scan_model default]\n#*# x = 1\n`);
+    expect(orphan.find((x) => x.id === 'probe')!.wrong).toEqual([expect.stringMatching(/^\[cartographer scan_model default\] is saved \(SAVE_CONFIG\) but there’s no \[cartographer\]/)]);
+  });
+  it('“Make editable”: a Cartographer’s saved models stay while the RavenOS.cfg you may keep still has it', () => {
+    const top = '[extruder]\ndir_pin: e\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*#\n#*# [cartographer scan_model default]\n#*# coefficients = 1\n';
+    const d = hwDefaultsFromData(FILES, 'micron-plus') as { toolheads: { toolboard?: string }[]; rails: { axis: string }[]; board: string };
+    const tb = d.toolheads[0]?.toolboard ?? null;
+    const slots = Object.fromEntries(Object.entries(slotLookup(FILES, d.board, d.rails.map((r) => r.axis), false)).map(([k, v]) => [k, v ?? undefined]));
+    const tbDriver = tb ? (JSON.parse(FILES[`configuration/boards/${tb}/board-definition.json`]!).integratedDrivers?.extruder as string) : undefined;
+    const motors = motorsFromDefaults(d.rails, { toolboards: [tb], toolboardDrivers: [tbDriver], slots, idex: false, performanceMode: false });
+    const hw = fromPrinterDefaults(d, ['T0']);
+    hw.heads[0]!.hotend = 'dragon-high-flow';
+    hw.heads[0]!.probe = 'micron-boop';
+    const input = { files: FILES, printer: { id: 'micron-plus', size: '180' }, hw, motors, main: { id: d.board }, toolboards: [tb ? { id: tb, bus: 'USB' as const, path: `/dev/serial/by-id/usb-Klipper_rp2040_${tb}-if00` } : null], serials: [], editable: true, autotune: null };
+    const kept = '[mcu cartographer]\nserial: /dev/c\n\n[cartographer]\nmcu: cartographer\n';
+    expect(ravenFiles(input, top, [], { keptRavenos: kept }).top.text).toContain('#*# [cartographer scan_model default]');
+    expect(ravenFiles(input, top, [], { keptRavenos: null }).top.text).not.toContain('cartographer scan_model');
   });
   it('the probe serial is T0’s probe’s (the one written), never another head’s: Cartographer on T0, Beacon on T1', () => {
     const serials = ['/dev/serial/by-id/usb-Beacon_Beacon_RevH_FC1-if00', '/dev/serial/by-id/usb-cartographer_cartographer_42-if00'];
