@@ -1,0 +1,174 @@
+{
+ "printer": {
+  "id": "voron-trident",
+  "size": "250"
+ },
+ "hw": {
+  "heads": [
+   {
+    "hotend": "dragon-high-flow",
+    "thermistor": "ATC Semitec 104GT-2",
+    "nozzleType": "Regular",
+    "nozzle": 0.4,
+    "extruder": "clockwork-2",
+    "probe": "voron-inductive",
+    "filamentSensor": null,
+    "xEndstop": "endstop",
+    "yEndstop": "endstop",
+    "partFan": "4pin",
+    "hotendFan": "2pin",
+    "xAccelerometer": null,
+    "yAccelerometer": null
+   }
+  ],
+  "zHome": "switch",
+  "performanceMode": false,
+  "stealthchop": false,
+  "standstillStealth": false,
+  "chamberLighting": null,
+  "chamberAirFilter": null,
+  "toolheadAlignmentSystem": null,
+  "picked": [],
+  "moved": [],
+  "zSwitchXY": "120,240"
+ },
+ "motors": [
+  {
+   "axis": "x",
+   "title": "X",
+   "where": "B motor, rear left",
+   "slot": "MOTOR0",
+   "driver": "BTT-TMC2209-13",
+   "stepper": "generic",
+   "voltage": 24,
+   "current": 0.8,
+   "def": {
+    "driver": "BTT-TMC2209-13",
+    "stepper": "generic",
+    "voltage": 24,
+    "current": 0.8
+   },
+   "base": {
+    "axis": "x",
+    "axisDescription": "B motor, rear left",
+    "rotationDistance": 40,
+    "homingSpeed": 25
+   }
+  },
+  {
+   "axis": "y",
+   "title": "Y",
+   "where": "A motor, rear right",
+   "slot": "MOTOR1",
+   "driver": "BTT-TMC2209-13",
+   "stepper": "generic",
+   "voltage": 24,
+   "current": 0.8,
+   "def": {
+    "driver": "BTT-TMC2209-13",
+    "stepper": "generic",
+    "voltage": 24,
+    "current": 0.8
+   },
+   "base": {
+    "axis": "y",
+    "axisDescription": "A motor, rear right",
+    "rotationDistance": 40,
+    "homingSpeed": 25
+   }
+  },
+  {
+   "axis": "z",
+   "title": "Z front",
+   "where": "Z, front left lead screw",
+   "slot": "MOTOR2",
+   "driver": "BTT-TMC2209-13",
+   "stepper": "generic",
+   "voltage": 24,
+   "current": 0.6,
+   "def": {
+    "driver": "BTT-TMC2209-13",
+    "stepper": "generic",
+    "voltage": 24,
+    "current": 0.6
+   },
+   "base": {
+    "axis": "z",
+    "axisDescription": "Z, front left lead screw",
+    "rotationDistance": 8,
+    "homingSpeed": 8
+   }
+  },
+  {
+   "axis": "z1",
+   "title": "Z rear",
+   "where": "Z1, rear centre lead screw",
+   "slot": "MOTOR3",
+   "driver": "BTT-TMC2209-13",
+   "stepper": "generic",
+   "voltage": 24,
+   "current": 0.6,
+   "def": {
+    "driver": "BTT-TMC2209-13",
+    "stepper": "generic",
+    "voltage": 24,
+    "current": 0.6
+   },
+   "base": {
+    "axis": "z1",
+    "axisDescription": "Z1, rear centre lead screw",
+    "rotationDistance": 8
+   }
+  },
+  {
+   "axis": "z2",
+   "title": "Z front",
+   "where": "Z2, front right lead screw",
+   "slot": "MOTOR4",
+   "driver": "BTT-TMC2209-13",
+   "stepper": "generic",
+   "voltage": 24,
+   "current": 0.6,
+   "def": {
+    "driver": "BTT-TMC2209-13",
+    "stepper": "generic",
+    "voltage": 24,
+    "current": 0.6
+   },
+   "base": {
+    "axis": "z2",
+    "axisDescription": "Z2, front right lead screw",
+    "rotationDistance": 8
+   }
+  },
+  {
+   "axis": "extruder",
+   "title": "Extruder T0",
+   "where": "Extruder",
+   "slot": "MOTOR6",
+   "driver": "BTT-TMC2209-13",
+   "stepper": "LDO-36STH20-1004AHG",
+   "voltage": 24,
+   "current": 0.5,
+   "def": {
+    "driver": "BTT-TMC2209-13",
+    "stepper": "LDO-36STH20-1004AHG",
+    "voltage": 24,
+    "current": 0.5
+   },
+   "base": {
+    "axis": "extruder",
+    "axisDescription": "Extruder",
+    "rotationDistance": 0
+   }
+  }
+ ],
+ "main": {
+  "id": "btt-octopus-11"
+ },
+ "toolboards": [
+  null
+ ],
+ "motorMap": "guide",
+ "ownIncludes": []
+}

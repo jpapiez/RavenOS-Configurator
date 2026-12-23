@@ -29,7 +29,7 @@ interface NotYet {
 
 const LIST: (Listed | NotYet)[] = [
   { id: 'voron-v24', kind: 'cube', src: 'tested' },
-  { b: 'Voron', m: 'Trident', k: 'CoreXY · 3 Z motors', kind: 'cube', sizes: [250, 300, 350], drv: 6, src: 'community', img: 'voron-trident.png', info: 'Fixed gantry; the bed rides on three Z lead screws (Z tilt).' },
+  { id: 'voron-trident', kind: 'cube', src: 'community' },
   { b: 'Voron', m: 'V0.2', k: 'CoreXY · 120 mm cube', kind: 'cube', sizes: [120], drv: 4, src: 'community', img: 'voron-v01.png', info: 'Small, fast 120 mm printer. One Z motor.' },
   { b: 'Voron', m: 'Switchwire', k: 'CoreXZ · bed slinger', kind: 'cart', sizes: [250], drv: 4, src: 'community', img: 'voron-switchwire.png', info: 'CoreXZ: the X/Z motion is belt-driven, the bed slings in Y.' },
   { id: 'micron-plus', kind: 'cube', src: 'community' },

@@ -120,7 +120,10 @@ export interface HwState {
   heads: HwHead[];
   /** The printer's Z-drive option (printer-definition zDrives); missing = the printer's stock one. */
   zDrive?: string;
-  /** How Z homes on printers with a Z switch option (printer-definition zSwitch): missing = on the probe. */
+  /**
+   * How Z homes on printers with a Z switch option (printer-definition zSwitch): missing = on the probe. A new setup
+   * starts at the printer definition's defaults.zHome (Trident: the switch).
+   */
   zHome?: 'probe' | 'switch';
   /** Where the nozzle sits over the Z switch, "x,y" in mm (zHome "switch"). */
   zSwitchXY?: string;
@@ -221,7 +224,7 @@ const freshHead = (): HwHead => ({ nozzleType: 'Regular', nozzle: 0.4, probe: nu
 
 /**
  * The printer's defaults (its definition's defaults: toolheads as ids or resolved objects, chamberLighting,
- * toolheadAlignmentSystem, chamberAirFilter, controllerFan). T1 copies T0 where the printer has no own T1 defaults; T1's probe starts as None.
+ * toolheadAlignmentSystem, chamberAirFilter, controllerFan, zDrive, zHome). T1 copies T0 where the printer has no own T1 defaults; T1's probe starts as None.
  */
 export function fromPrinterDefaults(raw: unknown, heads: Head[]): HwState {
   const d = (Array.isArray(raw) ? { toolheads: raw } : raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
@@ -254,6 +257,8 @@ export function fromPrinterDefaults(raw: unknown, heads: Head[]): HwState {
   return {
     heads: heads.map((_, i) => one(list[i] ?? list[0], i)),
     ...(typeof d.zDrive === 'string' ? { zDrive: d.zDrive } : {}),
+    // A new setup of a printer whose build guide homes Z on a switch (Trident) starts there; the X,Y is still yours.
+    ...(d.zHome === 'switch' ? { zHome: 'switch' as const } : {}),
     controllerFan: idOf(d.controllerFan),
     performanceMode: false,
     stealthchop: false,

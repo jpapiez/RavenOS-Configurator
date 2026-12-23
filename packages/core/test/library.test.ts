@@ -5,8 +5,8 @@ import { PRINTERS as LIB } from './library.js';
 import { allPrinters, shownPrinters } from '../src/our-library.js';
 
 describe('step 7 printer library (our library)', () => {
-  it('reads all 18 printers', () => {
-    expect(LIB).toHaveLength(18);
+  it('reads all 19 printers', () => {
+    expect(LIB).toHaveLength(19);
     const idex = LIB.find((p) => p.id === 'v-core-4-1-idex')!;
     expect(idex).toMatchObject({ brand: 'Rat Rig', family: 'V-Core 4.1', kinematics: 'hybrid-corexy-idex', drivers: 9 });
     expect(idex.sizes.map((s) => s.id)).toEqual(['300', '400', '500']);
@@ -22,7 +22,7 @@ describe('step 7 printer library (our library)', () => {
   });
 
   it('brands: most printers first', () => {
-    expect(brandsOf(LIB).map((b) => [b.name, b.count])).toEqual([['Voron', 2], ['Rat Rig', 13], ['Prusa', 2], ['PrintersForAnts', 1]]);
+    expect(brandsOf(LIB).map((b) => [b.name, b.count])).toEqual([['Voron', 3], ['Rat Rig', 13], ['Prusa', 2], ['PrintersForAnts', 1]]);
   });
 
   it('model lines', () => {
@@ -60,8 +60,10 @@ describe('the picker list: our library + printers we can’t set up yet', () => 
     expect(ALL.find((p) => p.id === 'v-core-4-1-idex')).toMatchObject({ drivers: 9, source: 'tested', draw: 'idex' });
     expect(ALL.find((p) => p.id === 'v-chonk')).toMatchObject({ source: 'community', inLibrary: true });
     expect(ALL.find((p) => p.id === 'micron-plus')).toMatchObject({ brand: 'PrintersForAnts', drivers: 7, source: 'community', draw: 'cube', inLibrary: true });
-    expect(ALL).toHaveLength(18 + 16);
-    expect(ALL.filter((p) => p.inLibrary)).toHaveLength(18);
+    expect(ALL.find((p) => p.id === 'voron-trident')).toMatchObject({ brand: 'Voron', drivers: 6, source: 'community', draw: 'cube', inLibrary: true });
+    expect(ALL.filter((p) => p.brand === 'Voron' && p.name === 'Trident')).toHaveLength(1);
+    expect(ALL).toHaveLength(19 + 15);
+    expect(ALL.filter((p) => p.inLibrary)).toHaveLength(19);
   });
 
   it('printers we can’t set up yet: community or locked, drawn', () => {

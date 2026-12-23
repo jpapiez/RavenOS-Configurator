@@ -254,6 +254,8 @@ export function writeHardwareCfg(x: HardwareInput): WrittenFile {
     // A probe whose pin is switched out for probing (Microprobe): its output pin, driven by Klipper's own activate steps
     const enable = secs.find((s) => s.name.startsWith('output_pin '))?.name.slice('output_pin '.length);
     if (!secs.length) throw new Error(`The library's probe file "${probeId}" has no probe section RavenOS can use`);
+    // The maker's own port on this main board (e.g. Voron's on the Octopus Pro), when its pin names differ
+    const own = (partMeta(x.files[`configuration/z-probe/${probeId}.cfg`] ?? '')?.boardPins as Record<string, Record<string, string>> | undefined)?.[x.boards.main];
     let off = { x: 0, y: 0 };
     for (const s of secs) {
       const o: [string, string][] = [];
@@ -271,6 +273,12 @@ export function writeHardwareCfg(x: HardwareInput): WrittenFile {
         }
         const pm = /^([!^~]*)([a-z0-9_]+_pin)$/.exec(v);
         if (pm) {
+          // only a pin name may be swapped for the maker's pin on this board (a main-board pin, its own modifiers)
+          const mine = at === null ? own?.[`${s.name}.${k}`] : undefined;
+          if (mine !== undefined && /^[!^~]*P[A-Z]\d{1,2}$/.test(mine)) {
+            o.push([k, mine]);
+            continue;
+          }
           const where = at !== null && has(pm[2]!, at) ? at : null;
           o.push([k, pin(pm[2]!, where, pm[1])]);
           continue;

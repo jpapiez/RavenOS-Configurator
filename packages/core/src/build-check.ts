@@ -15,6 +15,7 @@ import { mmuKind, type AddonState } from './addons.js';
 import { guideName, guideOf, motorMapLabel, type MotorMap } from './wiring.js';
 import { zSwitchAt } from './hardware.js';
 import { SAVE_CONFIG_MARK } from './gone-parts.js';
+import { partMeta, probePort, probePortPin } from './hw-lists.js';
 
 export type BuildCheckId = 'sockets' | 'zdrive' | 'probe' | 'heaters';
 export interface BuildCheck {
@@ -37,7 +38,7 @@ export interface BuildCheckState {
   extras?: { id: string }[];
   toolboards?: ({ id: string } | null)[];
   motors: { axis: string; title: string; slot: string | null }[];
-  hw: { heads: { hotend?: string; thermistor?: string }[]; picked?: string[]; zDrive?: string; zHome?: 'probe' | 'switch'; zSwitchXY?: string };
+  hw: { heads: { hotend?: string; thermistor?: string; probe?: string | null }[]; picked?: string[]; zDrive?: string; zHome?: 'probe' | 'switch'; zSwitchXY?: string };
   /** Where the motor sockets came from (missing: saved before maps were kept, i.e. the board’s default map). */
   motorMap?: MotorMap;
 }
@@ -214,6 +215,29 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
         .join(' · ')}`,
     );
   for (const s of secs.filter((s) => PROBES.test(s.name))) probe.push(`[${s.name}] ${opts(s, PROBE_PINS, PROBE_OPTS).join(' · ') || '(no options)'}`);
+  // a probe whose maker names the board's connector for it (Voron's M4-STOP on an M8P): say which one, as an
+  // instruction only when the config's probe pin is that connector's pin on the main board (a kept or merged config
+  // may read the probe elsewhere: then it's the guide's wiring, next to the pin the config reads)
+  const realPin = (v: string) => {
+    const m = /^[\^~!]*(?:([\w-]+):)?(.+)$/.exec(v.trim())!;
+    const mcu = m[1] ?? 'mcu';
+    return { mcu, real: aliases.get(mcu)?.get(m[2]!) ?? (/^P[A-Z]\d+$/i.test(m[2]!) ? m[2]!.toUpperCase() : undefined) };
+  };
+  for (const id of new Set(st.hw.heads.map((h) => h.probe).filter((p): p is string => !!p))) {
+    const port = probePort(files, id, st.main.id);
+    if (!port) continue;
+    const ptext = files[`configuration/z-probe/${id}.cfg`] ?? '';
+    const meta = partMeta(ptext);
+    const title = typeof meta?.title === 'string' ? meta.title : id;
+    const ps = parseCfg(ptext).find((s) => PROBES.test(s.name) && s.options.pin !== undefined);
+    // the connector's pin from the library (a kept config can rename an alias: it can't move the connector)
+    const guide = probePortPin(files, id, st.main.id);
+    const used = ps ? by.get(ps.name)?.options.pin : undefined;
+    const now = used !== undefined ? realPin(used) : undefined;
+    const board = boardOf.get('mcu');
+    if (guide && now?.mcu === 'mcu' && now.real === guide) probe.push(`Plug the ${title} into the ${port} connector on ${board}`);
+    else probe.push(`The guide wires the ${title} to the ${port} connector on ${board}${guide ? ` (${guide})` : ''}; this config reads it ${used !== undefined ? `on ${pin(used)}` : 'nowhere'}. Wire it to the pin the config reads, or change the config.`);
+  }
   if (!probe.length) probe.push('No probe and no Z endstop in the config');
   // Z on a switch (Voron's guide): where RavenOS's homing puts the nozzle for G28 Z is [gcode_macro RavenOS]
   // variable_safe_home_x/y as the printer will read it (a kept or merged file can change it), inside the X/Y travel.
@@ -273,6 +297,16 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
   for (const s of secs.filter((s) => /^extruder\d*$/.test(s.name) || s.name === 'heater_bed' || s.name.startsWith('heater_generic '))) {
     const o = opts(s, HEATER_PINS, HEATER_OPTS);
     if (o.length) heaters.push(`[${s.name}] ${o.join(' · ')}`);
+  }
+  // The build guide's sockets are motors only: its bed SSR output may be another pin than this config heats.
+  const gw = guideOf(printerDefaults(files, st));
+  const ssr = gw?.bedHeater?.[st.main.id];
+  const bedPin = by.get('heater_bed')?.options.heater_pin;
+  if (ssr && bedPin) {
+    const m = /^[\^~!]*(?:mcu:)?(.+)$/.exec(bedPin.trim())!;
+    const real = aliases.get('mcu')?.get(m[1]!) ?? m[1]!;
+    if (bare(real) !== bare(ssr.pin))
+      heaters.push(`${guideName(gw!.source, true)} wires the bed’s SSR to ${ssr.pin} (${ssr.port}); this config heats the bed on ${real}. Plug the SSR into the output for ${real}, or change heater_pin.`);
   }
 
   return [

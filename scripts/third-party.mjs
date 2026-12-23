@@ -106,7 +106,7 @@ export function render(pkgs) {
     '| rpiboot (usbboot) | Apache-2.0 | https://github.com/raspberrypi/usbboot | Linux app: built from source in our CI (`apps/desktop/scripts/build-rpiboot.sh`, pinned commit) and shipped in `rpiboot/` with its LICENSE; opens a Compute Module’s eMMC as a drive (Q399) |',
     '| mass-storage-gadget64 boot files | Raspberry Pi firmware licence (redistribution in binary form, Raspberry Pi devices only) | https://github.com/raspberrypi/usbboot | shipped unchanged next to rpiboot with `LICENSE.firmware` (Q399) |',
     '| rpiboot_setup.exe (tool + USB driver) | Apache-2.0 + Raspberry Pi firmware licence | https://github.com/raspberrypi/usbboot/releases | Windows: not shipped; the app downloads Raspberry Pi’s official installer from GitHub and starts it once (Q398) |',
-    '| Printer cover pictures (11 printers, see `packages/ui/src/assets/printers/SOURCES.md`) | AGPL-3.0 | https://github.com/SoftFever/OrcaSlicer | unchanged 150 px PNGs from `resources/profiles/<maker>/*_cover.png`, only to show which printer is meant (Q396) |',
+    '| Printer cover pictures (11 printers, see `packages/ui/src/assets/printers/SOURCES.md`; the Trident’s is `library/printers/voron-trident/photo.png`) | AGPL-3.0 | https://github.com/SoftFever/OrcaSlicer | unchanged 150 px PNGs from `resources/profiles/<maker>/*_cover.png`, only to show which printer is meant (Q396) |',
     '| Micron+ picture (`library/printers/micron-plus/photo.png`) | GPL-3.0 | https://github.com/PrintersForAnts/Micron | the page 1 render of `Documentation/Micron_R1_Manual_WIP.pdf` (commit 1bfffd8, © PrintersForAnts), cropped and scaled to 300 px, only to show which printer is meant |',
     '',
     `## In the app (${shipped.length} packages)`,

@@ -32,7 +32,7 @@ describe('build-guide sockets', () => {
     expect(guideSlots(defaults('v-core-4'), 'btt-octopus-11', AXES)).toBeNull();
   });
   it('every guide socket is one of its board’s sockets', () => {
-    for (const id of ['voron-v24', 'voron-v01'])
+    for (const id of ['voron-v24', 'voron-trident', 'voron-v01'])
       for (const [board, slots] of Object.entries(defaults(id).guideWiring.boards as Record<string, Record<string, string>>)) {
         const def = JSON.parse(FILES[`configuration/boards/${board}/board-definition.json`]!);
         for (const s of Object.values(slots)) expect(def.motorSlots[s], `${id} ${board} ${s}`).toBeTruthy();

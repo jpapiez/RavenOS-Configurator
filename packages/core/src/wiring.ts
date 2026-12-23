@@ -19,13 +19,15 @@ export const MOTOR_MAPS: readonly MotorMap[] = ['guide', 'board', 'printer', 'ow
 export interface GuideWiring {
   source: string;
   boards: Record<string, Record<string, string>>;
+  /** Per board id: the guide's bed SSR output (its pin and the board's name for that port). */
+  bedHeater?: Record<string, { pin: string; port: string }>;
 }
 
 /** The build-guide wiring in a printer's defaults, or null when it has none. */
 export function guideOf(defaults: unknown): GuideWiring | null {
   const g = (defaults as { guideWiring?: unknown } | null | undefined)?.guideWiring as Partial<GuideWiring> | undefined;
   if (!g || typeof g.source !== 'string' || !g.boards || typeof g.boards !== 'object') return null;
-  return { source: g.source, boards: g.boards };
+  return { source: g.source, boards: g.boards, ...(g.bedHeater && typeof g.bedHeater === 'object' ? { bedHeater: g.bedHeater } : {}) };
 }
 
 /** The guide's socket per axis for one board; null when the guide doesn't cover this board or any of the axes. */
