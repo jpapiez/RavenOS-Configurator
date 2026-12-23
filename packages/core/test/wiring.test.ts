@@ -112,6 +112,9 @@ describe('Voron V2.4: Z homes on its switch, the probe levels the gantry', () =>
     // the calibrated Z zero is part of what you confirm: another value reads differently
     const cal = buildChecks(FILES, { ...V24, hw: { ...V24.hw, zHome: 'switch', zSwitchXY: '233.5,248' } }, `${write({ zHome: 'switch', zSwitchXY: '233.5,248' })}\n${SAVE_CONFIG_MARK}\n[stepper_z]\nposition_endstop: 0.812\n`).find((c) => c.id === 'probe')!;
     expect(cal.lines).toContain('Z homes on a switch with the nozzle at 233.5,248 ([gcode_macro RavenOS] variable_safe_home_x/y) · position_endstop 0.812');
+    const pe = (v: string) => buildChecks(FILES, { ...V24, hw: { ...V24.hw, zHome: 'switch', zSwitchXY: '233.5,248' } }, `${write({ zHome: 'switch', zSwitchXY: '233.5,248' })}\n[stepper_z]\nposition_endstop:${v}\n`).find((c) => c.id === 'probe')!.wrong;
+    expect(pe('')).toEqual([expect.stringMatching(/^Z homes on a switch, but \[stepper_z\] has no position_endstop it can read/)]);
+    expect(pe(' 0')).toBeUndefined();
   });
   it('the check reads the config as the printer will: a kept safe home or probe endstop, or a spot outside the travel, is refused', () => {
     const hw = { zHome: 'switch' as const, zSwitchXY: '233.5,248' };

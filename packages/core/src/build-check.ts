@@ -256,7 +256,7 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
       else {
         const pe = zSec?.options.position_endstop;
         const start = (printerDefaults(files, st)?.zSwitch as { position_endstop?: unknown } | undefined)?.position_endstop;
-        if (pe === undefined || !Number.isFinite(Number(pe))) wrongP(`Z homes on a switch, but [stepper_z] has no position_endstop${pe === undefined ? '' : ` it can read (${pe})`}: Klipper won’t start.`);
+        if (pe === undefined || !/^\s*[-+]?(\d+(\.\d*)?|\.\d+)([eE][-+]?\d+)?\s*$/.test(pe)) wrongP(`Z homes on a switch, but [stepper_z] has no position_endstop${pe === undefined ? '' : ` it can read (“${pe}”)`}: Klipper won’t start.`);
         else {
           probe.push(`Z homes on a switch with the nozzle at ${hx},${hy} ([gcode_macro RavenOS] variable_safe_home_x/y) · position_endstop ${Number(pe)}`);
           probe.push(
