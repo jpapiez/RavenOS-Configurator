@@ -66,6 +66,8 @@ const LABELS: Record<string, [string, string?]> = {
   'r3dtech-configurator': ['Configurator', 'hardware configuration (step 9)'],
   timelapse: ['Timelapse', 'add-on'],
   beacon: ['Beacon', 'probe add-on'],
+  // RavenOS's ravenos-addon.sh names Cartographer's Moonraker entry as Cartographer3D's docs do
+  cartographer_plugin: ['Cartographer', 'probe add-on'],
   crowsnest: ['Crowsnest', 'camera'],
   KlipperScreen: ['KlipperScreen', 'printer screen'],
   system: ['System packages', 'Debian'],

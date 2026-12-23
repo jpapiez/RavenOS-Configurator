@@ -19,6 +19,8 @@ const NEEDS: [RegExp, RegExp | null][] = [
   [/^probe$/, /^pin$/],
   [/^bltouch$/, /^sensor_pin$/],
   [/^beacon$/, /^(serial|canbus_uuid)$/],
+  [/^cartographer$/, /^mcu$/],
+  [/^mcu cartographer$/, /^(serial|canbus_uuid)$/],
   [/^filament_switch_sensor toolhead_filament_sensor_t\d+$/, null],
   [/^gcode_button filament_sensor_button_t\d+$/, null],
 ];
@@ -102,7 +104,8 @@ export function dropGoneParts(top: string, ravenos: string, last: string | null)
     const h = /^#\*# \[([^\]]+)\]/.exec(raw);
     if (h) {
       const sec = nameOf(h[1]!);
-      skip = gone(/^beacon model /.test(sec) ? 'beacon' : sec);
+      // a probe's saved models go with it: "beacon model …", "cartographer scan_model …" / "touch_model …"
+      skip = gone(/^beacon model /.test(sec) ? 'beacon' : /^cartographer \S/.test(sec) ? 'cartographer' : sec);
       if (skip) notes.push({ kind: 'gone', section: sec, key: '', ours: '' });
       else left++;
     }
