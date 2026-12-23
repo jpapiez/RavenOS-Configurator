@@ -124,6 +124,22 @@ describe('writeHardwareCfg', () => {
     expect(JSON.parse(LIB['configuration/boards/ldo-leviathan-12/board-definition.json']!).thermistorPullup).toBe(2200);
   });
 
+  it('every board whose drivers share a software SPI bus names its pins, so an SPI driver (TMC5160) gets them', () => {
+    // Found on the Micron+ (Leviathan, LDO TMC5160 on X/Y): without these names [tmc5160] got only cs_pin, and Klipper
+    // would look for the drivers on its default SPI bus.
+    const boards = Object.keys(LIB).filter((k) => /^configuration\/boards\/[^/]+\/board-definition\.json$/.test(k));
+    const withSpi = boards.flatMap((k) => {
+      const sw = JSON.parse(LIB[k]!).stepperSPI?.software as { mosi: string; miso: string; sclk: string } | undefined;
+      const cfg = k.replace('board-definition.json', 'config.cfg');
+      return sw && LIB[cfg] !== undefined ? [[cfg, sw] as const] : [];
+    });
+    expect(withSpi.length).toBeGreaterThan(10);
+    for (const [cfg, sw] of withSpi) {
+      const text = LIB[cfg]!;
+      for (const w of ['mosi', 'miso', 'sclk'] as const) expect(text, `${cfg} ${w}`).toMatch(new RegExp(`^\\s+stepper_spi_${w}_pin=${sw[w]},`, 'm'));
+    }
+  });
+
   it('uses the toolboard pins, its pullup and heater limits', () => {
     const s = sections(writeHardwareCfg(input({}, ['tool-q'])).text);
     expect(s.get('extruder')).toMatchObject({ heater_pin: 'toolboard_t0:e_heater_pin', pullup_resistor: '2200', max_power: '0.9', sensor_type: 'Generic 3950' });
