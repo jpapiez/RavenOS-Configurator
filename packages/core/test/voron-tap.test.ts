@@ -101,5 +101,15 @@ describe('Voron Tap on a Trident', () => {
     expect(at('120', '240')).not.toBe(text);
     expect(buildChecks(FILES, st, at('120', '240')).find((c) => c.id === 'probe')!.wrong).toContain('With the Voron Tap (the nozzle is the probe) Z homes at the bed centre (Voron’s Tap guide), but [gcode_macro RavenOS] variable_safe_home_x/y (120, 240) send the nozzle elsewhere for G28 Z. Take them out of your config.');
     expect(buildChecks(FILES, st, at('125', '125')).find((c) => c.id === 'probe')!.wrong).toBeUndefined();
+    // another probe's virtual endstop isn't the Tap's
+    const eddy = text.replace(/^endstop_pin:\s*probe:z_virtual_endstop$/m, 'endstop_pin: probe_eddy_current coil:z_virtual_endstop');
+    expect(buildChecks(FILES, st, eddy).find((c) => c.id === 'probe')!.wrong).toContainEqual(expect.stringMatching(/endstop_pin is probe_eddy_current coil:z_virtual_endstop.*Z must home on probe:z_virtual_endstop/));
+    // numbers as Klipper reads them: 2.5e2 is 250
+    const sized = (b: string) => `${text}\n[gcode_macro RavenOS]\nvariable_bed_size: ${b}\n`;
+    const e = buildChecks(FILES, st, sized('[2.5e2, 2.5e2]')).find((c) => c.id === 'probe')!;
+    expect(e.wrong).toBeUndefined();
+    expect(e.lines).toContain('Z homes on the Voron Tap (the nozzle is the probe) with the nozzle at the bed centre, 125,125');
+    // a centre outside the travel: RavenOS would clamp short of it
+    expect(buildChecks(FILES, st, sized('[600, 250]')).find((c) => c.id === 'probe')!.wrong).toContainEqual(expect.stringMatching(/^With the Voron Tap .* Z homes at the bed centre 300,125, outside the X travel 0\.\.250/));
   });
 });

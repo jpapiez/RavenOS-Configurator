@@ -266,26 +266,43 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
   if (tap) {
     // what Klipper will read, not the Hardware choice: a kept or merged config may still home Z on a switch, or move
     // RavenOS's Z homing away from the bed centre (homing.cfg _RAVEN_SAFE_Z_HOME: safe_home_x/y, else bed_size / 2)
-    if (!virtualZ) wrongP(`With the ${tap} the nozzle is the probe, but [stepper_z] endstop_pin is ${zEnd ? pin(zEnd) : 'not set'}: Z must home on probe:z_virtual_endstop (Voron’s Tap guide). Take the Z switch’s endstop_pin out of your config.`);
+    const tapZ = (zEnd ?? '').trim() === 'probe:z_virtual_endstop';
+    if (!tapZ) wrongP(`With the ${tap} the nozzle is the probe, but [stepper_z] endstop_pin is ${zEnd ? pin(zEnd) : 'not set'}: Z must home on probe:z_virtual_endstop (Voron’s Tap guide). Take the other endstop_pin out of your config.`);
     const macro = by.get('gcode_macro RavenOS')?.options ?? {};
+    // numbers as Klipper/Jinja read them (2.5e2 too); a list "[x, y]" whole, or nothing
+    const FLOAT = /^\s*"?\s*([-+]?(\d+(\.\d*)?|\.\d+)([eE][-+]?\d+)?)\s*"?\s*$/;
+    const n = (v: string | undefined) => {
+      const m = v === undefined ? null : FLOAT.exec(v);
+      return m && Number.isFinite(Number(m[1])) ? Number(m[1]) : null;
+    };
+    const pair = /^\s*\[([^,\]]*),([^,\]]*)\]\s*$/.exec(macro.variable_bed_size ?? '');
+    const bed: (number | null)[] = pair ? [n(pair[1]), n(pair[2])] : [null, null];
+    const travel = (a: 'x' | 'y') => {
+      const o = by.get(`stepper_${a}`)?.options ?? {};
+      const lo = o.position_min === undefined ? 0 : n(o.position_min);
+      const hi = n(o.position_max);
+      return lo !== null && hi !== null ? { lo, hi } : null;
+    };
+    // homing.cfg _RAVEN_SAFE_Z_HOME: safe_home_x/y, else bed_size / 2 (> 0), else the middle of the travel; clamped to it
+    const centre = (a: 'x' | 'y', i: 0 | 1) => {
+      const b = bed[i] ?? null;
+      const t = travel(a);
+      return b !== null && b > 0 ? b / 2 : t ? (t.lo + t.hi) / 2 : null;
+    };
+    const cx = centre('x', 0);
+    const cy = centre('y', 1);
     const sx = macro.variable_safe_home_x;
     const sy = macro.variable_safe_home_y;
-    const bed = (macro.variable_bed_size ?? '').match(/-?\d+(\.\d+)?/g)?.map(Number) ?? [];
-    // RavenOS's own fallback (settings.cfg bed_size [0, 0]): the middle of the axis travel
-    const mid = (a: 'x' | 'y') => {
-      const o = by.get(`stepper_${a}`)?.options ?? {};
-      const lo = Number(o.position_min ?? 0);
-      const hi = Number(o.position_max);
-      return Number.isFinite(lo) && Number.isFinite(hi) ? (lo + hi) / 2 : null;
-    };
-    const cx = bed[0]! > 0 ? bed[0]! / 2 : mid('x');
-    const cy = bed[1]! > 0 ? bed[1]! / 2 : mid('y');
-    const n = (v: string | undefined) => (v !== undefined && /^\s*"?\s*-?\d+(\.\d+)?\s*"?\s*$/.test(v) ? Number(v.replace(/"/g, '')) : null);
+    const tx = travel('x');
+    const ty = travel('y');
     if (sx !== undefined || sy !== undefined) {
       if (cx === null || cy === null || n(sx) !== cx || n(sy) !== cy)
         wrongP(`With the ${tap} Z homes at the bed centre (Voron’s Tap guide), but [gcode_macro RavenOS] variable_safe_home_x/y (${sx ?? 'not set'}, ${sy ?? 'not set'}) send the nozzle elsewhere for G28 Z. Take them out of your config.`);
-    } else if (cx === null || cy === null) wrongP(`With the ${tap} Z homes at the bed centre, but the config gives neither [gcode_macro RavenOS] variable_bed_size nor the X/Y travel (position_max) to find it.`);
-    else if (virtualZ) probe.push(`Z homes on the ${tap} with the nozzle at the bed centre, ${cx},${cy}`);
+    }
+    if (cx === null || cy === null || !tx || !ty) wrongP(`With the ${tap} Z homes at the bed centre, but the config gives neither [gcode_macro RavenOS] variable_bed_size nor the X/Y travel (position_min/max) to find it.`);
+    else if (cx < tx.lo || cx > tx.hi || cy < ty.lo || cy > ty.hi)
+      wrongP(`With the ${tap} Z homes at the bed centre ${cx},${cy}, outside the X travel ${tx.lo}..${tx.hi} or Y travel ${ty.lo}..${ty.hi}: RavenOS would stop short of it. Fix variable_bed_size or position_min/max.`);
+    else if (tapZ && !wrongProbe.length) probe.push(`Z homes on the ${tap} with the nozzle at the bed centre, ${cx},${cy}`);
   }
   if (st.hw.zHome === 'switch' && tap)
     wrongP(`With the ${tap} the nozzle is the probe: Z homes on it, not on the Z switch. Pick “The probe” for “Z homes on” in Hardware.`);
