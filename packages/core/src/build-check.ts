@@ -302,8 +302,10 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
     const lines = (v: string | undefined) => (v ?? '').split('\n').map((l) => l.trim()).filter(Boolean).join('\n');
     if (want.enable) {
       const o = by.get(`output_pin ${want.enable}`);
-      probe.push(o?.options.pin ? `[output_pin ${want.enable}] pin ${pin(o.options.pin)}` : `[output_pin ${want.enable}] missing`);
+      const start = o?.options.value?.trim() ?? '0';
+      probe.push(o?.options.pin ? `[output_pin ${want.enable}] pin ${pin(o.options.pin)} · value ${start}` : `[output_pin ${want.enable}] missing`);
       if (!o?.options.pin) wrongP(`[output_pin ${want.enable}] (the probe’s enable pin) isn’t in the config Klipper will read.`);
+      else if (Number(start) !== 0) wrongP(`[output_pin ${want.enable}] starts at value ${start}: the probe would come out when Klipper starts and hit the bed or a clip in travel. Set value: 0 (or take it out).`);
     }
     for (const [k, steps] of [['activate_gcode', want.act], ['deactivate_gcode', want.deact]] as const)
       if (steps.length && lines(p?.options[k]) !== steps.join('\n'))

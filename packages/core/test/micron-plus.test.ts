@@ -182,5 +182,12 @@ describe('PrintersForAnts Micron+ from its library defaults', () => {
     expect(buildChecks(FILES, st('micron-pz'), `${pz}\n[probe]\ndeactivate_gcode:\n  G4 P10\n`).find((c) => c.id === 'probe')!.wrong![0]).toMatch(/^\[probe\] deactivate_gcode/);
     // Probes with no steps of ours (Klicky): nothing to hold.
     expect(buildChecks(FILES, st('micron-klicky'), t).find((c) => c.id === 'probe')!.wrong).toBeUndefined();
+    // MicroProbe: its enable pin must start switched off (a kept value: 1 deploys it when Klipper starts).
+    const mp = '[output_pin probe_enable]\npin: PB9\nvalue: 0\n\n[probe]\npin: ^!PB8\nactivate_gcode:\n  SET_PIN PIN=probe_enable VALUE=1\n  G4 P500\ndeactivate_gcode:\n  SET_PIN PIN=probe_enable VALUE=0\n';
+    const mpOk = buildChecks(FILES, st('micron-microprobe'), mp).find((c) => c.id === 'probe')!;
+    expect(mpOk.wrong).toBeUndefined();
+    expect(mpOk.lines.some((l) => /^\[output_pin probe_enable\] pin PB9 = PB9 on .* · value 0$/.test(l))).toBe(true);
+    const up = buildChecks(FILES, st('micron-microprobe'), `${mp}\n[output_pin probe_enable]\nvalue: 1\n`).find((c) => c.id === 'probe')!;
+    expect(up.wrong).toEqual([expect.stringMatching(/^\[output_pin probe_enable\] starts at value 1: the probe would come out when Klipper starts/)]);
   });
 });
