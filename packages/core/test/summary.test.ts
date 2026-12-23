@@ -41,7 +41,7 @@ const head = (p: Partial<HwHead> = {}): HwHead => ({
   yAccelerometer: 'toolboard',
   ...p,
 });
-const hw = (heads: HwHead[]): HwState => ({ heads, controllerFan: '2pin', chamberLighting: null, chamberAirFilter: null, toolheadAlignmentSystem: null, performanceMode: false, stealthchop: false, standstillStealth: false, picked: [], moved: [] });
+const hw = (heads: HwHead[]): HwState => ({ heads, controllerFan: '2pin', chamberLighting: null, chamberAirFilter: null, toolheadAlignmentSystem: null, performanceMode: false, stealthchop: false, standstillStealth: false, picked: heads.flatMap((h, i) => (h.hotend ? [`T${i}.hotend`] : [])), moved: [] });
 const lists = (fs: { id: string; connectedTo: string }[]): HwLists =>
   ({ hotends: [], extruders: [], probes: [], thermistors: [], controllerFan: [], chamberLighting: [], chamberAirFilter: [], toolheadAlignmentSystem: [], heads: [{ xEndstop: [], yEndstop: [], partFan: [], hotendFan: [], xAccelerometer: [], yAccelerometer: [], filamentSensor: fs.map((f) => ({ key: `${f.id}@${f.connectedTo}`, title: f.id, ...f })) }] }) as HwLists;
 const base = (p: Partial<SummaryInput> = {}): SummaryInput => ({
@@ -121,6 +121,12 @@ describe('summary checks', () => {
     expect(saveBlock(I, [])).toBe('Fix the 1 error first (red sections).');
     const lit = summaryIssues(base({ hw: { ...hw([head({ thermistor: 'NTC 100K' })]), chamberLighting: { id: 'dayspring', connectedTo: '' } } }));
     expect(lit.general.some((g) => /Chamber lighting: pick its board/.test(g.title ?? ''))).toBe(true);
+  });
+  it('the printer’s default hotend blocks saving until you confirm it’s yours (build checks, 2026-12-23)', () => {
+    const h = base().hw;
+    const ask = (x: SummaryInput) => summaryIssues(x).T0?.find((i) => i.hotendAsk === 0);
+    expect(ask(base({ hw: { ...h, picked: [] } }))?.level).toBe('error');
+    expect(ask(base())).toBeUndefined();
   });
   it('a part the printer defaults leave out is an error until picked, never filled with the first option', () => {
     const L1 = lists([]);

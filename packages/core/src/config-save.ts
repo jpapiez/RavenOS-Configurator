@@ -18,6 +18,7 @@ import { autosaveBlock, writeTopPrinterCfg } from './config-top.js';
 import { BRUSH_HEAD_OLD, CHAMBER_HEAD_OLD, brushTemplate, freshLayout, chamberTemplate, cpapLive, cpapTemplate, hasCpapPins, updateCpap, blockRegion, type CpapPin, dropSensorPins, ledTemplate, mergeBase, mergeBlock, printChoices, pullBlockLines, type BlockNote, type BlockSection } from './printer-block.js';
 import { dropGoneParts } from './gone-parts.js';
 import { parseCfg } from './klipper-cfg.js';
+import { includesOf } from './printer-detect.js';
 import { buildChecks, type BuildCheck } from './build-check.js';
 import { printerFrame } from './printer-frames.js';
 import { BEACON_REMINDER, HEATER, heatersWithControl, isOldPidReminder, pidHint, startOptions, withReminders } from './heater-start.js';
@@ -386,6 +387,79 @@ export interface RavenWriteResult {
   backup?: string;
 }
 
+/** The Summary's choices per file (saveLists makes them). */
+export interface SaveLists {
+  overwriteFiles: string[];
+  skipFiles: string[];
+  mergedFiles: { fileName: string; content: string }[];
+}
+
+/**
+ * What the save does with one reviewed file, and what the file then holds on the printer. The writer and the build
+ * checks both use this, so the checks are of what the save leaves on the printer.
+ */
+export function fileTarget(f: ConfigFile, lists: SaveLists): { merged: boolean; write: boolean; target: string; after: string | null } {
+  const m = lists.mergedFiles.find((x) => x.fileName === f.fileName);
+  const target = m ? m.content : (f.newContent ?? '');
+  const write = !lists.skipFiles.includes(f.fileName) && (!!m || f.state === 'created' || !!f.overwrite || lists.overwriteFiles.includes(f.fileName));
+  const unchanged = f.state === 'unchanged' && !m;
+  return { merged: !!m, write, target, after: unchanged || write ? target : (f.diskContent ?? null) };
+}
+
+/** Each reviewed file as it will be on the printer after the save (null = not there). */
+export function filesAfter(rows: ConfigFile[], lists: SaveLists): Record<string, string | null> {
+  return Object.fromEntries(rows.map((f) => [f.fileName, fileTarget(f, lists).after]));
+}
+
+/** Klipper's SAVE_CONFIG block (#*# lines) as config text; Klipper applies it last. */
+export function saveConfigText(text: string): string {
+  return text
+    .split(/\r?\n/)
+    .filter((l) => l.startsWith('#*#'))
+    .map((l) => l.replace(/^#\*#\s?/, ''))
+    .join('\n');
+}
+
+/**
+ * printer.cfg with its includes put in place (as Klipper reads it) and its SAVE_CONFIG block last. `read` gives an
+ * included file's text by its path under config/ (null = not readable: listed in `unresolved`). An include is
+ * relative to the file that has it (includesOf). Globs and loops aren't followed (unresolved).
+ */
+export function effectiveConfig(top: string, read: (path: string) => string | null): { text: string; unresolved: string[] } {
+  const unresolved: string[] = [];
+  const expand = (text: string, file: string, seen: string[]): string =>
+    text
+      .split(/\r?\n/)
+      .map((l) => {
+        const [path] = includesOf(l, file);
+        if (path === undefined) return l;
+        const body = /[*?[]/.test(path) || seen.includes(path) || seen.length > 4 ? null : read(path);
+        if (body === null) {
+          if (!unresolved.includes(path)) unresolved.push(path);
+          return '';
+        }
+        return expand(body.replace(/^#\*#.*$/gm, ''), path, [...seen, path]);
+      })
+      .join('\n');
+  return { text: `${expand(top.replace(/^#\*#.*$/gm, ''), 'printer.cfg', [])}\n${saveConfigText(top)}`, unresolved };
+}
+
+/**
+ * The files printer.cfg includes, by path under config/, read from the Pi. `have` = files known already (the reviewed
+ * files as they'll be after the save): not read, but what they include is.
+ */
+export async function readIncludes(mr: Pick<Mr, 'downloadText'>, top: string, have: Record<string, string | null>): Promise<Record<string, string | null>> {
+  const out: Record<string, string | null> = { ...have };
+  const queue = [...includesOf(top, 'printer.cfg'), ...Object.entries(have).flatMap(([p, t]) => (t ? includesOf(t, p) : []))];
+  for (let n = 0; queue.length && n < 30; n++) {
+    const path = queue.shift()!;
+    if (path in out || /[*?[]/.test(path)) continue;
+    out[path] = await readConfigText(mr, path);
+    if (out[path]) queue.push(...includesOf(out[path]!, path));
+  }
+  return out;
+}
+
 /**
  * Write the reviewed files (the Summary's overwrite / skip / merged lists, as saveLists makes them). Before a file
  * is replaced, its old text is copied next to it as `<name>-<date>.cfg` and only the last 5 such copies stay (RatOS).
@@ -394,7 +468,7 @@ export interface RavenWriteResult {
 export async function writeRavenFiles(
   mr: Mr,
   rows: ConfigFile[],
-  lists: { overwriteFiles: string[]; skipFiles: string[]; mergedFiles: { fileName: string; content: string }[] },
+  lists: SaveLists,
   editable: boolean,
   now = new Date(),
   /** Q328 = 1: a new install (built and written by the app) keeps no backup copies; later saves do. */
@@ -405,14 +479,12 @@ export async function writeRavenFiles(
   const out: RavenWriteResult[] = [];
   let listing: string[] | null = null;
   for (const f of rows) {
-    const merged = lists.mergedFiles.find((m) => m.fileName === f.fileName);
-    const target = merged ? merged.content : (f.newContent ?? '');
+    const { merged, target, write } = fileTarget(f, lists);
     if (f.state === 'unchanged' && !merged) {
       mem.lastSaved[f.fileName] = f.baseContent ?? target;
       out.push({ fileName: f.fileName, action: 'unchanged' });
       continue;
     }
-    const write = !lists.skipFiles.includes(f.fileName) && (merged || f.state === 'created' || f.overwrite || lists.overwriteFiles.includes(f.fileName));
     if (!write) {
       out.push({ fileName: f.fileName, action: 'skipped' });
       continue;
@@ -586,12 +658,27 @@ export async function planRavenSave(
   s: RavenSaveState,
   /** The Pi's motor_database.cfg as just read (or the PC's last copy); null = Klipper's defaults for every motor. */
   motorDb: string | null = null,
+  /** The Summary's choices: the checks are of the files as these leave them. */
+  lists: SaveLists = { overwriteFiles: [], skipFiles: [], mergedFiles: [] },
 ): Promise<{ rows: ConfigFile[]; missing: string[]; editable: boolean; blockNotes: BlockNote[]; checks: BuildCheck[] }> {
   const [serials, mem, ravenosOnDisk, topOnDisk] = await Promise.all([piSerials(mr), readMemory(mr), readConfigText(mr, RAVENOS_CFG), readConfigText(mr, 'printer.cfg')]);
   const autotune = motorDb ? parseMotorDb(motorDb) : null;
   const gen = ravenFiles({ files, printer: s.printer, hw: s.hw, motors: s.motors, main: s.main, toolboards: s.toolboards, ...(s.extras?.length ? { extras: s.extras } : {}), serials, canInterface: s.canInterface, editable: mem.editable, autotune }, topOnDisk, s.ownIncludes, { lastTop: mem.lastSaved['printer.cfg'] ?? null, useOurs: s.useOurs ?? [] });
-  const checks = buildChecks(files, s, [gen.ravenos.text, gen.top.text]);
-  return { rows: reviewFiles({ ravenos: gen.ravenos.text, top: gen.top.text, topBase: gen.top.base }, { ravenos: ravenosOnDisk, top: topOnDisk }, mem), missing: gen.ravenos.missing, editable: mem.editable, blockNotes: gen.notes, checks };
+  const planned = reviewFiles({ ravenos: gen.ravenos.text, top: gen.top.text, topBase: gen.top.base }, { ravenos: ravenosOnDisk, top: topOnDisk }, mem);
+  const checks = await checksAfter(mr, files, s, planned, lists);
+  return { rows: planned, missing: gen.ravenos.missing, editable: mem.editable, blockNotes: gen.notes, checks };
+}
+
+/**
+ * The build checks of what the printer will hold after the save: the reviewed files as the Summary's choices leave them
+ * (written, merged or left as they are), printer.cfg's includes read from the Pi, SAVE_CONFIG last.
+ */
+export async function checksAfter(mr: Pick<Mr, 'downloadText'>, files: Record<string, string>, s: RavenSaveState, rows: ConfigFile[], lists: SaveLists): Promise<BuildCheck[]> {
+  const after = filesAfter(rows, lists);
+  const top = after['printer.cfg'] ?? '';
+  const known = await readIncludes(mr, top, after);
+  const eff = effectiveConfig(top, (p) => known[p] ?? null);
+  return buildChecks(files, s, eff.text, eff.unresolved);
 }
 
 /** "Make editable" for RavenOS.cfg: kept in the same memory as the merge base. */

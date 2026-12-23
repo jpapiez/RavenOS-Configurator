@@ -18,6 +18,8 @@ export interface Issue {
   text: string;
   /** Asks where this toolhead's X endstop is plugged in: the toolboard, or the main board as picked. */
   xEndstopAsk?: number;
+  /** Asks you to confirm the printer's default hotend for this toolhead ("use this one"), or pick another. */
+  hotendAsk?: number;
   /** Where it's fixed: an inner step (1–6). */
   fixIn?: number;
   /** Shown in its own card beside the Summary, not inside the section (PT1000 jumper, user 2026-12-06). */
@@ -133,6 +135,12 @@ export function summaryIssues(x: SummaryInput): Issues {
       ];
       for (const [v, name, n] of need)
         if (!v && n) L.push({ level: 'error', title: `${name}: not picked`, text: `The printer’s defaults don’t say which ${name.toLowerCase()} T${i} has. Pick it in Hardware; RavenOS doesn’t guess.`, fixIn: 5 });
+    }
+    // Build checks (2026-12-23): the hotend sets the heater's limits and thermistor, so the printer's default one is
+    // only written once you say it's the one on T{i} (or pick another).
+    if (h.hotend && !x.hw.picked.includes(`T${i}.hotend`)) {
+      const name = x.lists?.hotends.find((o) => o.id === h.hotend)?.title ?? h.hotend;
+      L.push({ level: 'error', title: `Hotend: confirm it`, text: `T${i}’s hotend is the printer’s default, ${name}. Its thermistor and heater limits are written from it, so confirm it’s the one on your toolhead, or pick yours in Hardware.`, hotendAsk: i, fixIn: 5 });
     }
     // Q619: the blower's pin, once more before the save
     const blower = h.partFan?.startsWith(FAN_CHOICE_PREFIX) ? hl?.partFan.find((o) => o.id === h.partFan) : undefined;

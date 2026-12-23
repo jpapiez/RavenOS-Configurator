@@ -342,6 +342,13 @@ export function SummaryStep(p: SummaryProps) {
             </button>
           </div>
         )}
+        {x.hotendAsk !== undefined && editing && (
+          <div className="sacts">
+            <button className="btn sm" onClick={() => p.onHw({ ...hw, picked: [...new Set([...hw.picked, `T${x.hotendAsk}.hotend`])] })}>
+              Yes, T{x.hotendAsk} has this hotend
+            </button>
+          </div>
+        )}
       </div>
     ));
   const sec = (id: string, name: string, desc: string, all: Issue[], body: ReactNode, edit?: number) => {

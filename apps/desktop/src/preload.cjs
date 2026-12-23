@@ -130,7 +130,7 @@ contextBridge.exposeInMainWorld('r3dtech', {
   ownCheck: (address, addons) => ipcRenderer.invoke('pi-own-check', address, addons),
   mainsailInfo: (address) => ipcRenderer.invoke('pi-mainsail-info', address),
   mainsailRestore: (address, ui) => ipcRenderer.invoke('pi-mainsail-restore', address, ui),
-  ravenFiles: (address, st) => ipcRenderer.invoke('raven-files', address, st),
+  ravenFiles: (address, st, lists) => ipcRenderer.invoke('raven-files', address, st, lists),
   piAutotuneMotors: (address) => ipcRenderer.invoke('pi-autotune-motors', address),
   ravenSave: (address, st, overwriteFiles, skipFiles, mergedFiles, backups) => ipcRenderer.invoke('raven-save', address, st, overwriteFiles, skipFiles, mergedFiles, backups),
   ravenSetEditable: (address, editable) => ipcRenderer.invoke('raven-set-editable', address, editable),

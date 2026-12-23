@@ -272,6 +272,9 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
     if (inner === SUMMARY) setFromSummary(false);
   }, [inner, reached]);
   const filesReq = useRef(0);
+  const checksReq = useRef(0);
+  /** The Summary's file choices (SaveLists, as JSON) the shown build checks are of. */
+  const checksFor = useRef('');
 
   // Q22: continue where you left off with this printer (not in screenshot links with ?pick=).
   useEffect(() => {
@@ -529,14 +532,21 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
         }
       : null;
   const fullKey = ravenState ? JSON.stringify(ravenState) : '';
+  // The build checks are of the files as the save will leave them, so they go with the same choices the save sends
+  // (overwrite, skip, merged): saveLists of the rows shown. When those change, the checks are read again (refreshChecks).
+  const listsNow = Array.isArray(files) ? saveLists(files, fileOw, fileIg, merged) : null;
+  const listsKey = listsNow ? JSON.stringify(listsNow) : '';
   const loadFiles = () => {
     if (!pi || !ravenState) return;
     setFiles('loading');
     setChecks(null);
     const n = ++filesReq.current; // only the newest answer counts (the config changes while motors and lists arrive)
-    host.pi.ravenFiles(pi.address, ravenState).then(
+    ++checksReq.current;
+    const L = saveLists(Array.isArray(files) ? files : [], fileOw, fileIg, merged);
+    host.pi.ravenFiles(pi.address, ravenState, L).then(
       (r) => {
         if (n !== filesReq.current) return;
+        checksFor.current = JSON.stringify(L);
         setFiles(r.rows);
         setBoardsMissing(r.missing);
         setBlockNotes(r.blockNotes ?? []);
@@ -546,6 +556,27 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
       (e: unknown) => n === filesReq.current && setFiles({ error: errorText(e instanceof Error ? e.message : String(e)) }),
     );
   };
+  /** Read the build checks again for the current choices (the rows stay as shown). */
+  const refreshChecks = () => {
+    if (!pi || !ravenState || !listsNow) return;
+    setChecks(null);
+    const n = filesReq.current;
+    const c = ++checksReq.current;
+    const key = listsKey;
+    host.pi.ravenFiles(pi.address, ravenState, listsNow).then(
+      (r) => {
+        if (n !== filesReq.current || c !== checksReq.current) return;
+        checksFor.current = key;
+        setChecks(r.checks ?? null);
+      },
+      (e: unknown) => n === filesReq.current && c === checksReq.current && setFiles({ error: errorText(e instanceof Error ? e.message : String(e)) }),
+    );
+  };
+  useEffect(() => {
+    if (inner !== SUMMARY || !listsKey || listsKey === checksFor.current || save.state === 'saving' || save.state === 'saved') return;
+    refreshChecks();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inner, listsKey, save.state]);
   const switchEditable = async (v: boolean) => {
     if (!pi) return;
     setRavenEditable(await host.pi.ravenSetEditable(pi.address, v));
@@ -624,6 +655,8 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
       const L = saveLists(Array.isArray(files) ? files : [], fileOw, fileIg, merged);
       results = await host.pi.ravenSave(pi.address, { ...ravenState, ...(confirmed ? { confirmed } : {}) }, L.overwriteFiles, L.skipFiles, L.mergedFiles, !newInstall);
     } catch (e) {
+      // e.g. the build checks changed on the printer since you ticked them: show the checks as they are now.
+      refreshChecks();
       return fail(1, e, backup);
     }
     setSave({ state: 'saving', stage: 2, backup, results });

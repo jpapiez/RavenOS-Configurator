@@ -677,23 +677,26 @@ const ravenStateOk = (st) =>
   (st.useOurs === undefined || (Array.isArray(st.useOurs) && st.useOurs.length <= 200 && st.useOurs.every((x) => typeof x === 'string' && /^[\w .-]{1,80}\/\w{1,80}$/.test(x)))) &&
   (st.confirmed === undefined || typeof st.confirmed === 'string');
 /** Summary: the review rows (compare only) and what's missing (boards not found → the save is blocked). */
-ipcMain.handle('raven-files', async (e, address, st) => {
-  if (!ravenStateOk(st)) throw new Error('Bad configuration.');
+ipcMain.handle('raven-files', async (e, address, st, lists) => {
+  if (!ravenStateOk(st) || (lists !== undefined && !(lists && fileListOk(lists.overwriteFiles) && fileListOk(lists.skipFiles) && mergedOk(lists.mergedFiles)))) throw new Error('Bad configuration.');
   // Q562 same-output test: the choices as the app built them, for scripts/same-output.mjs (dev only, off by default).
   if (process.env.R3DTECH_DUMP_STATE) await fs.promises.writeFile(process.env.R3DTECH_DUMP_STATE, JSON.stringify(st, null, 1)).catch(() => {});
-  return core.planRavenSave(mrFor(address, 15000), await libraryData.files(), st, (await autotuneMotors(checkedHost(address), e.sender))?.text ?? null);
+  const L = lists ? { overwriteFiles: lists.overwriteFiles ?? [], skipFiles: lists.skipFiles ?? [], mergedFiles: lists.mergedFiles ?? [] } : undefined;
+  return core.planRavenSave(mrFor(address, 15000), await libraryData.files(), st, (await autotuneMotors(checkedHost(address), e.sender))?.text ?? null, L);
 });
 /** Confirm and save: back up next to each file and write; works while printing (only the restart waits). */
 ipcMain.handle('raven-save', async (e, address, st, overwriteFiles, skipFiles, mergedFiles, backups) => {
   if (!ravenStateOk(st) || !fileListOk(overwriteFiles) || !fileListOk(skipFiles) || !mergedOk(mergedFiles)) throw new Error('Bad configuration.');
   const mr = mrFor(address, 15000);
   // The motor names are checked against the Pi's own list again right before writing (Klipper refuses unknown ones).
-  const plan = await core.planRavenSave(mr, await libraryData.files(), st, (await autotuneMotors(checkedHost(address), e.sender))?.text ?? null);
+  const lists = { overwriteFiles: overwriteFiles ?? [], skipFiles: skipFiles ?? [], mergedFiles: mergedFiles ?? [] };
+  // The checks of the config as these choices leave it on the printer: the same plan the writer then writes.
+  const plan = await core.planRavenSave(mr, await libraryData.files(), st, (await autotuneMotors(checkedHost(address), e.sender))?.text ?? null, lists);
   if (plan.missing.length) throw new Error(`Not saved: ${plan.missing.join('; ')}.`);
   // Build checks (2026-12-23): nothing that can move or heat the printer is written before you confirmed these files' checks.
-  const unconfirmed = core.unconfirmed(plan.checks, st.confirmed);
+  const unconfirmed = core.unconfirmed(plan.checks, st.confirmed, st.hw);
   if (unconfirmed) throw new Error(unconfirmed);
-  const written = await core.writeRavenFiles(mr, plan.rows, { overwriteFiles: overwriteFiles ?? [], skipFiles: skipFiles ?? [], mergedFiles: mergedFiles ?? [] }, plan.editable, new Date(), { backups: backups !== false });
+  const written = await core.writeRavenFiles(mr, plan.rows, lists, plan.editable, new Date(), { backups: backups !== false });
   // Mainsail's sidebar: our VAOC page on an IDEX with a VAOC (hardware decides); a failure here never fails the save
   const vaoc = st.hw.heads.length > 1 && !!st.hw.toolheadAlignmentSystem;
   await core.updateVaocNav(mr, vaoc).catch(() => {});
