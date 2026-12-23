@@ -12,6 +12,8 @@ import { extraMcuNames } from './config-writer.js';
 import { zDriveLine, zDriveOf } from './z-drive.js';
 import type { ZDrive } from './library-parts.js';
 import { mmuKind, type AddonState } from './addons.js';
+import { guideName, guideOf, motorMapLabel, type MotorMap } from './wiring.js';
+import { zSwitchAt } from './hardware.js';
 
 export type BuildCheckId = 'sockets' | 'zdrive' | 'probe' | 'heaters';
 export interface BuildCheck {
@@ -34,7 +36,9 @@ export interface BuildCheckState {
   extras?: { id: string }[];
   toolboards?: ({ id: string } | null)[];
   motors: { axis: string; title: string; slot: string | null }[];
-  hw: { heads: { hotend?: string; thermistor?: string }[]; picked?: string[]; zDrive?: string };
+  hw: { heads: { hotend?: string; thermistor?: string }[]; picked?: string[]; zDrive?: string; zHome?: 'probe' | 'switch'; zSwitchXY?: string };
+  /** Where the motor sockets came from (missing: saved before maps were kept, i.e. the board’s default map). */
+  motorMap?: MotorMap;
 }
 
 const PROBES = /^(probe|bltouch|beacon|cartographer|scanner|smart_effector|dockable_probe|raven_dock_probe|probe_eddy_current\b.*)$/;
@@ -67,6 +71,29 @@ function boardDef(files: Record<string, string>, id: string | undefined): { name
   } catch {
     return {};
   }
+}
+
+function printerDefaults(files: Record<string, string>, st: BuildCheckState): Record<string, unknown> | undefined {
+  try {
+    return st.printer ? (JSON.parse(files[`configuration/printers/${st.printer.id}/printer-definition.json`] ?? '{}') as { defaults?: Record<string, unknown> }).defaults : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * "Socket map: …" when the printer has a build guide for this board or the map isn't the board's default, and where
+ * your sockets differ from the guide's (for your information: either map works when the cables follow it).
+ */
+function socketMapLines(files: Record<string, string>, st: BuildCheckState): string[] {
+  const g = guideOf(printerDefaults(files, st));
+  const guide = g?.boards[st.main.id];
+  if (!guide && (st.motorMap === undefined || st.motorMap === 'board')) return [];
+  const out = [`Socket map: ${motorMapLabel(st.motorMap, g?.source)}`];
+  const name = (axis: string) => (axis === 'extruder' ? 'the extruder' : axis.toUpperCase());
+  const diff = guide ? st.motors.filter((m) => guide[m.axis] && m.slot !== TOOLBOARD && m.slot !== guide[m.axis]) : [];
+  if (diff.length) out.push(`${guideName(g!.source, true)} puts ${diff.map((m) => `${name(m.axis)} on ${guide![m.axis]} (you have ${m.slot ?? 'none'})`).join(', ')}`);
+  return out;
 }
 
 function slotTitle(files: Record<string, string>, st: BuildCheckState, slot: string | null): string {
@@ -187,6 +214,22 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
     );
   for (const s of secs.filter((s) => PROBES.test(s.name))) probe.push(`[${s.name}] ${opts(s, PROBE_PINS, PROBE_OPTS).join(' · ') || '(no options)'}`);
   if (!probe.length) probe.push('No probe and no Z endstop in the config');
+  // Z on a switch (Voron's guide): the nozzle needs a spot over the switch, and the switch's height is measured once.
+  const wrongProbe: string[] = [];
+  if (st.hw.zHome === 'switch') {
+    const at = zSwitchAt(st.hw.zSwitchXY);
+    if (!at) {
+      wrongProbe.push('Z homes on a switch: enter where the nozzle sits over it (X,Y) in Hardware.');
+      probe.push('Wrong: Z homes on a switch: enter where the nozzle sits over it');
+    } else {
+      const pe = by.get('stepper_z')?.options.position_endstop;
+      const start = (printerDefaults(files, st)?.zSwitch as { position_endstop?: unknown } | undefined)?.position_endstop;
+      probe.push(`Z homes on a switch at ${at.x},${at.y}`);
+      probe.push(
+        `Before the first print: run Z_ENDSTOP_CALIBRATE${typeof start === 'number' && pe !== undefined && Number(pe) === start ? ` (position_endstop ${start} is only the build guide’s starting value)` : ''}`,
+      );
+    }
+  }
 
   const heaters: string[] = st.hw.heads.map((h, i) => `T${i} hotend: ${h.hotend ?? 'not picked'}${h.thermistor ? ` · thermistor ${h.thermistor}` : ''}`);
   for (const s of secs.filter((s) => /^extruder\d*$/.test(s.name) || s.name === 'heater_bed' || s.name.startsWith('heater_generic '))) {
@@ -200,7 +243,7 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
       ...unread,
       title: 'Motor sockets',
       ask: 'Each motor’s cable is plugged into this socket. A Z motor in the wrong socket moves the wrong corner and can rack the gantry.',
-      lines: [...sockets, ...caveat],
+      lines: [...socketMapLines(files, st), ...sockets, ...caveat],
     },
     {
       id: 'zdrive',
@@ -213,6 +256,7 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
     {
       id: 'probe',
       ...unread,
+      ...(wrongProbe.length ? { wrong: wrongProbe } : {}),
       title: 'Probe and Z homing',
       ask: 'Before the first Z home: QUERY_PROBE says “open” with nothing at the probe and “TRIGGERED” when you trigger it by hand, and the probe triggers before the nozzle reaches the bed. Keep a hand on the power switch for the first G28 Z.',
       lines: [...probe, ...caveat],

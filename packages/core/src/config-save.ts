@@ -11,7 +11,7 @@
  * This file is pure: the app's choices → the files, and the files → the review rows. Moonraker I/O is the caller's.
  */
 import { boardPins, type BoardLink, type BoardsInput, type WrittenFile, writeBoardsCfg } from './config-writer.js';
-import { writePrinterCfg, type EndstopChoice, type PrinterMotor } from './config-printer.js';
+import { writePrinterCfg, zSwitchDefaults, type EndstopChoice, type PrinterMotor, type ZSwitch } from './config-printer.js';
 import { writeHardwareCfg } from './config-hardware.js';
 import { cpapDefaultPin, cpapPort, libraryFanOfChoice, libraryFanOptions } from './fan-profiles.js';
 import { autosaveBlock, writeTopPrinterCfg } from './config-top.js';
@@ -24,7 +24,8 @@ import type { AddonState } from './addons.js';
 import { buildChecks, type BuildCheck } from './build-check.js';
 import { printerFrame } from './printer-frames.js';
 import { BEACON_REMINDER, HEATER, heatersWithControl, isOldPidReminder, pidHint, startOptions, withReminders } from './heater-start.js';
-import type { HwState } from './hardware.js';
+import { zSwitchAt, type HwState } from './hardware.js';
+import type { MotorMap } from './wiring.js';
 import { isDockProbe } from './hw-lists.js';
 import { applyPerformance, splitSlot, stepperOf, type Motor } from './motion.js';
 import { libraryDriverOf } from './driver-profiles.js';
@@ -159,6 +160,22 @@ export function motorModes(m: Motor, db: AutotuneDb | null): { modes?: PrinterMo
   return { modes: { normal: values(n!), performance: values(p!) } };
 }
 
+/**
+ * Z on a switch (Hardware's "Z homes on" = switch, printers whose definition has zSwitch): its homing values and the
+ * nozzle's X,Y over it. undefined = Z homes on the probe (or the printer has no Z switch option).
+ */
+function zSwitchOf(x: RavenConfigInput): ZSwitch | undefined {
+  if (x.hw.zHome !== 'switch') return undefined;
+  let defaults: unknown;
+  try {
+    defaults = (JSON.parse(x.files[`configuration/printers/${x.printer.id}/printer-definition.json`] ?? '{}') as { defaults?: unknown }).defaults;
+  } catch {
+    return undefined;
+  }
+  const z = zSwitchDefaults(defaults);
+  return z ? { ...z, ...(zSwitchAt(x.hw.zSwitchXY) ?? {}) } : undefined;
+}
+
 /** RavenOS.cfg as the app writes it now. Throws with a readable message when a part can't be written. */
 export function writeRavenOsCfg(x: RavenConfigInput): WrittenFile & { missing: string[]; rgbHeader: string | null; mainPins: Map<string, string> } {
   const links = boardLinks(x);
@@ -199,6 +216,7 @@ export function writeRavenOsCfg(x: RavenConfigInput): WrittenFile & { missing: s
   };
   const pins = boardPins(bIn);
   const boards = writeBoardsCfg(bIn, pins);
+  const zSwitch = zSwitchOf(x);
   const printer = writePrinterCfg({
     files: x.files,
     printer: x.printer,
@@ -207,6 +225,7 @@ export function writeRavenOsCfg(x: RavenConfigInput): WrittenFile & { missing: s
     motors,
     endstops: { x: x.hw.heads.map((h) => endstopOf(h.xEndstop)), y: endstopOf(x.hw.heads[0]?.yEndstop) },
     zProbe: !!x.hw.heads[0]?.probe,
+    ...(zSwitch ? { zSwitch } : {}),
     dockProbe: isDockProbe(x.files, x.hw.heads[0]?.probe),
     vaoc: x.hw.heads.length > 1 && !!x.hw.toolheadAlignmentSystem,
     pins,
@@ -705,6 +724,8 @@ export interface RavenSaveState {
   useOurs?: string[];
   /** Build checks confirmed in the Summary (checksKey of what was shown); the save refuses without a match. */
   confirmed?: string;
+  /** Where the motor sockets came from (missing: saved before maps were kept, the board’s default map). */
+  motorMap?: MotorMap;
 }
 
 /** The USB devices on the Pi now (by-id paths), from Moonraker. */

@@ -54,6 +54,25 @@ export interface MotorModeValues {
 /** How an axis homes: the toolhead's choice in the printer definition / hardware step. */
 export type EndstopChoice = 'endstop' | 'endstop-toolboard' | 'sensorless';
 
+/** A Z switch's homing values (printer-definition defaults.zSwitch) and the nozzle's X,Y over it. */
+export interface ZSwitch {
+  position_endstop: number;
+  homing_speed: number;
+  second_homing_speed: number;
+  homing_retract_dist: number;
+  /** Missing while you haven't entered it: the build check refuses the save. */
+  x?: number;
+  y?: number;
+}
+
+/** The Z switch values in a printer's defaults, or null when it has none (or they aren't numbers). */
+export function zSwitchDefaults(defaults: unknown): Omit<ZSwitch, 'x' | 'y'> | null {
+  const z = (defaults as { zSwitch?: Record<string, unknown> } | null | undefined)?.zSwitch;
+  const keys = ['position_endstop', 'homing_speed', 'second_homing_speed', 'homing_retract_dist'] as const;
+  if (!z || keys.some((k) => typeof z[k] !== 'number')) return null;
+  return Object.fromEntries(keys.map((k) => [k, z[k]])) as Omit<ZSwitch, 'x' | 'y'>;
+}
+
 export interface PrinterInput {
   files: Record<string, string>;
   /** Printer id (its library folder) and size key ("500"). */
@@ -66,6 +85,11 @@ export interface PrinterInput {
   endstops: { x: EndstopChoice[]; y: EndstopChoice };
   /** Z homes on the probe (probe:z_virtual_endstop) or a Z endstop. */
   zProbe: boolean;
+  /**
+   * Z homes on a Z switch even with a probe (Voron V2.4: the probe only levels the gantry). The switch's homing values
+   * from the printer definition, and where the nozzle sits over it for RavenOS's homing (safe_home_x/y).
+   */
+  zSwitch?: ZSwitch;
   /** The probe comes from a dock and hangs below the nozzle: levelling travels at DOCK_PROBE_TRAVEL_Z (Q243). */
   dockProbe?: boolean;
   /** A VAOC camera is fitted (hardware step, IDEX): its spot goes into the macro settings. */
@@ -317,13 +341,14 @@ export function writePrinterCfg(x: PrinterInput): WrittenFile {
     // Only an axis's first motor homes and has limits; Klipper refuses those options on y1, z1, z2 ….
     const stall = endstopChoice(m.axis, x) === 'sensorless' ? stallOf(d.type) : undefined;
     if (!isExt && !/\d$/.test(m.axis)) {
-      st.push(['homing_speed', stall ? SENSORLESS_SPEED : num(m.base.homingSpeed) || 10]);
+      st.push(['homing_speed', stall ? SENSORLESS_SPEED : m.axis === 'z' && x.zSwitch ? x.zSwitch.homing_speed : num(m.base.homingSpeed) || 10]);
       const es = endstop(m, x, pin, d.type, at);
       if (es) st.push(['endstop_pin', es]);
       const fr = new Map<string, string | number>(Object.entries(frame.get(sec) ?? {}).filter(([k]) => FRAME_STEPPER_KEYS.has(k)));
       fr.delete('safe_distance'); // written once below, with the rest of the frame
-      if (m.axis === 'z' && x.zProbe) dropZEndstop(fr);
+      if (m.axis === 'z' && x.zProbe && !x.zSwitch) dropZEndstop(fr);
       for (const [k, v] of (size && frameLimits(pf, m.axis, size, def.bedMargin)) || []) fr.set(k, v);
+      if (m.axis === 'z') zSwitchValues(fr, x.zSwitch);
       if (stall) {
         // One run: a second, slow one doesn't work without an endstop.
         fr.delete('second_homing_speed');
@@ -418,6 +443,9 @@ export function writePrinterCfg(x: PrinterInput): WrittenFile {
   if (yMax) vars.push(['variable_standard_y_max', yMax]);
   if (travel !== undefined) vars.push(['variable_macro_travel_speed', travel]);
   if (travelAccel !== undefined) vars.push(['variable_macro_travel_accel', travelAccel]);
+  // Z on a switch: RavenOS's homing (macros/homing.cfg) moves the nozzle over it before G28 Z. Never [safe_z_home]:
+  // RavenOS has a [homing_override] and Klipper refuses both.
+  if (x.zSwitch?.x !== undefined && x.zSwitch.y !== undefined) vars.push(['variable_safe_home_x', x.zSwitch.x], ['variable_safe_home_y', x.zSwitch.y]);
   for (const a of ['x', 'y'] as const) {
     const m = x.motors.find((v) => v.axis === a);
     if (m && endstopChoice(a, x) === 'sensorless') vars.push([`variable_sensorless_${a}_current`, sensorlessCurrent(a, m.stepper, m.current)]);
@@ -453,12 +481,20 @@ function dropZEndstop(fr: Map<string, string | number>): void {
   for (const k of ['position_endstop', 'second_homing_speed', 'homing_retract_dist']) fr.delete(k);
 }
 
+/** Z on a switch: its position_endstop (a starting value; Z_ENDSTOP_CALIBRATE sets it) and its slow second touch. */
+function zSwitchValues(fr: Map<string, string | number>, z: ZSwitch | undefined): void {
+  if (!z) return;
+  fr.set('position_endstop', z.position_endstop);
+  fr.set('second_homing_speed', z.second_homing_speed);
+  fr.set('homing_retract_dist', z.homing_retract_dist);
+}
+
 /** The endstop choice for a motor's axis: X per toolhead (dual_carriage = T1), Y, Z (probe or endstop); null for the rest. */
 function endstopChoice(axis: string, x: PrinterInput): EndstopChoice | 'probe' | null {
   if (axis === 'x') return x.endstops.x[0] ?? 'endstop';
   if (axis === 'dual_carriage') return x.endstops.x[1] ?? 'endstop';
   if (axis === 'y') return x.endstops.y;
-  if (axis === 'z') return x.zProbe ? 'probe' : 'endstop';
+  if (axis === 'z') return x.zProbe && !x.zSwitch ? 'probe' : 'endstop';
   return null;
 }
 
@@ -503,14 +539,15 @@ function libraryDriverParts(
   const rd = num(m.base.rotationDistance);
   if (rd) st.push(['rotation_distance', rd]);
   if (!m.axis.startsWith('extruder') && !/\d$/.test(m.axis)) {
-    st.push(['homing_speed', num(m.base.homingSpeed) || 10]);
+    st.push(['homing_speed', m.axis === 'z' && x.zSwitch ? x.zSwitch.homing_speed : num(m.base.homingSpeed) || 10]);
     // Sensorless homing on a library driver is refused above (sensorlessWhy), so an endstop plug or the probe.
     const es = endstop(m, x, pin, d.id, at);
     if (es) st.push(['endstop_pin', es]);
     const fr = new Map<string, string | number>(Object.entries(frame.get(sec) ?? {}).filter(([k]) => FRAME_STEPPER_KEYS.has(k)));
     fr.delete('safe_distance');
-    if (m.axis === 'z' && x.zProbe) dropZEndstop(fr);
+    if (m.axis === 'z' && x.zProbe && !x.zSwitch) dropZEndstop(fr);
     for (const [k, v] of (size && frameLimits(pf, m.axis, size, bedMargin)) || []) fr.set(k, v);
+    if (m.axis === 'z') zSwitchValues(fr, x.zSwitch);
     st.push(...fr);
   }
   const drv: [string, string | number][] = [['cs_pin', pin(`${pre}_cs_pin`, at)]];
@@ -531,6 +568,7 @@ function endstop(m: PrinterMotor, x: PrinterInput, pin: PinFn, type: string, at:
   if (c === 'endstop-toolboard') return pin('x_endstop_pin', m.axis === 'dual_carriage' ? 1 : 0);
   // On an extra main board: the slot's own endstop plug, pulled up as the maker writes it (^ouroboros:PD7).
   if (at !== null && typeof at === 'object') return pin(`${pinPrefix(m.axis)}_endstop_pin`, at, '^');
-  // Z: the board's own z_endstop_pin (the slot names are z0_ …).
+  // Z: the board's own z_endstop_pin (the slot names are z0_ …); a Z switch on a board without one: the Z socket's plug.
+  if (m.axis === 'z' && x.zSwitch && !x.pins.main.some(([k]) => k === 'z_endstop_pin')) return pin('z0_endstop_pin', null);
   return pin(m.axis === 'z' ? 'z_endstop_pin' : `${pinPrefix(m.axis)}_endstop_pin`, null);
 }

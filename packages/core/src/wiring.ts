@@ -1,0 +1,119 @@
+// SPDX-License-Identifier: GPL-3.0-or-later · Copyright (C) 2026 ECOM Extensions Pty Ltd
+/**
+ * Which socket each motor plugs into. Three sources: the printer maker's build guide (printer.json
+ * defaults.guideWiring, pinned to a commit), the board's default map (RatOS's pin names, slotLookup) and the printer's
+ * running Klipper config (what's wired now). An existing printer never silently gets the guide's map.
+ */
+import { boardDef } from './config-writer.js';
+import { parseAliases } from './klipper-cfg.js';
+
+/**
+ * Where the motor sockets came from: the build guide, the board's default map (RatOS), the printer's running config,
+ * or the user's own edits.
+ */
+export type MotorMap = 'guide' | 'board' | 'printer' | 'own';
+export const MOTOR_MAPS: readonly MotorMap[] = ['guide', 'board', 'printer', 'own'];
+
+/** A printer's build-guide wiring: the source (repo@commit) and per board id the socket per axis. */
+export interface GuideWiring {
+  source: string;
+  boards: Record<string, Record<string, string>>;
+}
+
+/** The build-guide wiring in a printer's defaults, or null when it has none. */
+export function guideOf(defaults: unknown): GuideWiring | null {
+  const g = (defaults as { guideWiring?: unknown } | null | undefined)?.guideWiring as Partial<GuideWiring> | undefined;
+  if (!g || typeof g.source !== 'string' || !g.boards || typeof g.boards !== 'object') return null;
+  return { source: g.source, boards: g.boards };
+}
+
+/** The guide's socket per axis for one board; null when the guide doesn't cover this board or any of the axes. */
+export function guideSlots(defaults: unknown, boardId: string, axes: string[]): Record<string, string> | null {
+  const b = guideOf(defaults)?.boards[boardId];
+  if (!b) return null;
+  const out: Record<string, string> = {};
+  for (const a of axes) {
+    if (typeof b[a] !== 'string') return null;
+    out[a] = b[a];
+  }
+  return out;
+}
+
+/** "VoronDesign/Voron-2@7b32e405…" → "VoronDesign/Voron-2@7b32e40". */
+export const shortSource = (source: string) => source.replace(/@([0-9a-f]{7})[0-9a-f]+/i, '@$1');
+
+/** Klipper's section for a motor axis: x → stepper_x, extruder → extruder, dual_carriage → dual_carriage. */
+const sectionOf = (axis: string) => (axis.startsWith('extruder') || axis === 'dual_carriage' ? axis : `stepper_${axis}`);
+
+/** Klipper's running config (Moonraker configfile.config): section → option → raw value. */
+export type KlipperConfig = Record<string, Record<string, unknown>>;
+
+/** Main-MCU pin aliases from the config's [board_pins] sections (the ones for "mcu" or with no mcu option). */
+function mainAliases(config: KlipperConfig): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const [name, opts] of Object.entries(config)) {
+    if (!/^board_pins(\s|$)/.test(name) || typeof opts?.aliases !== 'string') continue;
+    const mcus = typeof opts.mcu === 'string' ? opts.mcu.split(',').map((m) => m.trim()) : ['mcu'];
+    if (!mcus.includes('mcu')) continue;
+    for (const [k, v] of parseAliases(opts.aliases)) out.set(k, v);
+  }
+  return out;
+}
+
+/** A step_pin value as a main-board pin ("!x_step_pin" → "PF13"); null for pins on another MCU. */
+function mainPin(raw: unknown, aliases: Map<string, string>): string | null {
+  if (typeof raw !== 'string') return null;
+  let p = raw.trim().replace(/^[!^~\s]+/, '');
+  if (p.includes(':')) {
+    if (!p.startsWith('mcu:')) return null;
+    p = p.slice(4);
+  }
+  return (aliases.get(p) ?? p).toUpperCase();
+}
+
+/**
+ * The sockets the printer's running config uses, by matching each motor's step_pin to the board's motorSlots.
+ * "none" = the config has no [stepper_x] (a new install); null = some motor didn't match.
+ */
+export function printerSockets(files: Record<string, string>, folder: string, config: KlipperConfig, axes: string[]): { slots: Record<string, string> } | 'none' | null {
+  if (!config.stepper_x) return 'none';
+  const def = boardDef(files, folder);
+  const slots = def.motorSlots && typeof def.motorSlots === 'object' ? (def.motorSlots as Record<string, { step_pin?: unknown }>) : {};
+  const aliases = mainAliases(config);
+  const out: Record<string, string> = {};
+  for (const axis of axes) {
+    const pin = mainPin(config[sectionOf(axis)]?.step_pin, aliases);
+    const hit = pin ? Object.entries(slots).find(([, s]) => typeof s?.step_pin === 'string' && s.step_pin.toUpperCase() === pin) : undefined;
+    if (!hit) return null;
+    out[axis] = hit[0];
+  }
+  return { slots: out };
+}
+
+/**
+ * The sockets for fresh motors. The printer's running config wins when it matches; an existing printer we can't
+ * read keeps the board's default map; only a new install (no steppers in its config) gets the build guide's map.
+ * `printer` undefined = Klipper's config wasn't available.
+ */
+export function defaultSockets(x: {
+  guide: Record<string, string> | null;
+  board: Record<string, string | null>;
+  printer: { slots: Record<string, string> } | 'none' | null | undefined;
+}): { slots: Record<string, string | null>; map: MotorMap } {
+  if (x.printer && x.printer !== 'none') return { slots: x.printer.slots, map: 'printer' };
+  if (x.printer === 'none' && x.guide) return { slots: x.guide, map: 'guide' };
+  return { slots: x.board, map: 'board' };
+}
+
+/** "Voron’s guide" for VoronDesign sources, else "the build guide". */
+export const guideName = (source: string | undefined, possessive = false) =>
+  /^VoronDesign\//.test(source ?? '') ? (possessive ? 'Voron’s guide' : 'Voron build guide') : possessive ? 'The build guide' : 'the build guide';
+
+/** How a socket map reads in the app and the build check. undefined = saved before maps were kept (RatOS's). */
+export function motorMapLabel(map: MotorMap | undefined, source?: string): string {
+  if (map === 'guide') return source ? `${guideName(source)} (${shortSource(source)})` : guideName(source);
+  if (map === 'printer') return 'as your printer has them now';
+  if (map === 'own') return 'your own';
+  if (map === 'board') return 'the board’s default map (RatOS)';
+  return 'saved with the board’s default map (RatOS)';
+}

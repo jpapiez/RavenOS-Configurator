@@ -39,6 +39,7 @@ export * from './web-ui.js';
 export * from './printer-detect.js';
 export * from './klipper-cfg.js';
 export * from './config-writer.js';
+export * from './wiring.js';
 export * from './config-printer.js';
 export * from './printer-frames.js';
 export * from './config-hardware.js';
