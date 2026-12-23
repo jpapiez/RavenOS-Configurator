@@ -15,7 +15,7 @@ import { writePrinterCfg, zSwitchDefaults, type EndstopChoice, type PrinterMotor
 import { writeHardwareCfg } from './config-hardware.js';
 import { cpapDefaultPin, cpapPort, libraryFanOfChoice, libraryFanOptions } from './fan-profiles.js';
 import { autosaveBlock, writeTopPrinterCfg } from './config-top.js';
-import { BRUSH_HEAD_OLD, CHAMBER_HEAD_OLD, brushTemplate, freshLayout, chamberTemplate, cpapLive, cpapTemplate, hasCpapPins, updateCpap, blockRegion, type CpapPin, dropSensorPins, ledTemplate, mergeBase, mergeBlock, printChoices, pullBlockLines, type BlockNote, type BlockSection } from './printer-block.js';
+import { BRUSH_HEAD_OLD, CHAMBER_HEAD_OLD, brushTemplate, freshLayout, chamberTemplate, cpapBase, cpapLive, cpapTemplate, hasCpapPins, updateCpap, blockRegion, type CpapPin, dropSensorPins, ledTemplate, mergeBase, mergeBlock, printChoices, pullBlockLines, type BlockNote, type BlockSection } from './printer-block.js';
 import { dropGoneParts, SAVE_CONFIG_MARK } from './gone-parts.js';
 import { parseCfg } from './klipper-cfg.js';
 import { withZDrive, zDriveOf } from './z-drive.js';
@@ -365,8 +365,10 @@ export function ravenFiles(
   }
   const tail = beacon && !/^#\*# \[beacon model /m.test(saved) ? BEACON_REMINDER : [];
   let notes: BlockNote[] = [];
+  let mineCpap: CpapPin[] = [];
   const top = writeTopPrinterCfg(topOnDisk, ownIncludeLines, idex, ({ region, userPart }) => {
     const mine = cpap.filter((c) => !cpapLive(userPart).includes(c.head)); // a pin in your own lines is yours
+    mineCpap = mine;
     const layout = (s: BlockSection[]) => freshLayout(s, { idex, rgbHeader, cpap: mine, tail });
     const pins = region === null ? null : dropSensorPins(updateCpap(region, mine, opts.lastTop ?? null), full.text, opts.lastTop ?? null, opts.useOurs);
     const r = mergeBlock({ sections, tail, tailKnown: BEACON_REMINDER, layout, extras: [chamberTemplate(), brushTemplate(idex), ledTemplate(idex ? null : rgbHeader), mine.length && !hasCpapPins(region ?? '') ? cpapTemplate(mine) : []], extrasOld: [CHAMBER_HEAD_OLD, BRUSH_HEAD_OLD, [], []], region: pins?.region ?? null, last: opts.lastTop ?? null, userPart: dropLines(userPart, BEACON_REMINDER), useOurs: opts.useOurs, drop: isOldPidReminder });
@@ -378,7 +380,7 @@ export function ravenFiles(
   const text = withReminders(clean.text, full.text, x.printer.id, x.files);
   const all = [...notes, ...clean.notes];
   // the merge base keeps the Configurator's value where the user's stays, so a kept line stays theirs next time
-  return { ravenos, top: { ...top, text, base: mergeBase(text, all) }, notes: all };
+  return { ravenos, top: { ...top, text, base: cpapBase(mergeBase(text, all), mineCpap) }, notes: all };
 }
 
 /** The given whole lines taken out of a text (an old reminder the block now writes itself). */

@@ -290,23 +290,38 @@ describe('Voron printers on Voron’s socket map: the config follows the guide�
     };
     const save = (s: RavenSaveState, disk: string | null, lastTop: string | null) => {
       const g = ravenFiles({ files: FILES, printer: s.printer, hw: s.hw, motors: s.motors, main: s.main, toolboards: s.toolboards, serials: [], editable: false, autotune: null, motorMap: s.motorMap }, disk, [], { lastTop });
-      return { top: g.top.text, all: g.ravenos.text + g.top.text };
+      return { top: g.top.text, base: g.top.base, all: g.ravenos.text + g.top.text };
     };
     const clash = (s: RavenSaveState, all: string) => buildChecks(FILES, s, all).find((c) => c.id === 'heaters')!.wrong ?? [];
     const board = save(st('board'), null, null).top;
     expect(board).toMatch(/^aliases: cpap_pin_t0=PA13$/m);
     // the app wrote PA13 and nobody changed it: on the guide's map it moves to PA14, clear of the hotend fan on PA13
-    const moved = save(st('guide'), board, board);
+    const fresh = save(st('board'), null, null);
+    const moved = save(st('guide'), board, fresh.base);
     expect(moved.top).toMatch(/^aliases: cpap_pin_t0=PA14$/m);
     expect(moved.top).not.toMatch(/cpap_pin_t0=PA13/);
     expect(clash(st('guide'), moved.all)).toEqual([]);
     // and back on RatOS's map: back to PA13
-    expect(save(st('board'), moved.top, moved.top).top).toMatch(/^aliases: cpap_pin_t0=PA13$/m);
+    expect(save(st('board'), moved.top, moved.base).top).toMatch(/^aliases: cpap_pin_t0=PA13$/m);
     // PA13 written by you (not what the app last saved): it stays, and the build check refuses the save
     const yours = save(st('guide'), board, board.replace('cpap_pin_t0=PA13', 'cpap_pin_t0=PB0'));
     expect(yours.top).toMatch(/^aliases: cpap_pin_t0=PA13$/m);
     const wrong = clash(st('guide'), yours.all);
     expect(wrong).toEqual([expect.stringMatching(/^The CPAP blower’s cpap_pin_t0 = PA13 on .+ is the pin \[heater_fan toolhead_cooling_fan\] uses too \(fan_part_cooling_pin\): Klipper won’t start with one pin used twice\. Change cpap_pin_t0 in printer\.cfg/)]);
     expect(unconfirmed(buildChecks(FILES, st('guide'), yours.all), undefined)).toMatch(/^Not saved: The CPAP blower’s cpap_pin_t0/);
+    // PA13 set by you on the guide's map where it is free (no hotend fan on the main board): it stays, save after save
+    const free = () => {
+      const s = st('guide');
+      delete s.hw.heads[0]!.hotendFan;
+      return s;
+    };
+    const first = save(free(), null, null);
+    expect(first.top).toMatch(/^aliases: cpap_pin_t0=PA14$/m);
+    let saved = { top: first.top.replace('cpap_pin_t0=PA14', 'cpap_pin_t0=PA13'), base: first.base };
+    for (let n = 0; n < 2; n++) {
+      saved = save(free(), saved.top, saved.base);
+      expect(saved.top).toMatch(/^aliases: cpap_pin_t0=PA13$/m);
+    }
+    expect(clash(free(), save(free(), saved.top, saved.base).all)).toEqual([]);
   });
 });

@@ -328,6 +328,14 @@ export function updateCpap(region: string, pins: CpapPin[], lastTop: string | nu
 }
 
 /**
+ * The merge base keeps the app's own default CPAP pin where yours stays (as it keeps the Configurator's value for any
+ * line you changed), so the next save knows the pin as yours: updateCpap only moves a pin the app wrote.
+ */
+export function cpapBase(base: string, pins: CpapPin[]): string {
+  return pins.reduce((t, c) => (c.pin ? t.replace(new RegExp(`^(\\[board_pins cpap_t${c.head}\\]\\naliases: cpap_pin_t${c.head}=).*$`, 'm'), `$1${c.pin}`) : t), base);
+}
+
+/**
  * A group banner (docs/design-printer-cfg-sections.md, the user's reference printer.cfg 2026-12-16): three lines, the title
  * placed as in the reference; a title the reference doesn't have is centred the same way.
  */
