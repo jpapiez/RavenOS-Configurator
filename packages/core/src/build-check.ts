@@ -14,6 +14,7 @@ import type { ZDrive } from './library-parts.js';
 import { mmuKind, type AddonState } from './addons.js';
 import { guideName, guideOf, motorMapLabel, type MotorMap } from './wiring.js';
 import { zSwitchAt } from './hardware.js';
+import { SAVE_CONFIG_MARK } from './gone-parts.js';
 
 export type BuildCheckId = 'sockets' | 'zdrive' | 'probe' | 'heaters';
 export interface BuildCheck {
@@ -223,9 +224,13 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
   };
   const virtualZ = !!zEnd && /z_virtual_endstop$/.test(zEnd);
   const zSec = by.get('stepper_z');
-  // Klipper takes Z from the probe then and refuses a position_endstop (e.g. a saved Z_ENDSTOP_CALIBRATE from the switch)
-  if (virtualZ && zSec?.options.position_endstop !== undefined)
-    wrongP(`[stepper_z] position_endstop ${zSec.options.position_endstop} is set but Z homes on the probe: Klipper won’t start. Take it out of printer.cfg (also from the SAVE_CONFIG block).`);
+  // Klipper takes Z from the probe then and refuses a position_endstop written in the config. One in the SAVE_CONFIG
+  // block (a switch's Z_ENDSTOP_CALIBRATE) is exempt from that check and ignored (klippy/configfile.py check_unused).
+  const mark = text.indexOf(SAVE_CONFIG_MARK);
+  const defined = mark >= 0 ? text.slice(0, mark) : text.replace(/^#\*#.*$/gm, '');
+  const pePlain = parseCfg(defined).find((s) => s.name === 'stepper_z')?.options.position_endstop;
+  if (virtualZ && pePlain !== undefined)
+    wrongP(`[stepper_z] position_endstop ${pePlain} is in the config but Z homes on the probe: Klipper won’t start. Take it out of printer.cfg.`);
   if (st.hw.zHome === 'switch') {
     const macro = by.get('gcode_macro RavenOS')?.options ?? {};
     const num = (v: string | undefined) => (v !== undefined && /^\s*"?\s*-?\d+(\.\d+)?\s*"?\s*$/.test(v) ? Number(v.replace(/"/g, '')) : null);
@@ -251,10 +256,15 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
       else {
         const pe = zSec?.options.position_endstop;
         const start = (printerDefaults(files, st)?.zSwitch as { position_endstop?: unknown } | undefined)?.position_endstop;
-        probe.push(`Z homes on a switch with the nozzle at ${hx},${hy} ([gcode_macro RavenOS] variable_safe_home_x/y)`);
-        probe.push(
-          `Before the first print: run Z_ENDSTOP_CALIBRATE${typeof start === 'number' && pe !== undefined && Number(pe) === start ? ` (position_endstop ${start} is only the build guide’s starting value)` : ''}`,
-        );
+        if (pe === undefined || !Number.isFinite(Number(pe))) wrongP(`Z homes on a switch, but [stepper_z] has no position_endstop${pe === undefined ? '' : ` it can read (${pe})`}: Klipper won’t start.`);
+        else {
+          probe.push(`Z homes on a switch with the nozzle at ${hx},${hy} ([gcode_macro RavenOS] variable_safe_home_x/y) · position_endstop ${Number(pe)}`);
+          probe.push(
+            typeof start === 'number' && Number(pe) === start
+              ? `Before the first print: run Z_ENDSTOP_CALIBRATE (position_endstop ${start} is only the build guide’s starting value)`
+              : 'After changing the switch or the nozzle: run Z_ENDSTOP_CALIBRATE again',
+          );
+        }
       }
     }
   }

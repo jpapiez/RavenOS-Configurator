@@ -16,7 +16,7 @@ import { writeHardwareCfg } from './config-hardware.js';
 import { cpapDefaultPin, cpapPort, libraryFanOfChoice, libraryFanOptions } from './fan-profiles.js';
 import { autosaveBlock, writeTopPrinterCfg } from './config-top.js';
 import { BRUSH_HEAD_OLD, CHAMBER_HEAD_OLD, brushTemplate, freshLayout, chamberTemplate, cpapLive, cpapTemplate, hasCpapPins, updateCpap, blockRegion, type CpapPin, dropSensorPins, ledTemplate, mergeBase, mergeBlock, printChoices, pullBlockLines, type BlockNote, type BlockSection } from './printer-block.js';
-import { dropGoneParts } from './gone-parts.js';
+import { dropGoneParts, SAVE_CONFIG_MARK } from './gone-parts.js';
 import { parseCfg } from './klipper-cfg.js';
 import { withZDrive, zDriveOf } from './z-drive.js';
 import { lastIncludes, planOwnFiles, withOwnIncludes, type OwnPlan } from './own-files.js';
@@ -520,7 +520,7 @@ export function effectiveConfig(top: string, read: (path: string) => string | nu
           .join('\n');
       })
       .join('\n');
-  return { text: `${expand(top.replace(/^#\*#.*$/gm, ''), 'printer.cfg', [])}\n${saveConfigText(top)}`, unresolved };
+  return { text: `${expand(top.replace(/^#\*#.*$/gm, ''), 'printer.cfg', [])}\n${SAVE_CONFIG_MARK}\n${saveConfigText(top)}`, unresolved };
 }
 
 /**

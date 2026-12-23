@@ -28,6 +28,8 @@ const nameOf = (h: string) => h.trim().replace(/\s+/g, ' ');
 const value = (v: string) => v.replace(/\s+[#;].*$/, '').trim();
 /** The two lines above a new probe's starting z_offset (heater-start.ts). */
 const PROBE_NOTE = /^# (REMEMBER TO CALIBRATE YOUR PROBE!|Run G28, then PROBE_CALIBRATE )/;
+/** The ownerOf/savedOrphans comment line effectiveConfig puts above the SAVE_CONFIG block in the text the checks read. */
+export const SAVE_CONFIG_MARK = '# ---- SAVE_CONFIG (Klipper applies it last) ----';
 /** Marks lines of yours the app switched off. Not a plain '#': those count as "you removed this line" on the next save. */
 export const OFF_MARK = '#~ ';
 
@@ -91,34 +93,23 @@ export function dropGoneParts(top: string, ravenos: string, last: string | null)
     if (!out.length || !out[out.length - 1]!.trim()) while (i < L.length && !L[i]!.trim()) i++;
   }
 
-  // Klipper's SAVE_CONFIG block: the calibration of a part that is gone (it stays in the backup of printer.cfg), and a
-  // switch's Z_ENDSTOP_CALIBRATE once Z homes on the probe (Klipper refuses position_endstop then).
-  const zOnProbe = /z_virtual_endstop\s*$/.test(String(parseCfg(ravenos).find((s) => s.name === 'stepper_z')?.options.endstop_pin ?? ''));
+  // Klipper's SAVE_CONFIG block: the calibration of a part that is gone (it stays in the backup of printer.cfg)
   const S = saved.split('\n');
   const keep: string[] = [];
   let skip = false;
   let left = 0;
-  let inZ = false;
-  let cut = false;
   for (const raw of S) {
     const h = /^#\*# \[([^\]]+)\]/.exec(raw);
     if (h) {
       const sec = nameOf(h[1]!);
-      inZ = sec === 'stepper_z';
       skip = gone(/^beacon model /.test(sec) ? 'beacon' : sec);
       if (skip) notes.push({ kind: 'gone', section: sec, key: '', ours: '' });
       else left++;
     }
-    const pe = inZ && zOnProbe && !skip ? /^#\*#\s*position_endstop\s*[:=]\s*(.*)$/.exec(raw) : null;
-    if (pe) {
-      notes.push({ kind: 'gone', section: 'stepper_z', key: 'position_endstop', yours: value(pe[1]!), ours: '' });
-      cut = true;
-      continue;
-    }
     if (!skip) keep.push(raw);
   }
   if (!notes.length && out.length === L.length) return { text: top, notes };
-  const tail = !saved ? '' : cut || notes.some((n) => !n.key) ? (left ? keep.join('\n').replace(/\s*$/, '\n') : '') : saved;
+  const tail = !saved ? '' : notes.some((n) => !n.key) ? (left ? keep.join('\n').replace(/\s*$/, '\n') : '') : saved;
   const text = out.join('\n');
   return { text: tail || !saved ? text + tail : text.replace(/\s*$/, '\n'), notes };
 }

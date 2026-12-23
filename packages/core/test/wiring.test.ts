@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { defaultSockets, guideSlots, motorMapLabel, printerSockets, withSockets } from '../src/wiring.js';
 import { ravenFiles, type RavenSaveState } from '../src/config-save.js';
 import { buildChecks } from '../src/build-check.js';
+import { SAVE_CONFIG_MARK } from '../src/gone-parts.js';
 import { slotLookup } from '../src/config-writer.js';
 import { FILES } from './library.js';
 
@@ -106,8 +107,11 @@ describe('Voron V2.4: Z homes on its switch, the probe levels the gantry', () =>
     expect(probe({ zHome: 'switch' }).wrong).toEqual(['Z homes on a switch: enter where the nozzle sits over it (X,Y) in Hardware.']);
     const ok = probe({ zHome: 'switch', zSwitchXY: '233.5,248' });
     expect(ok.wrong).toBeUndefined();
-    expect(ok.lines).toContain('Z homes on a switch with the nozzle at 233.5,248 ([gcode_macro RavenOS] variable_safe_home_x/y)');
+    expect(ok.lines).toContain('Z homes on a switch with the nozzle at 233.5,248 ([gcode_macro RavenOS] variable_safe_home_x/y) · position_endstop -0.5');
     expect(ok.lines).toContain('Before the first print: run Z_ENDSTOP_CALIBRATE (position_endstop -0.5 is only the build guide’s starting value)');
+    // the calibrated Z zero is part of what you confirm: another value reads differently
+    const cal = buildChecks(FILES, { ...V24, hw: { ...V24.hw, zHome: 'switch', zSwitchXY: '233.5,248' } }, `${write({ zHome: 'switch', zSwitchXY: '233.5,248' })}\n${SAVE_CONFIG_MARK}\n[stepper_z]\nposition_endstop: 0.812\n`).find((c) => c.id === 'probe')!;
+    expect(cal.lines).toContain('Z homes on a switch with the nozzle at 233.5,248 ([gcode_macro RavenOS] variable_safe_home_x/y) · position_endstop 0.812');
   });
   it('the check reads the config as the printer will: a kept safe home or probe endstop, or a spot outside the travel, is refused', () => {
     const hw = { zHome: 'switch' as const, zSwitchXY: '233.5,248' };
@@ -119,14 +123,10 @@ describe('Voron V2.4: Z homes on its switch, the probe levels the gantry', () =>
     expect(wrong(`${t}\n[stepper_z]\nendstop_pin: probe:z_virtual_endstop\n`)).toContainEqual(expect.stringMatching(/^You picked a Z switch, but the config on the printer homes Z on the probe/));
     expect(buildChecks(FILES, { ...V24, hw: { ...V24.hw, zHome: 'switch', zSwitchXY: '233.5,900' } }, write({ ...hw, zSwitchXY: '233.5,900' })).find((c) => c.id === 'probe')!.wrong![0]).toMatch(/outside the Y travel/);
   });
-  it('back on the probe: a saved position_endstop is taken out of SAVE_CONFIG, and the check refuses one left in', () => {
-    const sw = write({ zHome: 'switch', zSwitchXY: '233.5,248' });
-    const top = `${sw.slice(sw.indexOf('[include RavenOS.cfg]'))}\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [stepper_z]\n#*# position_endstop = 0.812\n`;
-    const g = ravenFiles({ files: FILES, printer: V24.printer, hw: V24.hw, motors: V24.motors, main: V24.main, toolboards: V24.toolboards, serials: [], canInterface: V24.canInterface, editable: false, autotune: null }, top, []);
-    expect(g.top.text).not.toContain('position_endstop = 0.812');
-    expect(g.notes).toContainEqual(expect.objectContaining({ kind: 'gone', section: 'stepper_z', key: 'position_endstop', yours: '0.812' }));
-    const left = `${write({})}\n[stepper_z]\nposition_endstop: 0.812\n`;
-    expect(buildChecks(FILES, V24, left).find((c) => c.id === 'probe')!.wrong).toContainEqual(expect.stringMatching(/^\[stepper_z\] position_endstop 0\.812 is set but Z homes on the probe/));
+  it('back on the probe: a saved position_endstop is ignored by Klipper and stays; one written in the config is refused', () => {
+    const wrong = (text: string) => buildChecks(FILES, V24, text).find((c) => c.id === 'probe')!.wrong ?? [];
+    expect(wrong(`${write({})}\n${SAVE_CONFIG_MARK}\n[stepper_z]\nposition_endstop: 0.812\n`)).toEqual([]);
+    expect(wrong(`${write({})}\n[stepper_z]\nposition_endstop: 0.812\n`)).toContainEqual(expect.stringMatching(/^\[stepper_z\] position_endstop 0\.812 is in the config but Z homes on the probe/));
   });
 });
 
