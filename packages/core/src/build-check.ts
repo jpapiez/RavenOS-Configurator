@@ -259,7 +259,12 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
   const pePlain = parseCfg(defined).find((s) => s.name === 'stepper_z')?.options.position_endstop;
   if (virtualZ && pePlain !== undefined)
     wrongP(`[stepper_z] position_endstop ${pePlain} is in the config but Z homes on the probe: Klipper won’t start. Take it out of printer.cfg.`);
-  if (st.hw.zHome === 'switch') {
+  // a nozzle probe (Voron Tap) homes Z: Voron's Tap guide takes Z off the switch (probe:z_virtual_endstop)
+  const t0Probe = st.hw.heads[0]?.probe;
+  const nozzleProbe = t0Probe ? partMeta(files[`configuration/z-probe/${t0Probe}.cfg`] ?? '') : null;
+  if (st.hw.zHome === 'switch' && nozzleProbe?.homesZ === true)
+    wrongP(`With the ${typeof nozzleProbe.title === 'string' ? nozzleProbe.title : t0Probe} the nozzle is the probe: Z homes on it, not on the Z switch. Pick “The probe” for “Z homes on” in Hardware.`);
+  else if (st.hw.zHome === 'switch') {
     const macro = by.get('gcode_macro RavenOS')?.options ?? {};
     const num = (v: string | undefined) => (v !== undefined && /^\s*"?\s*-?\d+(\.\d+)?\s*"?\s*$/.test(v) ? Number(v.replace(/"/g, '')) : null);
     const hx = num(macro.variable_safe_home_x);

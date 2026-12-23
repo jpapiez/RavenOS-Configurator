@@ -1,0 +1,25 @@
+{
+ "id": "voron-tap",
+ "title": "Voron Tap (the nozzle is the probe)",
+ "maker": "Voron Design",
+ "link": "https://github.com/VoronDesign/Voron-Tap",
+ "raven": {
+  "library": true,
+  "source": "https://github.com/VoronDesign/Voron-Tap/blob/29e900094a0f094aad88493c76ec5a6d39f94812/config/tap_klipper_instructions.md",
+  "profiled": "2026-12-23"
+ },
+ "type": "static-probe",
+ "nozzleMaxTemp": 150,
+ "homesZ": true,
+ "pinNote": "Voron's Tap files give no pin line: ^probe_pin (pulled up, the board's probe input) is ours, not Voron's. QUERY_PROBE must read open with the nozzle free and TRIGGERED with the nozzle pushed up; if it's the other way round, add ! to the pin.",
+ "sections": [
+  {
+   "name": "probe",
+   "options": {
+    "pin": "^probe_pin",
+    "x_offset": "0",
+    "y_offset": "0"
+   }
+  }
+ ]
+}

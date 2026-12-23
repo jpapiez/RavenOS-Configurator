@@ -29,6 +29,8 @@ export interface RawOption {
   thermistor?: string;
   /** CPAP BLOWER (Q619): the main board's fan ports for it, by toolhead (cpapPinFrom). */
   ports?: (string | null)[];
+  /** Probes: the nozzle is the probe, Z homes on it (homesZ in its file). */
+  homesZ?: boolean;
 }
 
 /** A part file's "# Configurator Metadata" JSON block (comment lines), or null. */
@@ -92,7 +94,7 @@ export function partList(files: Record<string, string>, folder: 'hotends' | 'ext
     const title = str(meta?.title) ?? (folder === 'z-probe' && !meta ? untitledProbe(m[1]!, files[f]!) : undefined);
     if (!title) continue;
     const thermistor = str(meta?.thermistor);
-    out.push({ id: m[1]!, title, ...(thermistor ? { thermistor } : {}) });
+    out.push({ id: m[1]!, title, ...(thermistor ? { thermistor } : {}), ...(folder === 'z-probe' && meta?.homesZ === true ? { homesZ: true } : {}) });
   }
   return out;
 }

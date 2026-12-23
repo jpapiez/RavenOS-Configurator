@@ -25,6 +25,8 @@ export interface HwOption {
   ports?: (string | null)[];
   /** Listed although no board here has the pins for it in its board data (filament sensors). */
   unwired?: boolean;
+  /** Probes: the nozzle is the probe (Voron Tap), so Z homes on it. */
+  homesZ?: boolean;
   /** Shown but can't be picked: the short reason in the list ("no 4-pin port"); the full one is `whyLong`. */
   why?: string;
   whyLong?: string;
@@ -202,6 +204,7 @@ export function optionsFrom(raw: unknown): HwOption[] {
       connectedTo,
       thermistor: str(o.thermistor),
       ...(Array.isArray(o.ports) ? { ports: o.ports.map((p) => str(p) ?? null) } : {}),
+      ...(o.homesZ === true ? { homesZ: true } : {}),
     });
   }
   return out;
@@ -392,7 +395,10 @@ export function setHeadField(s: HwState, head: number, field: HeadField, value: 
   });
   const path = `T${head}.${field}`;
   const extra = field === 'hotend' ? [`T${head}.thermistor`] : [];
-  return { ...s, heads, picked: [...new Set([...s.picked, path, ...extra])], moved: s.moved.filter((m) => m !== path && !extra.includes(m)), wanted: dropWanted(s.wanted, path) };
+  const next = { ...s, heads, picked: [...new Set([...s.picked, path, ...extra])], moved: s.moved.filter((m) => m !== path && !extra.includes(m)), wanted: dropWanted(s.wanted, path) };
+  // a nozzle probe on T0 (Voron Tap): Z homes on it, so a Z-switch choice goes back to the probe
+  if (head === 0 && field === 'probe' && s.zHome === 'switch' && L?.probes.find((o) => o.id === value)?.homesZ) return setPrinterField(next, 'zHome', 'probe');
+  return next;
 }
 
 export function setPrinterField(s: HwState, field: PrinterField, value: unknown): HwState {
