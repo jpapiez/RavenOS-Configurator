@@ -50,6 +50,11 @@ export interface LibraryProbe extends PartBase {
   zHop?: number;
   /** A Klipper add-on it needs ('beacon'); none = mainline Klipper. */
   addon?: 'beacon';
+  /**
+   * The probe's own pins on boards where its maker wires it elsewhere than the board's pin names say (the build guide's
+   * port): board id → "section.option" → the value as written (main board pins). Other boards use the pin names.
+   */
+  boardPins?: Record<string, Record<string, string>>;
   /** One of [probe] / [bltouch] / [beacon] / [probe_eddy_current], plus [output_pin …] and [mcu …] it uses. */
   sections: CfgSection[];
 }

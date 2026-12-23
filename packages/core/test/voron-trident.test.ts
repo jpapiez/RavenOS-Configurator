@@ -122,3 +122,26 @@ describe('Voron Trident from its library defaults', () => {
     expect(sec(t, 'gcode_macro RavenOS').variable_safe_home_x).toBeUndefined();
   });
 });
+
+describe('Voron Trident: the inductive probe on Voron’s port per board, and the guide’s bed SSR', () => {
+  const on = (board: string) => {
+    const st = newSetup('250', { zSwitchXY: SWITCH_AT });
+    return { ...st, main: { id: board } } as RavenSaveState;
+  };
+  it('Voron’s probe pin on the Octopus Pro, M8P and Kraken; the board’s PROBE port name on the Octopus 1.1', () => {
+    expect(sec(write(on('btt-octopus-11')), 'probe').pin).toBe('~!probe_pin');
+    expect(sec(write(on('btt-octopus-pro-h723')), 'probe').pin).toBe('~!PC5');
+    expect(sec(write(on('btt-manta-m8p-11')), 'probe').pin).toBe('PC0');
+    expect(sec(write(on('btt-manta-m8p-20')), 'probe').pin).toBe('PF1');
+    expect(sec(write(on('btt-kraken')), 'probe').pin).toBe('~!PD11');
+  });
+  it('the heater check says where Voron’s guide puts the bed SSR when this config heats another pin', () => {
+    const st = on('btt-octopus-11');
+    const lines = buildChecks(FILES, st, write(st)).find((c) => c.id === 'heaters')!.lines;
+    expect(lines).toContain('Voron’s guide wires the bed’s SSR to PA3 (HE1); this config heats the bed on PA1. Plug the SSR into the output for PA1, or change heater_pin.');
+    const m8p20 = on('btt-manta-m8p-20');
+    expect(buildChecks(FILES, m8p20, write(m8p20)).find((c) => c.id === 'heaters')!.lines).toContain('Voron’s guide wires the bed’s SSR to PA1 (HE1); this config heats the bed on PF5. Plug the SSR into the output for PF5, or change heater_pin.');
+    // the guide's own pin: no line
+    expect(buildChecks(FILES, st, `${write(st)}\n[heater_bed]\nheater_pin: PA3\n`).find((c) => c.id === 'heaters')!.lines.some((l) => /SSR/.test(l))).toBe(false);
+  });
+});

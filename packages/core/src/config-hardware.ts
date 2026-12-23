@@ -254,10 +254,16 @@ export function writeHardwareCfg(x: HardwareInput): WrittenFile {
     // A probe whose pin is switched out for probing (Microprobe): its output pin, driven by Klipper's own activate steps
     const enable = secs.find((s) => s.name.startsWith('output_pin '))?.name.slice('output_pin '.length);
     if (!secs.length) throw new Error(`The library's probe file "${probeId}" has no probe section RavenOS can use`);
+    // The maker's own port on this main board (e.g. Voron's on the Octopus Pro), when its pin names differ
+    const own = (partMeta(x.files[`configuration/z-probe/${probeId}.cfg`] ?? '')?.boardPins as Record<string, Record<string, string>> | undefined)?.[x.boards.main];
     let off = { x: 0, y: 0 };
     for (const s of secs) {
       const o: [string, string][] = [];
       for (const [k, v] of Object.entries(s.options)) {
+        if (at === null && typeof own?.[`${s.name}.${k}`] === 'string') {
+          o.push([k, own[`${s.name}.${k}`]!]);
+          continue;
+        }
         if (/_gcode$/.test(k)) {
           // RatOS's macros stay out: our own line switches the same pin, with half a second for it to come out
           if (enable && k === 'activate_gcode') o.push([k, `SET_PIN PIN=${enable} VALUE=1\nG4 P500`]);

@@ -274,6 +274,16 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
     const o = opts(s, HEATER_PINS, HEATER_OPTS);
     if (o.length) heaters.push(`[${s.name}] ${o.join(' · ')}`);
   }
+  // The build guide's sockets are motors only: its bed SSR output may be another pin than this config heats.
+  const gw = guideOf(printerDefaults(files, st));
+  const ssr = gw?.bedHeater?.[st.main.id];
+  const bedPin = by.get('heater_bed')?.options.heater_pin;
+  if (ssr && bedPin) {
+    const m = /^[\^~!]*(?:mcu:)?(.+)$/.exec(bedPin.trim())!;
+    const real = aliases.get('mcu')?.get(m[1]!) ?? m[1]!;
+    if (bare(real) !== bare(ssr.pin))
+      heaters.push(`${guideName(gw!.source, true)} wires the bed’s SSR to ${ssr.pin} (${ssr.port}); this config heats the bed on ${real}. Plug the SSR into the output for ${real}, or change heater_pin.`);
+  }
 
   return [
     {

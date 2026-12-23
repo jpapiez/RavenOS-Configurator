@@ -104,6 +104,18 @@
   "zHome": "switch",
   "guideWiring": {
    "source": "VoronDesign/Voron-Trident@7fcb3257a3063225934d9608f82037aa6587d844",
+   "bedHeater": {
+    "btt-octopus-11": { "pin": "PA3", "port": "HE1" },
+    "btt-octopus-11-407": { "pin": "PA3", "port": "HE1" },
+    "btt-octopus-pro-429": { "pin": "PA3", "port": "HE1" },
+    "btt-octopus-pro-446": { "pin": "PA3", "port": "HE1" },
+    "btt-octopus-pro-h723": { "pin": "PA3", "port": "HE1" },
+    "btt-octopus-pro-h723-11": { "pin": "PA3", "port": "HE1" },
+    "btt-manta-m8p": { "pin": "PB5", "port": "HE1" },
+    "btt-manta-m8p-11": { "pin": "PB5", "port": "HE1" },
+    "btt-manta-m8p-20": { "pin": "PA1", "port": "HE1" },
+    "btt-kraken": { "pin": "PF7", "port": "HE1, the docs’ SSR wiring" }
+   },
    "boards": {
     "btt-octopus-11": {
      "x": "MOTOR0",

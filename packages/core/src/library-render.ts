@@ -61,7 +61,7 @@ export function libraryAsFiles(lib: LibraryEntries): Record<string, string> {
   for (const e of lib.extruders ?? []) if (ok(e.id)) out[`configuration/extruders/${e.id}.cfg`] = partText({ type: 'extruder', title: e.title, stepper: e.stepper, current: e.current }, e.sections);
   for (const z of lib.probes ?? []) {
     if (!ok(z.id)) continue;
-    out[`configuration/z-probe/${z.id}.cfg`] = partText({ type: z.type, title: z.title, ...(z.zHop !== undefined ? { zHop: z.zHop } : {}), ...(z.addon ? { addon: z.addon } : {}) }, z.sections);
+    out[`configuration/z-probe/${z.id}.cfg`] = partText({ type: z.type, title: z.title, ...(z.zHop !== undefined ? { zHop: z.zHop } : {}), ...(z.addon ? { addon: z.addon } : {}), ...(z.boardPins ? { boardPins: z.boardPins } : {}) }, z.sections);
   }
   for (const a of lib.accessories ?? []) {
     const kind = ACCESSORY_DEF[a.category];

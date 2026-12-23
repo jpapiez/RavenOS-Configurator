@@ -9,6 +9,17 @@
   "profiled": "2026-12-23"
  },
  "type": "static-probe",
+ "boardPins": {
+  "btt-octopus-pro-429": { "probe.pin": "~!PC5" },
+  "btt-octopus-pro-446": { "probe.pin": "~!PC5" },
+  "btt-octopus-pro-h723": { "probe.pin": "~!PC5" },
+  "btt-octopus-pro-h723-11": { "probe.pin": "~!PC5" },
+  "btt-manta-m8p": { "probe.pin": "PC0" },
+  "btt-manta-m8p-11": { "probe.pin": "PC0" },
+  "btt-manta-m8p-20": { "probe.pin": "PF1" },
+  "btt-kraken": { "probe.pin": "~!PD11" }
+ },
+ "boardPinsSource": "VoronDesign/Voron-Trident@7fcb3257a3063225934d9608f82037aa6587d844: Firmware/Octopus/Trident_Octopus_Config.cfg ('For Octopus Pro Probe port' ~!PC5), Firmware/M8P/Trident_M8P_v1.0_config.cfg and v1.1 (pin: PC0 #M4-STOP), v2.0 (pin: PF1 #M4-STOP), Firmware/Kraken/Voron_Trident_Kraken_Config.cfg ('For the IND-DET port' ~!PD11). Octopus 1.0/1.1: the PROBE port ~!PB7 = the board's probe_pin.",
  "sections": [
   {
    "name": "probe",
