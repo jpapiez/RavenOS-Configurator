@@ -34,6 +34,14 @@ describe('parts that are not on the printer any more', () => {
     expect(dropGoneParts(top, RAVEN, null).text).toBe(top);
     expect(dropGoneParts(top, RAVEN.replace('[beacon]\nserial: /dev/x\n', '[probe]\npin: PA3\n'), null).text).not.toContain('#*#');
   });
+  it('a Cartographer’s saved models go when the Cartographer is gone, and only then (Klipper refuses the sections without the plugin)', () => {
+    const top = '[extruder]\ndir_pin: e\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*#\n#*# [cartographer scan_model default]\n#*# coefficients = 1\n#*#\n#*# [cartographer touch_model default]\n#*# threshold = 2\n';
+    const carto = RAVEN.replace('[beacon]\nserial: /dev/x\n', '[mcu cartographer]\nserial: /dev/c\n\n[cartographer]\nmcu: cartographer\n');
+    expect(dropGoneParts(top, carto, null).text).toBe(top);
+    const r = dropGoneParts(top, RAVEN.replace('[beacon]\nserial: /dev/x\n', '[probe]\npin: PA3\n'), null);
+    expect(r.text).not.toContain('#*#');
+    expect(r.notes.map((n) => n.section)).toEqual(['cartographer scan_model default', 'cartographer touch_model default']);
+  });
   it('a complete section of your own stays as it is', () => {
     const top = '[probe]\npin: PB1\nz_offset: 2\n\n[extruder1]\nstep_pin: PB2\ndir_pin: PB3\n\n[gcode_macro MINE]\ngcode: G28\n';
     expect(dropGoneParts(top, RAVEN, top)).toEqual({ text: top, notes: [] });

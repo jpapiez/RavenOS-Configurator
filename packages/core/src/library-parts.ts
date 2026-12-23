@@ -48,8 +48,8 @@ export interface LibraryProbe extends PartBase {
   type: 'static-probe' | 'stowable-probe';
   /** Dock probes: how high the nozzle lifts before going to the dock. */
   zHop?: number;
-  /** A Klipper add-on it needs ('beacon'); none = mainline Klipper. */
-  addon?: 'beacon';
+  /** A Klipper add-on it needs (RavenOS's ravenos-addon.sh installs it); none = mainline Klipper. */
+  addon?: 'beacon' | 'cartographer';
   /**
    * The probe's own pins on boards where its maker wires it elsewhere than the board's pin names say (the build guide's
    * port): board id → "section.option" → the value as written (main board pins). Other boards use the pin names.
@@ -61,7 +61,7 @@ export interface LibraryProbe extends PartBase {
   nozzleMaxTemp?: number;
   /** Probes that sense through the Z motors (E3D PZ): the Z motors' current while probing (A), back after. */
   probeZCurrent?: number;
-  /** One of [probe] / [bltouch] / [beacon] / [probe_eddy_current], plus [output_pin …] and [mcu …] it uses. */
+  /** One of [probe] / [bltouch] / [beacon] / [cartographer] / [probe_eddy_current], plus [output_pin …] and [mcu …] it uses. */
   sections: CfgSection[];
 }
 

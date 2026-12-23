@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later · Copyright (C) 2026 ECOM Extensions Pty Ltd
 import { useState } from 'react';
-import { applyPerformance, motorTuning, zSwitchAt, type AutotuneDb, type Motor, type MotionBoard, type ZDrive } from '@r3dtech/core';
+import { applyPerformance, motorTuning, probeAddon, zSwitchAt, type AutotuneDb, type Motor, type MotionBoard, type ZDrive } from '@r3dtech/core';
 import { MotorsPanel, type SocketMap } from './MotorsPanel';
 import { boardOf, needsBoard, FAN_CHOICE_PREFIX, FAN_HELP_LIBRARY, FAN_HELP_PLAIN, FAN_HINT, cpapNotice, cpapPinFrom, withFourPin, type FanField, FILAMENT_SENSORS, ORBITER_ON_TOOLHEAD, partsOf, SENSORLESS_TUNE, sensorlessWhy, withSensorless, sensorWired, setHeadField, setPrinterField, type HeadField, type HwBoard, type HwPart, type HwLists, type HwOption, type HwRef, type HwState, type PrinterField } from '@r3dtech/core';
 import { Help } from './Help';
@@ -301,7 +301,7 @@ export function HardwareStep(props: HwProps) {
         </div>
         <div className="rcfoot">
           {hot ? `${hot.title} · thermistor default ${hot.thermistor ?? '–'}` : ''}
-          {h.probe === 'beacon' && props.beaconFound && (
+          {probeAddon(h.probe) === 'beacon' && props.beaconFound && (
             <>
               {' · '}
               <span className="pfit" data-tip="A Beacon showed up on the Pi’s USB in the scan.">Beacon found on the Pi</span>

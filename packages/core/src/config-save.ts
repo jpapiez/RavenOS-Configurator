@@ -20,7 +20,7 @@ import { dropGoneParts, SAVE_CONFIG_MARK } from './gone-parts.js';
 import { parseCfg } from './klipper-cfg.js';
 import { withZDrive, zDriveOf } from './z-drive.js';
 import { lastIncludes, planOwnFiles, withOwnIncludes, type OwnPlan } from './own-files.js';
-import type { AddonState } from './addons.js';
+import { probeAddon, type AddonState } from './addons.js';
 import { buildChecks, type BuildCheck } from './build-check.js';
 import { printerFrame } from './printer-frames.js';
 import { BEACON_REMINDER, HEATER, heatersWithControl, isOldPidReminder, pidHint, startOptions, withReminders } from './heater-start.js';
@@ -62,6 +62,8 @@ export interface RavenConfigInput {
 /** The Klipper firmware's USB name ends in the board id (usb-Klipper_<chip>_<id>-if00). */
 const byIdName = (p: string) => /\/usb-Klipper_[^_]+_(.+?)-if\d+$/.exec(p)?.[1];
 export const beaconSerial = (serials: string[]) => serials.find((p) => /\/usb-Beacon_/.test(p));
+/** A USB Cartographer's by-id path (usb-cartographer_cartographer_…, Micron's carto.cfg; Cartographer3D's docs). */
+export const cartographerSerial = (serials: string[]) => serials.find((p) => /\/usb-[Cc]artographer_/.test(p));
 
 /**
  * How Klipper reaches each board, from the scan. Missing boards are listed in `missing` (the save is blocked with
@@ -71,7 +73,8 @@ export function boardLinks(x: Pick<RavenConfigInput, 'main' | 'toolboards' | 'se
   main?: BoardLink;
   toolboards: (BoardLink | null)[];
   extras: (BoardLink | null)[];
-  beacon?: string;
+  /** The Beacon's or Cartographer's by-id path, when one is the probe. */
+  probeSerial?: string;
   missing: string[];
 } {
   const missing: string[] = [];
@@ -103,10 +106,13 @@ export function boardLinks(x: Pick<RavenConfigInput, 'main' | 'toolboards' | 'se
     missing.push(`main board ${i + 2} (${e.id}) isn’t on the Pi’s USB (flash it in Board preparation, plug it in, then scan again)`);
     return null;
   });
-  const wantsBeacon = x.hw.heads.some((h) => h.probe === 'beacon');
-  const beacon = wantsBeacon ? beaconSerial(x.serials) : undefined;
-  if (wantsBeacon && !beacon) missing.push('the Beacon isn’t on the Pi’s USB (plug it in, then scan again)');
-  return { main, toolboards, extras, beacon, missing };
+  // The probe the config is written for: T0's (writeHardwareCfg writes one probe), so its own serial and no other head's.
+  const want = probeAddon(x.hw.heads[0]?.probe);
+  const beacon = want === 'beacon' ? beaconSerial(x.serials) : undefined;
+  if (want === 'beacon' && !beacon) missing.push('the Beacon isn’t on the Pi’s USB (plug it in, then scan again)');
+  const cartographer = want === 'cartographer' ? cartographerSerial(x.serials) : undefined;
+  if (want === 'cartographer' && !cartographer) missing.push('the Cartographer isn’t on the Pi’s USB (plug it in, then scan again; a CAN Cartographer isn’t supported yet)');
+  return { main, toolboards, extras, probeSerial: beacon ?? cartographer, missing };
 }
 
 const endstopOf = (v: string | undefined): EndstopChoice => (v === 'endstop-toolboard' || v === 'sensorless' ? v : 'endstop');
@@ -236,7 +242,7 @@ export function writeRavenOsCfg(x: RavenConfigInput): WrittenFile & { missing: s
     boards: { main: x.main.id, toolboards: tbIds },
     hw: { heads: x.hw.heads, controllerFan: x.hw.controllerFan, chamberLighting: x.hw.chamberLighting, chamberAirFilter: x.hw.chamberAirFilter, toolheadAlignmentSystem: x.hw.toolheadAlignmentSystem },
     ...(x.noCpapPin?.length ? { noCpapPin: x.noCpapPin } : {}),
-    probeSerial: links.beacon,
+    probeSerial: links.probeSerial,
     pins,
   });
   const text = [
@@ -302,7 +308,8 @@ export function ravenFiles(
   topOnDisk: string | null,
   ownIncludeLines: string[] = [],
   /** Q334: printer.cfg as the app wrote it last time (merge base of the YOUR PRINTER block), "Use Configurator's" lines. */
-  opts: { lastTop?: string | null; useOurs?: string[] } = {},
+  /** keptRavenos: RavenOS.cfg on the Pi while "Make editable" is on (the Summary may keep it instead of ours). */
+  opts: { lastTop?: string | null; useOurs?: string[]; keptRavenos?: string | null } = {},
 ) {
   const idexHw = x.hw.heads.length > 1;
   const first = writeRavenOsCfg(x);
@@ -345,7 +352,8 @@ export function ravenFiles(
     notes = [...(pins?.notes ?? []), ...r.notes];
     return r;
   });
-  const clean = dropGoneParts(top.text, full.text, opts.lastTop ?? null);
+  // A part's calibration stays while either RavenOS.cfg the Summary may keep has it (the build check refuses one left without its part)
+  const clean = dropGoneParts(top.text, opts.keptRavenos ? `${full.text}\n${opts.keptRavenos}` : full.text, opts.lastTop ?? null);
   const text = withReminders(clean.text, full.text, x.printer.id, x.files);
   const all = [...notes, ...clean.notes];
   // the merge base keeps the Configurator's value where the user's stays, so a kept line stays theirs next time
@@ -738,6 +746,17 @@ export async function piSerials(mr: Pick<Mr, 'get'>): Promise<string[]> {
   }
 }
 
+/**
+ * The RavenOS.cfg that stays on the printer after the save while "Make editable" is on (null = ours replaces it, or
+ * the switch is off): the merge when the Summary merges it, nothing when it overwrites it, else the one on the Pi.
+ */
+export function ravenosKept(editable: boolean, onDisk: string | null, lists: SaveLists): string | null {
+  if (!editable) return null;
+  const merged = lists.mergedFiles.find((m) => m.fileName === RAVENOS_CFG)?.content;
+  if (merged !== undefined) return merged;
+  return lists.overwriteFiles.includes(RAVENOS_CFG) ? null : onDisk;
+}
+
 /** The review: both files generated from the choices and compared with the Pi (a compare, nothing is written). */
 export async function planRavenSave(
   mr: Mr,
@@ -752,7 +771,9 @@ export async function planRavenSave(
 ): Promise<{ rows: ConfigFile[]; missing: string[]; editable: boolean; blockNotes: BlockNote[]; checks: BuildCheck[]; ownPlan?: OwnPlan }> {
   const [serials, mem, ravenosOnDisk, topOnDisk] = await Promise.all([piSerials(mr), readMemory(mr), readConfigText(mr, RAVENOS_CFG), readConfigText(mr, 'printer.cfg')]);
   const autotune = motorDb ? parseMotorDb(motorDb) : null;
-  const gen = ravenFiles({ files, printer: s.printer, hw: s.hw, motors: s.motors, main: s.main, toolboards: s.toolboards, ...(s.extras?.length ? { extras: s.extras } : {}), serials, canInterface: s.canInterface, editable: mem.editable, autotune }, topOnDisk, s.ownIncludes, { lastTop: mem.lastSaved['printer.cfg'] ?? null, useOurs: s.useOurs ?? [] });
+  // The RavenOS.cfg the printer keeps after the save: none when the Summary overwrites it, the merge when it merges.
+  const keptRavenos = ravenosKept(mem.editable, ravenosOnDisk, lists);
+  const gen = ravenFiles({ files, printer: s.printer, hw: s.hw, motors: s.motors, main: s.main, toolboards: s.toolboards, ...(s.extras?.length ? { extras: s.extras } : {}), serials, canInterface: s.canInterface, editable: mem.editable, autotune }, topOnDisk, s.ownIncludes, { lastTop: mem.lastSaved['printer.cfg'] ?? null, useOurs: s.useOurs ?? [], keptRavenos });
   const planned = reviewFiles({ ravenos: gen.ravenos.text, top: gen.top.text, topBase: gen.top.base }, { ravenos: ravenosOnDisk, top: topOnDisk }, mem);
   // Your own files' plan, made once: the checks are of it and the save writes it (writeOwnFiles(…, ownPlan)).
   const ownPlan = own ? await planOwnFiles(mr, own.addons, own.useOurs) : undefined;

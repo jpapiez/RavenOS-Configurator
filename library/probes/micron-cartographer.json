@@ -1,0 +1,31 @@
+{
+ "id": "micron-cartographer",
+ "title": "Cartographer (Micron mount, USB)",
+ "maker": "Cartographer3D",
+ "link": "https://docs.cartographer3d.com/",
+ "raven": {
+  "library": true,
+  "source": "https://github.com/PrintersForAnts/Micron/blob/73c9952366f5961e6c320f7e6257c64868fcd0d2/Firmware/printer_data/config/carto.cfg",
+  "profiled": "2026-12-23"
+ },
+ "type": "static-probe",
+ "addon": "cartographer",
+ "sections": [
+  {
+   "name": "mcu cartographer",
+   "options": {
+    "serial": "/dev/cartographer",
+    "restart_method": "command"
+   }
+  },
+  {
+   "name": "cartographer",
+   "options": {
+    "mcu": "cartographer",
+    "x_offset": "0",
+    "y_offset": "21.2",
+    "verbose": "no"
+   }
+  }
+ ]
+}

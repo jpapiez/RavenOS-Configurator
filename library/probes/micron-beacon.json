@@ -1,0 +1,29 @@
+{
+ "id": "micron-beacon",
+ "title": "Beacon3D Beacon (Micron mount)",
+ "maker": "Beacon3D",
+ "link": "https://docs.beacon3d.com/",
+ "raven": {
+  "library": true,
+  "source": "https://github.com/PrintersForAnts/Micron/blob/73c9952366f5961e6c320f7e6257c64868fcd0d2/Firmware/printer_data/config/beacon.cfg",
+  "profiled": "2026-12-23"
+ },
+ "type": "static-probe",
+ "addon": "beacon",
+ "sections": [
+  {
+   "name": "beacon",
+   "options": {
+    "serial": "/dev/beacon",
+    "x_offset": "0",
+    "y_offset": "21.2",
+    "speed": "5",
+    "lift_speed": "5",
+    "mesh_main_direction": "x",
+    "mesh_runs": "2",
+    "default_probe_method": "proximity",
+    "contact_max_hotend_temperature": "180"
+   }
+  }
+ ]
+}

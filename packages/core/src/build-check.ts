@@ -11,11 +11,14 @@ import { splitSlot, TOOLBOARD } from './motion.js';
 import { extraMcuNames } from './config-writer.js';
 import { zDriveLine, zDriveOf } from './z-drive.js';
 import { probeSteps } from './config-hardware.js';
+import { SAVE_CONFIG_MARK, savedOrphans } from './gone-parts.js';
+
+/** Raw "#*# " lines as config text (checks given printer.cfg as written, without effectiveConfig's mark). */
+const saveConfigLines = (text: string) => text.split(/\r?\n/).filter((l) => l.startsWith('#*#')).map((l) => l.replace(/^#\*#\s?/, '')).join('\n');
 import type { ZDrive } from './library-parts.js';
 import { mmuKind, type AddonState } from './addons.js';
 import { guideName, guideOf, motorMapLabel, type MotorMap } from './wiring.js';
 import { zSwitchAt } from './hardware.js';
-import { SAVE_CONFIG_MARK } from './gone-parts.js';
 import { partMeta, probePort, probePortPin } from './hw-lists.js';
 
 export type BuildCheckId = 'sockets' | 'zdrive' | 'probe' | 'heaters';
@@ -44,9 +47,9 @@ export interface BuildCheckState {
   motorMap?: MotorMap;
 }
 
-const PROBES = /^(probe|bltouch|beacon|cartographer|scanner|smart_effector|dockable_probe|raven_dock_probe|probe_eddy_current\b.*)$/;
+const PROBES = /^(probe|bltouch|beacon|cartographer|mcu cartographer|scanner|smart_effector|dockable_probe|raven_dock_probe|probe_eddy_current\b.*)$/;
 const PROBE_PINS = ['pin', 'sensor_pin', 'control_pin'];
-const PROBE_OPTS = ['serial', 'canbus_uuid', 'x_offset', 'y_offset', 'z_offset', 'activate_gcode', 'deactivate_gcode'];
+const PROBE_OPTS = ['serial', 'canbus_uuid', 'mcu', 'x_offset', 'y_offset', 'z_offset', 'activate_gcode', 'deactivate_gcode'];
 const HEATER_PINS = ['heater_pin', 'sensor_pin'];
 const HEATER_OPTS = ['sensor_type', 'pullup_resistor', 'max_temp'];
 
@@ -293,6 +296,25 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
       }
     }
   }
+  // Eddy-current probes: one per printer, and a saved model before Z can home on it.
+  const savedModel = (re: RegExp) => secs.some((s) => re.test(s.name)) || new RegExp(`^#\\*# \\[${re.source.slice(1)}`, 'm').test(text);
+  const eddy = ['beacon', 'cartographer', 'scanner'].filter((n) => by.has(n));
+  if (eddy.length > 1)
+    wrongP(`${eddy.map((n) => `[${n}]`).join(' and ')} are ${eddy.length > 2 ? 'all' : 'both'} in the config: one eddy probe per printer (an old Cartographer plugin’s [scanner] goes when you move to [cartographer]). Take the ones you don’t use out of your config.`);
+  // A saved section without its part (a Beacon model without [beacon], a [bltouch] z_offset after a probe change):
+  // Klipper won't start, so the save refuses. The text has the SAVE_CONFIG block after SAVE_CONFIG_MARK.
+  const saved = mark >= 0 ? text.slice(mark) : saveConfigLines(text);
+  for (const orphan of savedOrphans(defined, saved)) wrongP(`[${orphan}] is saved (SAVE_CONFIG) but its part isn’t in the config: Klipper won’t start. Keep that part in RavenOS.cfg, or take the saved [${orphan}] out of printer.cfg.`);
+  // The MCU the Cartographer is on, as its [cartographer] names it.
+  const cmcu = by.get('cartographer')?.options.mcu?.trim();
+  if (cmcu && cmcu !== 'cartographer') {
+    const m = by.get(`mcu ${cmcu}`);
+    probe.push(m ? `[mcu ${cmcu}] ${opts(m, [], ['serial', 'canbus_uuid']).join(' · ') || '(no serial or canbus_uuid)'}` : `[mcu ${cmcu}] missing`);
+  }
+  if (by.has('cartographer') && !savedModel(/^cartographer scan_model /))
+    probe.push('Before the first G28 Z: calibrate the Cartographer (G28 X Y, CARTOGRAPHER_SCAN_CALIBRATE, TESTZ to about 0.1 mm, ACCEPT, SAVE_CONFIG). No scan model is saved yet, so Z can’t home on it. Cartographer hasn’t been tried on a printer with RavenOS yet.');
+  if (by.has('beacon') && !savedModel(/^beacon model /))
+    probe.push('Before the first G28 Z: calibrate the Beacon (clean the nozzle, take the filament out, BEACON_RAVENOS_CALIBRATE). No Beacon model is saved yet.');
   // The picked probe's own steps (its cool-down, probing Z current, enable pin) must be what Klipper reads: a kept or
   // merged [probe] without them probes hot, or leaves the Z motors at the low current.
   const probeId = st.hw.heads[0]?.probe;

@@ -4,13 +4,14 @@
  * geometry, limits and motor values (pinned sources in printer.json and the probe file).
  */
 import { describe, expect, it } from 'vitest';
-import { ravenFiles } from '../src/config-save.js';
+import { boardLinks, ravenFiles } from '../src/config-save.js';
 import { slotLookup } from '../src/config-writer.js';
 import { fromPrinterDefaults } from '../src/hardware.js';
 import { hwDefaultsFromData } from '../src/hw-lists.js';
 import { motorsFromDefaults } from '../src/motion.js';
 import { buildChecks, checksKey, unconfirmed } from '../src/build-check.js';
 import { zDriveOf, zDrivesFor } from '../src/z-drive.js';
+import { addonScriptResult, PROBE_ADDONS, willInstall } from '../src/addons.js';
 import { FILES } from './library.js';
 
 function write(id: string, size: string, hotend?: string, zDrive?: string, probe?: string): string {
@@ -31,7 +32,7 @@ function write(id: string, size: string, hotend?: string, zDrive?: string, probe
       motors,
       main: { id: d.board },
       toolboards: [tb ? { id: tb, bus: 'USB', path: `/dev/serial/by-id/usb-Klipper_rp2040_${tb}-if00` } : null],
-      serials: [],
+      serials: ['/dev/serial/by-id/usb-Beacon_Beacon_RevH_FC1-if00', '/dev/serial/by-id/usb-cartographer_cartographer_42-if00'],
       editable: false,
       autotune: null,
     },
@@ -189,5 +190,81 @@ describe('PrintersForAnts Micron+ from its library defaults', () => {
     expect(mpOk.lines.some((l) => /^\[output_pin probe_enable\] pin PB9 = PB9 on .* · value 0$/.test(l))).toBe(true);
     const up = buildChecks(FILES, st('micron-microprobe'), `${mp}\n[output_pin probe_enable]\nvalue: 1\n`).find((c) => c.id === 'probe')!;
     expect(up.wrong).toEqual([expect.stringMatching(/^\[output_pin probe_enable\] starts at value 1: the probe would come out when Klipper starts/)]);
+  });
+  it('Beacon (the maker’s beacon.cfg): its Micron mount offsets and probing values, the serial from the scan', () => {
+    const b = write('micron-plus', '180', 'dragon-high-flow', undefined, 'micron-beacon');
+    expect(sec(b, 'beacon')).toMatchObject({ serial: '/dev/serial/by-id/usb-Beacon_Beacon_RevH_FC1-if00', x_offset: '0', y_offset: '21.2', speed: '5', lift_speed: '5', mesh_runs: '2', default_probe_method: 'proximity', contact_max_hotend_temperature: '180' });
+    expect(b).not.toMatch(/^\[cartographer\]/m);
+    expect(b).toContain('# REMEMBER TO CALIBRATE YOUR BEACON!');
+    expect(willInstall({ github: [], mmus: [] } as never, ['micron-beacon']).map((p) => p.piId)).toEqual(['klipper_tmc_autotune', 'beacon']);
+  });
+  it('Cartographer (cartographer3d-plugin, as RavenOS installs it): its MCU by the scanned serial, the plugin’s [cartographer], no retract on Z', () => {
+    const c = write('micron-plus', '180', 'dragon-high-flow', undefined, 'micron-cartographer');
+    expect(sec(c, 'mcu cartographer')).toEqual({ serial: '/dev/serial/by-id/usb-cartographer_cartographer_42-if00', restart_method: 'command' });
+    expect(sec(c, 'cartographer')).toEqual({ mcu: 'cartographer', x_offset: '0', y_offset: '21.2', verbose: 'no' });
+    expect(sec(c, 'bed_mesh').zero_reference_position).toBe('90,90');
+    expect(sec(c, 'stepper_z').homing_retract_dist).toBe('0');
+    expect(sec(c, 'stepper_z').endstop_pin).toBe('probe:z_virtual_endstop');
+    expect(c).not.toMatch(/^\[(beacon|scanner|adxl345)\]/m); // the accelerometer's cs_pin depends on the probe version: not guessed
+    expect(c).toContain('# REMEMBER TO CALIBRATE YOUR CARTOGRAPHER BEFORE HOMING Z! (Not yet tried on a printer with RavenOS.)');
+    expect(willInstall({ github: [], mmus: [] } as never, ['micron-cartographer']).map((p) => p.piId)).toEqual(['klipper_tmc_autotune', 'cartographer']);
+    const st = { main: { id: 'ldo-leviathan-12' }, motors: [], hw: { heads: [{ probe: 'micron-cartographer' }] } };
+    const p = buildChecks(FILES, st, c).find((x) => x.id === 'probe')!;
+    expect(p.lines.some((l) => l.startsWith('Before the first G28 Z: calibrate the Cartographer'))).toBe(true);
+    expect(buildChecks(FILES, st, `${c}\n#*# [cartographer scan_model default]\n#*# x = 1\n`).find((x) => x.id === 'probe')!.lines.some((l) => l.startsWith('Before the first G28 Z'))).toBe(false);
+    // One eddy probe per printer: a kept [beacon] next to the Cartographer is refused.
+    expect(buildChecks(FILES, st, `${c}\n[beacon]\nserial: /dev/beacon\n`).find((x) => x.id === 'probe')!.wrong).toEqual([expect.stringMatching(/^\[beacon\] and \[cartographer\] are both in the config/)]);
+    // A kept old-plugin [scanner] next to the new [cartographer] (moving plugins): refused too.
+    expect(buildChecks(FILES, st, `${c}\n[scanner]\nmcu: scanner\n`).find((x) => x.id === 'probe')!.wrong).toEqual([expect.stringMatching(/^\[cartographer\] and \[scanner\] are both in the config/)]);
+    // The check shows the MCU Klipper will talk to.
+    expect(p.lines).toContain('[mcu cartographer] serial /dev/serial/by-id/usb-cartographer_cartographer_42-if00');
+    // A kept [cartographer] pointing at another MCU: that MCU is shown (and part of what you confirm).
+    const moved = buildChecks(FILES, st, `${c}\n[cartographer]\nmcu: carto2\n\n[mcu carto2]\ncanbus_uuid: abc123\n`).find((x) => x.id === 'probe')!.lines;
+    expect(moved).toContain('[mcu carto2] canbus_uuid abc123');
+    expect(moved.some((l) => l.startsWith('[cartographer] mcu carto2'))).toBe(true);
+    // A saved model without its probe: Klipper won't start, so the save refuses.
+    const orphan = buildChecks(FILES, { ...st, hw: { heads: [{ probe: 'micron-boop' }] } }, `${write('micron-plus', '180', 'dragon-high-flow', undefined, 'micron-boop')}\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# [cartographer scan_model default]\n#*# x = 1\n`);
+    expect(orphan.find((x) => x.id === 'probe')!.wrong).toEqual([expect.stringMatching(/^\[cartographer scan_model default\] is saved \(SAVE_CONFIG\) but its part isn’t in the config/)]);
+    // Any part's saved section, not only the Cartographer's: a BLTouch's saved z_offset after moving to the Boop.
+    const bl = buildChecks(FILES, { ...st, hw: { heads: [{ probe: 'micron-boop' }] } }, `${write('micron-plus', '180', 'dragon-high-flow', undefined, 'micron-boop')}\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# [bltouch]\n#*# z_offset = 1.2\n`);
+    expect(bl.flatMap((x) => x.wrong)).toContainEqual(expect.stringMatching(/^\[bltouch\] is saved \(SAVE_CONFIG\) but its part isn’t in the config/));
+  });
+  it('“Make editable”: a Cartographer’s saved models stay while the RavenOS.cfg you may keep still has it', () => {
+    const top = '[extruder]\ndir_pin: e\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*#\n#*# [cartographer scan_model default]\n#*# coefficients = 1\n';
+    const d = hwDefaultsFromData(FILES, 'micron-plus') as { toolheads: { toolboard?: string }[]; rails: { axis: string }[]; board: string };
+    const tb = d.toolheads[0]?.toolboard ?? null;
+    const slots = Object.fromEntries(Object.entries(slotLookup(FILES, d.board, d.rails.map((r) => r.axis), false)).map(([k, v]) => [k, v ?? undefined]));
+    const tbDriver = tb ? (JSON.parse(FILES[`configuration/boards/${tb}/board-definition.json`]!).integratedDrivers?.extruder as string) : undefined;
+    const motors = motorsFromDefaults(d.rails, { toolboards: [tb], toolboardDrivers: [tbDriver], slots, idex: false, performanceMode: false });
+    const hw = fromPrinterDefaults(d, ['T0']);
+    hw.heads[0]!.hotend = 'dragon-high-flow';
+    hw.heads[0]!.probe = 'micron-boop';
+    const input = { files: FILES, printer: { id: 'micron-plus', size: '180' }, hw, motors, main: { id: d.board }, toolboards: [tb ? { id: tb, bus: 'USB' as const, path: `/dev/serial/by-id/usb-Klipper_rp2040_${tb}-if00` } : null], serials: [], editable: true, autotune: null };
+    const kept = '[mcu cartographer]\nserial: /dev/c\n\n[cartographer]\nmcu: cartographer\n';
+    expect(ravenFiles(input, top, [], { keptRavenos: kept }).top.text).toContain('#*# [cartographer scan_model default]');
+    expect(ravenFiles(input, top, [], { keptRavenos: null }).top.text).not.toContain('cartographer scan_model');
+    // Both files count, not only the kept one: a part only the new RavenOS.cfg has keeps its printer.cfg lines.
+    const withPid = '[extruder]\ndir_pin: e\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*#\n#*# [extruder]\n#*# pid_kp = 20\n';
+    expect(ravenFiles(input, withPid, [], { keptRavenos: kept }).top.text).toContain('#*# [extruder]\n#*# pid_kp = 20');
+  });
+  it('the probe serial is T0’s probe’s (the one written), never another head’s: Cartographer on T0, Beacon on T1', () => {
+    const serials = ['/dev/serial/by-id/usb-Beacon_Beacon_RevH_FC1-if00', '/dev/serial/by-id/usb-cartographer_cartographer_42-if00'];
+    const hw = { heads: [{ probe: 'micron-cartographer' }, { probe: 'micron-beacon' }] } as never;
+    expect(boardLinks({ main: { id: 'x' }, toolboards: [], serials, hw } as never).probeSerial).toBe(serials[1]);
+    expect(boardLinks({ main: { id: 'x' }, toolboards: [], serials: [serials[0]!], hw } as never).missing).toContain('the Cartographer isn’t on the Pi’s USB (plug it in, then scan again; a CAN Cartographer isn’t supported yet)');
+  });
+  it('a RavenOS from before Cartographer: “update RavenOS”, not the installer’s raw error', () => {
+    expect(addonScriptResult(3, "ravenos-addon: unknown add-on 'cartographer'")).toEqual({ error: expect.stringMatching(/^Update RavenOS to use Cartographer/) });
+  });
+  it('PROBE_ADDONS is every library probe’s add-on', () => {
+    const fromLibrary = Object.fromEntries(
+      Object.entries(FILES)
+        .filter(([k]) => /^configuration\/z-probe\/[^/]+\.cfg$/.test(k))
+        .flatMap(([k, v]) => {
+          const addon = /"addon":"(\w+)"/.exec(v)?.[1];
+          return addon ? [[k.slice('configuration/z-probe/'.length, -4), addon]] : [];
+        }),
+    );
+    expect(fromLibrary).toEqual(PROBE_ADDONS);
   });
 });

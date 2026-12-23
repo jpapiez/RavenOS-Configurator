@@ -49,6 +49,12 @@ export const BEACON_REMINDER = [
   '# REMEMBER TO CALIBRATE YOUR BEACON!',
   '# Clean the nozzle, take the filament out, then run BEACON_RAVENOS_CALIBRATE. It saves and restarts Klipper by itself.',
 ];
+/** Cartographer3D's Scan Calibration (docs.cartographer3d.com): G28 Z can't work before it. */
+export const CARTOGRAPHER_REMINDER = [
+  '# REMEMBER TO CALIBRATE YOUR CARTOGRAPHER BEFORE HOMING Z! (Not yet tried on a printer with RavenOS.)',
+  '# Clean the nozzle, then G28 X Y, CARTOGRAPHER_SCAN_CALIBRATE, lower with TESTZ Z=-0.01 to about 0.1 mm, ACCEPT, SAVE_CONFIG.',
+  '# Then CARTOGRAPHER_TOUCH_CALIBRATE (Cartographer3D’s Touch Calibration) before touch homing.',
+];
 
 const probeStart = (section: string) => [
   '# REMEMBER TO CALIBRATE YOUR PROBE! Printing is blocked until it is done.',
@@ -80,6 +86,7 @@ export function withReminders(top: string, ravenos: string, printerId: string, f
   const probe = names.find((n) => n === 'probe' || n === 'bltouch');
   if (probe && !sets(top, probe, 'z_offset') && !sets(ravenos, probe, 'z_offset')) blocks.push(probeStart(probe).join('\n'));
   if (names.includes('raven_dock_probe') && !sets(top, 'gcode_macro RavenOS', 'variable_stowable_probe_position_dock')) blocks.push(DOCK_SPOTS.join('\n'));
+  if (names.includes('cartographer') && !/^#\*# \[cartographer scan_model /m.test(saved) && !top.includes(CARTOGRAPHER_REMINDER[0]!)) blocks.push(CARTOGRAPHER_REMINDER.join('\n'));
   // the Beacon note last of all (user 2026-12-16)
   if (names.includes('beacon') && !/^#\*# \[beacon model /m.test(saved) && !top.includes(BEACON_REMINDER[0]!)) blocks.push(BEACON_REMINDER.join('\n'));
   if (!blocks.length) return top;

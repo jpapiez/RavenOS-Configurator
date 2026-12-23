@@ -74,7 +74,7 @@ const SENSOR_WIRING: Record<string, { runout: string; button: 'unload' | 'tangle
 };
 
 /** The sections a probe's library entry may bring (Q87). */
-const PROBE_SECTIONS = /^(probe|bltouch|beacon|output_pin [A-Za-z0-9_]+)$/;
+const PROBE_SECTIONS = /^(probe|bltouch|beacon|cartographer|mcu cartographer|output_pin [A-Za-z0-9_]+)$/;
 
 /**
  * A nozzle-contact probe's first step: the nozzle cooled to `max` °C (a lower target is kept; a hotter nozzle is waited
@@ -315,8 +315,9 @@ export function writeHardwareCfg(x: HardwareInput): WrittenFile {
           done.add(k);
           continue;
         }
-        if (k === 'serial' && s.name === 'beacon') {
-          if (!x.probeSerial) throw new Error("The Beacon's serial isn't known yet (connect it and scan in the Toolheads step)");
+        if (k === 'serial' && (s.name === 'beacon' || s.name === 'mcu cartographer')) {
+          const what = s.name === 'beacon' ? 'Beacon' : 'Cartographer';
+          if (!x.probeSerial) throw new Error(`The ${what}'s serial isn't known yet (connect it and scan in the Toolheads step)`);
           o.push([k, x.probeSerial]);
           continue;
         }
@@ -338,7 +339,7 @@ export function writeHardwareCfg(x: HardwareInput): WrittenFile {
         if (act.length && !done.has('activate_gcode')) o.push(['activate_gcode', act.join('\n')]);
         if (deact.length && !done.has('deactivate_gcode')) o.push(['deactivate_gcode', deact.join('\n')]);
       }
-      if (s.name === 'probe' || s.name === 'bltouch' || s.name === 'beacon') off = { x: +(s.options.x_offset ?? 0) || 0, y: +(s.options.y_offset ?? 0) || 0 };
+      if (['probe', 'bltouch', 'beacon', 'cartographer'].includes(s.name)) off = { x: +(s.options.x_offset ?? 0) || 0, y: +(s.options.y_offset ?? 0) || 0 };
       if (s.name === 'beacon') {
         const m = mesh(x, off);
         o.push(['contact_mesh_min', m.min.join(',')], ['contact_mesh_max', m.max.join(',')]);
@@ -351,7 +352,19 @@ export function writeHardwareCfg(x: HardwareInput): WrittenFile {
       parts.push(formatSection('gcode_macro RavenOS', [['variable_bed_size', `[${b.x}, ${b.y}]`]]));
     }
     const m = mesh(x, off);
-    parts.push(formatSection('bed_mesh', [['mesh_min', m.min.join(',')], ['mesh_max', m.max.join(',')], ...(dock ? [['horizontal_move_z', DOCK_PROBE_TRAVEL_Z] as [string, number]] : [])]));
+    const carto = secs.some((s) => s.name === 'cartographer');
+    // Cartographer3D's Klipper setup: the scan model's zero reference at the middle of the bed, and Z homing with no
+    // retract (docs.cartographer3d.com, Klipper Setup).
+    const mid = carto ? bedSize(x) : null;
+    parts.push(
+      formatSection('bed_mesh', [
+        ['mesh_min', m.min.join(',')],
+        ['mesh_max', m.max.join(',')],
+        ...(dock ? [['horizontal_move_z', DOCK_PROBE_TRAVEL_Z] as [string, number]] : []),
+        ...(mid ? [['zero_reference_position', `${mid.x / 2},${mid.y / 2}`] as [string, string]] : []),
+      ]),
+    );
+    if (carto) parts.push(formatSection('stepper_z', [['homing_retract_dist', 0]]));
     if (dock) {
       // RavenOS klippy/extras/raven_dock_probe.py; the dock's position is the user's, in printer.cfg (Q238)
       parts.push('[raven_dock_probe]');

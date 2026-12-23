@@ -19,6 +19,8 @@ const NEEDS: [RegExp, RegExp | null][] = [
   [/^probe$/, /^pin$/],
   [/^bltouch$/, /^sensor_pin$/],
   [/^beacon$/, /^(serial|canbus_uuid)$/],
+  [/^cartographer$/, /^mcu$/],
+  [/^mcu cartographer$/, /^(serial|canbus_uuid)$/],
   [/^filament_switch_sensor toolhead_filament_sensor_t\d+$/, null],
   [/^gcode_button filament_sensor_button_t\d+$/, null],
 ];
@@ -32,6 +34,24 @@ const PROBE_NOTE = /^# (REMEMBER TO CALIBRATE YOUR PROBE!|Run G28, then PROBE_CA
 export const SAVE_CONFIG_MARK = '# ---- SAVE_CONFIG (Klipper applies it last) ----';
 /** Marks lines of yours the app switched off. Not a plain '#': those count as "you removed this line" on the next save. */
 export const OFF_MARK = '#~ ';
+
+/** The part a saved section belongs to: a probe's saved models go with the probe. */
+const ownerOf = (sec: string) => (/^beacon model /.test(sec) ? 'beacon' : /^cartographer \S/.test(sec) ? 'cartographer' : sec);
+
+/**
+ * Saved (SAVE_CONFIG) sections whose part isn't in the config Klipper will read (`defined`: the config without the
+ * SAVE_CONFIG block): Klipper won't start with them (a [bltouch] with only z_offset, a Beacon model without [beacon]).
+ */
+export function savedOrphans(defined: string, saved: string): string[] {
+  const have = parseCfg(defined);
+  return parseCfg(saved)
+    .map((s) => nameOf(s.name))
+    .filter((sec) => {
+      const owner = ownerOf(sec);
+      const need = NEEDS.find(([re]) => re.test(owner))?.[1];
+      return !!need && !have.some((s) => nameOf(s.name) === owner && Object.keys(s.options).some((k) => need.test(k)));
+    });
+}
 
 /** `top` = the new printer.cfg, `ravenos` = the new RavenOS.cfg (full), `last` = printer.cfg as the app wrote it last time. */
 export function dropGoneParts(top: string, ravenos: string, last: string | null): { text: string; notes: BlockNote[] } {
@@ -102,7 +122,8 @@ export function dropGoneParts(top: string, ravenos: string, last: string | null)
     const h = /^#\*# \[([^\]]+)\]/.exec(raw);
     if (h) {
       const sec = nameOf(h[1]!);
-      skip = gone(/^beacon model /.test(sec) ? 'beacon' : sec);
+      // a probe's saved models go with it: "beacon model …", "cartographer scan_model …" / "touch_model …"
+      skip = gone(ownerOf(sec));
       if (skip) notes.push({ kind: 'gone', section: sec, key: '', ours: '' });
       else left++;
     }
