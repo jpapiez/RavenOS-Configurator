@@ -20,7 +20,7 @@ import { dropGoneParts, SAVE_CONFIG_MARK } from './gone-parts.js';
 import { parseCfg } from './klipper-cfg.js';
 import { withZDrive, zDriveOf } from './z-drive.js';
 import { lastIncludes, planOwnFiles, withOwnIncludes, type OwnPlan } from './own-files.js';
-import type { AddonState } from './addons.js';
+import { probeAddon, type AddonState } from './addons.js';
 import { buildChecks, type BuildCheck } from './build-check.js';
 import { printerFrame } from './printer-frames.js';
 import { BEACON_REMINDER, HEATER, heatersWithControl, isOldPidReminder, pidHint, startOptions, withReminders } from './heater-start.js';
@@ -62,6 +62,8 @@ export interface RavenConfigInput {
 /** The Klipper firmware's USB name ends in the board id (usb-Klipper_<chip>_<id>-if00). */
 const byIdName = (p: string) => /\/usb-Klipper_[^_]+_(.+?)-if\d+$/.exec(p)?.[1];
 export const beaconSerial = (serials: string[]) => serials.find((p) => /\/usb-Beacon_/.test(p));
+/** A USB Cartographer's by-id path (usb-cartographer_cartographer_…, Micron's carto.cfg; Cartographer3D's docs). */
+export const cartographerSerial = (serials: string[]) => serials.find((p) => /\/usb-[Cc]artographer_/.test(p));
 
 /**
  * How Klipper reaches each board, from the scan. Missing boards are listed in `missing` (the save is blocked with
@@ -71,7 +73,8 @@ export function boardLinks(x: Pick<RavenConfigInput, 'main' | 'toolboards' | 'se
   main?: BoardLink;
   toolboards: (BoardLink | null)[];
   extras: (BoardLink | null)[];
-  beacon?: string;
+  /** The Beacon's or Cartographer's by-id path, when one is the probe. */
+  probeSerial?: string;
   missing: string[];
 } {
   const missing: string[] = [];
@@ -103,10 +106,13 @@ export function boardLinks(x: Pick<RavenConfigInput, 'main' | 'toolboards' | 'se
     missing.push(`main board ${i + 2} (${e.id}) isn’t on the Pi’s USB (flash it in Board preparation, plug it in, then scan again)`);
     return null;
   });
-  const wantsBeacon = x.hw.heads.some((h) => h.probe === 'beacon');
+  const wantsBeacon = x.hw.heads.some((h) => probeAddon(h.probe) === 'beacon');
   const beacon = wantsBeacon ? beaconSerial(x.serials) : undefined;
   if (wantsBeacon && !beacon) missing.push('the Beacon isn’t on the Pi’s USB (plug it in, then scan again)');
-  return { main, toolboards, extras, beacon, missing };
+  const wantsCarto = x.hw.heads.some((h) => probeAddon(h.probe) === 'cartographer');
+  const cartographer = wantsCarto ? cartographerSerial(x.serials) : undefined;
+  if (wantsCarto && !cartographer) missing.push('the Cartographer isn’t on the Pi’s USB (plug it in, then scan again; a CAN Cartographer isn’t supported yet)');
+  return { main, toolboards, extras, probeSerial: beacon ?? cartographer, missing };
 }
 
 const endstopOf = (v: string | undefined): EndstopChoice => (v === 'endstop-toolboard' || v === 'sensorless' ? v : 'endstop');
@@ -236,7 +242,7 @@ export function writeRavenOsCfg(x: RavenConfigInput): WrittenFile & { missing: s
     boards: { main: x.main.id, toolboards: tbIds },
     hw: { heads: x.hw.heads, controllerFan: x.hw.controllerFan, chamberLighting: x.hw.chamberLighting, chamberAirFilter: x.hw.chamberAirFilter, toolheadAlignmentSystem: x.hw.toolheadAlignmentSystem },
     ...(x.noCpapPin?.length ? { noCpapPin: x.noCpapPin } : {}),
-    probeSerial: links.beacon,
+    probeSerial: links.probeSerial,
     pins,
   });
   const text = [

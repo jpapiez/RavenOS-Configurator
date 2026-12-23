@@ -11,6 +11,7 @@ import { hwDefaultsFromData } from '../src/hw-lists.js';
 import { motorsFromDefaults } from '../src/motion.js';
 import { buildChecks, checksKey, unconfirmed } from '../src/build-check.js';
 import { zDriveOf, zDrivesFor } from '../src/z-drive.js';
+import { addonScriptResult, PROBE_ADDONS, willInstall } from '../src/addons.js';
 import { FILES } from './library.js';
 
 function write(id: string, size: string, hotend?: string, zDrive?: string, probe?: string): string {
@@ -31,7 +32,7 @@ function write(id: string, size: string, hotend?: string, zDrive?: string, probe
       motors,
       main: { id: d.board },
       toolboards: [tb ? { id: tb, bus: 'USB', path: `/dev/serial/by-id/usb-Klipper_rp2040_${tb}-if00` } : null],
-      serials: [],
+      serials: ['/dev/serial/by-id/usb-Beacon_Beacon_RevH_FC1-if00', '/dev/serial/by-id/usb-cartographer_cartographer_42-if00'],
       editable: false,
       autotune: null,
     },
@@ -189,5 +190,43 @@ describe('PrintersForAnts Micron+ from its library defaults', () => {
     expect(mpOk.lines.some((l) => /^\[output_pin probe_enable\] pin PB9 = PB9 on .* · value 0$/.test(l))).toBe(true);
     const up = buildChecks(FILES, st('micron-microprobe'), `${mp}\n[output_pin probe_enable]\nvalue: 1\n`).find((c) => c.id === 'probe')!;
     expect(up.wrong).toEqual([expect.stringMatching(/^\[output_pin probe_enable\] starts at value 1: the probe would come out when Klipper starts/)]);
+  });
+  it('Beacon (the maker’s beacon.cfg): its Micron mount offsets and probing values, the serial from the scan', () => {
+    const b = write('micron-plus', '180', 'dragon-high-flow', undefined, 'micron-beacon');
+    expect(sec(b, 'beacon')).toMatchObject({ serial: '/dev/serial/by-id/usb-Beacon_Beacon_RevH_FC1-if00', x_offset: '0', y_offset: '21.2', speed: '5', lift_speed: '5', mesh_runs: '2', default_probe_method: 'proximity', contact_max_hotend_temperature: '180' });
+    expect(b).not.toMatch(/^\[cartographer\]/m);
+    expect(b).toContain('# REMEMBER TO CALIBRATE YOUR BEACON!');
+    expect(willInstall({ github: [], mmus: [] } as never, ['micron-beacon']).map((p) => p.piId)).toEqual(['klipper_tmc_autotune', 'beacon']);
+  });
+  it('Cartographer (cartographer3d-plugin, as RavenOS installs it): its MCU by the scanned serial, the plugin’s [cartographer], no retract on Z', () => {
+    const c = write('micron-plus', '180', 'dragon-high-flow', undefined, 'micron-cartographer');
+    expect(sec(c, 'mcu cartographer')).toEqual({ serial: '/dev/serial/by-id/usb-cartographer_cartographer_42-if00', restart_method: 'command' });
+    expect(sec(c, 'cartographer')).toEqual({ mcu: 'cartographer', x_offset: '0', y_offset: '21.2', verbose: 'no' });
+    expect(sec(c, 'bed_mesh').zero_reference_position).toBe('90,90');
+    expect(sec(c, 'stepper_z').homing_retract_dist).toBe('0');
+    expect(sec(c, 'stepper_z').endstop_pin).toBe('probe:z_virtual_endstop');
+    expect(c).not.toMatch(/^\[(beacon|scanner|adxl345)\]/m); // the accelerometer's cs_pin depends on the probe version: not guessed
+    expect(c).toContain('# REMEMBER TO CALIBRATE YOUR CARTOGRAPHER BEFORE HOMING Z! (Not yet tried on a printer with RavenOS.)');
+    expect(willInstall({ github: [], mmus: [] } as never, ['micron-cartographer']).map((p) => p.piId)).toEqual(['klipper_tmc_autotune', 'cartographer']);
+    const st = { main: { id: 'ldo-leviathan-12' }, motors: [], hw: { heads: [{ probe: 'micron-cartographer' }] } };
+    const p = buildChecks(FILES, st, c).find((x) => x.id === 'probe')!;
+    expect(p.lines.some((l) => l.startsWith('Before the first G28 Z: calibrate the Cartographer'))).toBe(true);
+    expect(buildChecks(FILES, st, `${c}\n#*# [cartographer scan_model default]\n#*# x = 1\n`).find((x) => x.id === 'probe')!.lines.some((l) => l.startsWith('Before the first G28 Z'))).toBe(false);
+    // One eddy probe per printer: a kept [beacon] next to the Cartographer is refused.
+    expect(buildChecks(FILES, st, `${c}\n[beacon]\nserial: /dev/beacon\n`).find((x) => x.id === 'probe')!.wrong).toEqual([expect.stringMatching(/^\[beacon\] and \[cartographer\] are both in the config/)]);
+  });
+  it('a RavenOS from before Cartographer: “update RavenOS”, not the installer’s raw error', () => {
+    expect(addonScriptResult(3, "ravenos-addon: unknown add-on 'cartographer'")).toEqual({ error: expect.stringMatching(/^Update RavenOS to use Cartographer/) });
+  });
+  it('PROBE_ADDONS is every library probe’s add-on', () => {
+    const fromLibrary = Object.fromEntries(
+      Object.entries(FILES)
+        .filter(([k]) => /^configuration\/z-probe\/[^/]+\.cfg$/.test(k))
+        .flatMap(([k, v]) => {
+          const addon = /"addon":"(\w+)"/.exec(v)?.[1];
+          return addon ? [[k.slice('configuration/z-probe/'.length, -4), addon]] : [];
+        }),
+    );
+    expect(fromLibrary).toEqual(PROBE_ADDONS);
   });
 });

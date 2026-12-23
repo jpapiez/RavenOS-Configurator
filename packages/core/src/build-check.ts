@@ -293,6 +293,14 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
       }
     }
   }
+  // Eddy-current probes: one per printer, and a saved model before Z can home on it.
+  const savedModel = (re: RegExp) => secs.some((s) => re.test(s.name)) || new RegExp(`^#\\*# \\[${re.source.slice(1)}`, 'm').test(text);
+  if (by.has('beacon') && (by.has('cartographer') || by.has('scanner')))
+    wrongP(`[beacon] and [${by.has('cartographer') ? 'cartographer' : 'scanner'}] are both in the config: one eddy probe per printer. Take the one you don’t have out of your config.`);
+  if (by.has('cartographer') && !savedModel(/^cartographer scan_model /))
+    probe.push('Before the first G28 Z: calibrate the Cartographer (G28 X Y, CARTOGRAPHER_SCAN_CALIBRATE, TESTZ to about 0.1 mm, ACCEPT, SAVE_CONFIG). No scan model is saved yet, so Z can’t home on it. Cartographer hasn’t been tried on a printer with RavenOS yet.');
+  if (by.has('beacon') && !savedModel(/^beacon model /))
+    probe.push('Before the first G28 Z: calibrate the Beacon (clean the nozzle, take the filament out, BEACON_RAVENOS_CALIBRATE). No Beacon model is saved yet.');
   // The picked probe's own steps (its cool-down, probing Z current, enable pin) must be what Klipper reads: a kept or
   // merged [probe] without them probes hot, or leaves the Z motors at the low current.
   const probeId = st.hw.heads[0]?.probe;

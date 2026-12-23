@@ -14,6 +14,7 @@
  */
 import { boardDef, boardFolder } from './config-writer.js';
 import { THERMISTORS } from './hardware.js';
+import { probeAddon } from './addons.js';
 import { parseAliases, parseCfg } from './klipper-cfg.js';
 import { ACCESSORY_FOLDERS } from './library-data.js';
 import { accessoryOwn } from './library-render.js';
@@ -216,7 +217,7 @@ export function hwListsFromData(files: Record<string, string>, config: Record<st
       if (main?.accel) out.push({ id: 'controlboard', title: 'Wired to Controlboard' });
       if (tb?.accel) out.push({ id: 'toolboard', title: 'Integrated on toolboard' });
       // RatOS asks the Pi for a Beacon with an accelerometer; we offer it with a Beacon picked as this head's probe
-      if (h.probe === 'beacon') out.push({ id: 'beacon', title: 'Beacon' });
+      if (probeAddon(h.probe as string | undefined) === 'beacon') out.push({ id: 'beacon', title: 'Beacon' });
       return out;
     };
 

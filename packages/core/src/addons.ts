@@ -288,7 +288,12 @@ export interface WillInstall {
 }
 
 /** Add-ons that come with the printer data, not the Profiler (RavenOS/scripts/ravenos-addon.sh). */
-export const BUILTIN_ADDON_IDS = ['beacon'] as const;
+export const BUILTIN_ADDON_IDS = ['beacon', 'cartographer'] as const;
+export type ProbeAddon = 'beacon' | 'cartographer';
+
+/** The library probes that need a Klipper add-on (their library entry's `addon`; a test holds the two together). */
+export const PROBE_ADDONS: Readonly<Record<string, ProbeAddon>> = { beacon: 'beacon', 'micron-beacon': 'beacon', 'micron-cartographer': 'cartographer' };
+export const probeAddon = (id: string | null | undefined): ProbeAddon | undefined => (id ? PROBE_ADDONS[id] : undefined);
 
 /**
  * Klipper TMC Autotune: on every printer (Q605 = 3, replaces Q593/Q596), installed by the save like the library's add-ons.
@@ -327,6 +332,8 @@ export function willRemove(install: WillInstall[]): string[] {
 export function addonScriptResult(code: number, output: string): { state: 'installed' | 'already' | 'removed' | 'absent'; error?: undefined } | { state?: undefined; error: string } {
   const lines = output.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => l.replace(/^ravenos-addon: /, ''));
   const last = lines.at(-1);
+  // A RavenOS from before Cartographer came in (RavenOS a93ded7): its installer doesn't know the name.
+  if (lines.some((l) => /unknown add-on 'cartographer'/.test(l))) return { error: 'Update RavenOS to use Cartographer: this printer’s RavenOS can’t install its plugin yet. Update RavenOS in Mainsail’s Update Manager, then save again.' };
   if (code === 0 && last && / already installed$/.test(last)) return { state: 'already' };
   if (code === 0 && last && / not installed$/.test(last)) return { state: 'absent' };
   if (code === 0 && last && / installed$/.test(last)) return { state: 'installed' };
@@ -341,7 +348,9 @@ export function addonScriptResult(code: number, output: string): { state: 'insta
  */
 export function willInstall(s: AddonState, probes: (string | null | undefined)[], drivers: string[] = []): WillInstall[] {
   const P: WillInstall[] = [{ name: 'Klipper TMC Autotune', repo: githubName(AUTOTUNE_ADDON.repo)!, forWhat: `Driver tuning · ${AUTOTUNE_ADDON.licence}`, piId: AUTOTUNE_ADDON.name }];
-  if (probes.includes('beacon')) P.push({ name: 'Beacon plugin', repo: 'beacon_klipper', forWhat: 'Beacon probe', piId: 'beacon' });
+  const addons = new Set(probes.map(probeAddon));
+  if (addons.has('beacon')) P.push({ name: 'Beacon plugin', repo: 'beacon_klipper', forWhat: 'Beacon probe', piId: 'beacon' });
+  if (addons.has('cartographer')) P.push({ name: 'Cartographer plugin', repo: 'Cartographer3D/cartographer3d-plugin', forWhat: 'Cartographer probe · GPL-3.0', piId: 'cartographer' });
   const seen = new Set<string>();
   for (const id of new Set(drivers)) {
     const d = libraryDriverOf(id);

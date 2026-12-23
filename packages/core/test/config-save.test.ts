@@ -43,7 +43,7 @@ describe('boardLinks', () => {
     const r = boardLinks({ main: { id: 'btt-octopus-pro-h723-11' }, toolboards: [null, { id: 'ldo-orbitool-o2s', bus: 'USB' }], serials, hw: hw('beacon') });
     expect(r.main).toEqual({ serial: serials[0] });
     expect(r.toolboards).toEqual([null, { serial: serials[1] }]);
-    expect(r.beacon).toBe(serials[2]);
+    expect(r.probeSerial).toBe(serials[2]);
     expect(r.missing).toEqual([]);
   });
   it('CAN boards by UUID; a missing board or Beacon is listed', () => {
