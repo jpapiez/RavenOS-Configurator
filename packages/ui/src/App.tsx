@@ -20,6 +20,7 @@ import { FlashBar, FlashDialog, useFlashNotice } from './FlashNotice';
 import { buildQuestion, type BuildRecord } from './build-record';
 import { STEPS, STEP_COUNT, neighbour, showWelcomeOnStart, stepOf, type ScreenId } from './steps';
 import wordmark from './assets/ravenos-logo-white.svg';
+import { DISCORD } from './links';
 
 /**
  * Browser preview: ?pi=pi3&channel=beta opens step 1 in that state; ?screen=<id> opens a screen (for screenshots and reviews).
@@ -218,6 +219,13 @@ export function App({ host }: { host: Host }) {
                 <span className="label">
                   GitHub
                   <span className="sub">Raven3DTech</span>
+                </span>
+              </a>
+              <a className="navbtn" href={DISCORD} target="_blank" rel="noreferrer">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-4 4v-4H4z" /></svg>
+                <span className="label">
+                  Ask on Discord
+                  <span className="sub">Help and ideas</span>
                 </span>
               </a>
             </div>

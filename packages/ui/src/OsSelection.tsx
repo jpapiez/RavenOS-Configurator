@@ -67,7 +67,7 @@ const TOOLS = [
   {
     name: 'RavenOS Flashing Tool',
     text: 'Only flash a board. Everything else on your printer stays as it is.',
-    tags: ['For Klipper and Kalico', 'USB, CAN or SD card'],
+    tags: ['For Klipper and Kalico', 'USB/CAN and SD card/SSD or CM module'],
     icon: <path d="M13 2.5 5 13.5h6l-1 8 8-11h-6z" />,
   },
 ];
