@@ -1,0 +1,37 @@
+{
+ "id": "micron-microprobe",
+ "title": "BIGTREETECH MicroProbe (Micron mount)",
+ "maker": "BIGTREETECH",
+ "link": "https://github.com/PrintersForAnts/Micron",
+ "raven": {
+  "library": true,
+  "source": "https://github.com/PrintersForAnts/Micron/blob/73c9952366f5961e6c320f7e6257c64868fcd0d2/Firmware/printer_data/config/microprobe.cfg",
+  "profiled": "2026-12-23"
+ },
+ "type": "static-probe",
+ "sections": [
+  {
+   "name": "output_pin probe_enable",
+   "options": {
+    "pin": "bltouch_control_pin",
+    "value": "0"
+   }
+  },
+  {
+   "name": "probe",
+   "options": {
+    "pin": "^!bltouch_sensor_pin",
+    "deactivate_on_each_sample": "False",
+    "x_offset": "0",
+    "y_offset": "30",
+    "speed": "20",
+    "lift_speed": "5",
+    "samples": "2",
+    "samples_tolerance": "0.05",
+    "samples_tolerance_retries": "3",
+    "activate_gcode": "PROBE_DOWN",
+    "deactivate_gcode": "PROBE_UP"
+   }
+  }
+ ]
+}

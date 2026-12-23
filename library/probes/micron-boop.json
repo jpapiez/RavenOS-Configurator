@@ -1,0 +1,28 @@
+{
+ "id": "micron-boop",
+ "title": "Boop nozzle probe (Micron mount)",
+ "maker": "PrintersForAnts",
+ "link": "https://github.com/PrintersForAnts/Micron",
+ "raven": {
+  "library": true,
+  "source": "https://github.com/PrintersForAnts/Micron/blob/73c9952366f5961e6c320f7e6257c64868fcd0d2/Firmware/printer_data/config/boop.cfg",
+  "profiled": "2026-12-23"
+ },
+ "type": "static-probe",
+ "nozzleMaxTemp": 150,
+ "sections": [
+  {
+   "name": "probe",
+   "options": {
+    "pin": "^!probe_pin",
+    "x_offset": "0",
+    "y_offset": "0",
+    "speed": "20",
+    "lift_speed": "5",
+    "samples": "2",
+    "samples_tolerance": "0.05",
+    "samples_tolerance_retries": "3"
+   }
+  }
+ ]
+}

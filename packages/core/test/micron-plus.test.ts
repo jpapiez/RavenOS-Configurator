@@ -13,7 +13,7 @@ import { buildChecks, checksKey, unconfirmed } from '../src/build-check.js';
 import { zDriveOf, zDrivesFor } from '../src/z-drive.js';
 import { FILES } from './library.js';
 
-function write(id: string, size: string, hotend?: string, zDrive?: string): string {
+function write(id: string, size: string, hotend?: string, zDrive?: string, probe?: string): string {
   const d = hwDefaultsFromData(FILES, id) as { toolheads: { toolboard?: string }[]; rails: { axis: string }[]; board: string };
   const tb = d.toolheads[0]?.toolboard ?? null;
   const tbDriver = tb ? (JSON.parse(FILES[`configuration/boards/${tb}/board-definition.json`]!).integratedDrivers?.extruder as string) : undefined;
@@ -22,6 +22,7 @@ function write(id: string, size: string, hotend?: string, zDrive?: string): stri
   const hw = fromPrinterDefaults(d, ['T0']);
   if (hotend) hw.heads[0]!.hotend = hotend;
   if (zDrive) hw.zDrive = zDrive;
+  if (probe) hw.heads[0]!.probe = probe;
   const g = ravenFiles(
     {
       files: FILES,
@@ -143,5 +144,26 @@ describe('PrintersForAnts Micron+ from its library defaults', () => {
       expect(y! + 27.5).toBeLessThanOrEqual(180);
       expect(x).toBeLessThanOrEqual(173);
     }
+  });
+  it('Boop (the maker’s boop.cfg): a nozzle-contact probe, cooled to 150 °C before it touches the bed', () => {
+    const b = write('micron-plus', '180', 'dragon-high-flow', undefined, 'micron-boop');
+    const p = sec(b, 'probe');
+    expect(p).toMatchObject({ pin: '^!toolboard_t0:probe_pin', x_offset: '0', y_offset: '0', speed: '20', lift_speed: '5', samples: '2' });
+    expect(p.activate_gcode).toMatch(/^\{% set PROBE_TEMP = 150 %\}\n\{% set MAX_TEMP = PROBE_TEMP \+ 5 %\}/);
+    expect(p.activate_gcode).toContain('M109 S{ PROBE_TEMP }');
+    expect(p.activate_gcode).toContain('TEMPERATURE_WAIT SENSOR=extruder MAXIMUM={ MAX_TEMP }');
+    expect(p.deactivate_gcode).toBeUndefined();
+    expect(b).not.toContain('[raven_dock_probe]');
+    expect(b).not.toMatch(/^\[homing_override\]/m); // the maker's homing override stays out: RavenOS homes Z
+  });
+  it('E3D PZ (the maker’s pzprobe.cfg): Z motors at 0.4 A while probing, back to each driver’s own current after', () => {
+    const p = sec(write('micron-plus', '180', 'dragon-high-flow', undefined, 'micron-pz'), 'probe');
+    expect(p).toMatchObject({ pin: '!toolboard_t0:probe_pin', speed: '5', sample_retract_dist: '3', samples_tolerance_retries: '1', lift_speed: '10' });
+    expect(p.activate_gcode).toMatch(/^G4 P200\n\{% for name, s in printer\.configfile\.settings\.items\(\) if name\.startswith\('tmc'\) and name\.split\(' '\)\[-1\]\.startswith\('stepper_z'\) %\}\nSET_TMC_CURRENT STEPPER=\{name\.split\(' '\)\[-1\]\} CURRENT=0\.4\n\{% endfor %\}$/);
+    expect(p.deactivate_gcode).toContain("SET_TMC_CURRENT STEPPER={name.split(' ')[-1]} CURRENT={s.run_current}");
+    expect(p.deactivate_gcode).not.toContain('tmc2209 stepper_z'); // the maker's hard-coded driver name
+  });
+  it('MicroProbe (the maker’s microprobe.cfg) needs a toolboard with BLTouch pins: the Nitehawk36 has none', () => {
+    expect(() => write('micron-plus', '180', 'dragon-high-flow', undefined, 'micron-microprobe')).toThrow(/bltouch_(sensor|control)_pin/);
   });
 });

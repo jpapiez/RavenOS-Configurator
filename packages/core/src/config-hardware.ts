@@ -76,6 +76,32 @@ const SENSOR_WIRING: Record<string, { runout: string; button: 'unload' | 'tangle
 /** The sections a probe's library entry may bring (Q87). */
 const PROBE_SECTIONS = /^(probe|bltouch|beacon|output_pin [A-Za-z0-9_]+)$/;
 
+/**
+ * A nozzle-contact probe's first step: the nozzle cooled to `max` °C (a lower target is kept; a hotter nozzle is waited
+ * for, `max` + 5). As the Boop and Voron Tap configs write it.
+ */
+const nozzleCoolDown = (max: number) => [
+  `{% set PROBE_TEMP = ${max} %}`,
+  '{% set MAX_TEMP = PROBE_TEMP + 5 %}',
+  '{% if printer.extruder.target > PROBE_TEMP %}',
+  "{ action_respond_info('Extruder temperature target of %.1fC is too high, lowering to %.1fC' % (printer.extruder.target, PROBE_TEMP)) }",
+  'M109 S{ PROBE_TEMP }',
+  '{% elif printer.extruder.temperature > MAX_TEMP %}',
+  "{ action_respond_info('Extruder temperature %.1fC is still too high, waiting until below %.1fC' % (printer.extruder.temperature, MAX_TEMP)) }",
+  'TEMPERATURE_WAIT SENSOR=extruder MAXIMUM={ MAX_TEMP }',
+  '{% endif %}',
+];
+
+/**
+ * SET_TMC_CURRENT for every Z motor with a TMC driver section, whatever the driver (the E3D PZ's own config names
+ * tmc2209). `current`: a value, or `{s.run_current}` for the driver's configured current (`restore`).
+ */
+const zMotorCurrent = (current: string, restore = false) => [
+  `{% for name, s in printer.configfile.settings.items() if name.startswith('tmc') and name.split(' ')[-1].startswith('stepper_z') %}`,
+  `SET_TMC_CURRENT STEPPER={name.split(' ')[-1]} CURRENT=${restore ? '{s.run_current}' : current}`,
+  '{% endfor %}',
+];
+
 /** RavenOS/printer/hardware.cfg. Throws with a clear message when a part file, pin name or serial is missing. */
 export function writeHardwareCfg(x: HardwareInput): WrittenFile {
   const mainNames = new Map(x.pins.main);
@@ -256,14 +282,27 @@ export function writeHardwareCfg(x: HardwareInput): WrittenFile {
     if (!secs.length) throw new Error(`The library's probe file "${probeId}" has no probe section RavenOS can use`);
     // The maker's own port on this main board (e.g. Voron's on the Octopus Pro), when its pin names differ
     const own = (partMeta(x.files[`configuration/z-probe/${probeId}.cfg`] ?? '')?.boardPins as Record<string, Record<string, string>> | undefined)?.[x.boards.main];
+    // Our own probe steps (the library's G-code stays out): the enable pin, a nozzle-contact probe's cool-down, a
+    // Z-motor-sensing probe's lower Z current.
+    const meta = partMeta(x.files[`configuration/z-probe/${probeId}.cfg`] ?? '') ?? {};
+    const maxTemp = typeof meta.nozzleMaxTemp === 'number' && meta.nozzleMaxTemp > 0 ? meta.nozzleMaxTemp : null;
+    const zCurrent = typeof meta.probeZCurrent === 'number' && meta.probeZCurrent > 0 ? meta.probeZCurrent : null;
+    const act = [
+      ...(maxTemp ? nozzleCoolDown(maxTemp) : []),
+      ...(enable ? [`SET_PIN PIN=${enable} VALUE=1`, 'G4 P500'] : []),
+      ...(zCurrent ? ['G4 P200', ...zMotorCurrent(`${zCurrent}`)] : []),
+    ];
+    const deact = [...(enable ? [`SET_PIN PIN=${enable} VALUE=0`] : []), ...(zCurrent ? zMotorCurrent('{s.run_current}', true) : [])];
     let off = { x: 0, y: 0 };
     for (const s of secs) {
       const o: [string, string][] = [];
+      const done = new Set<string>();
       for (const [k, v] of Object.entries(s.options)) {
         if (/_gcode$/.test(k)) {
-          // RatOS's macros stay out: our own line switches the same pin, with half a second for it to come out
-          if (enable && k === 'activate_gcode') o.push([k, `SET_PIN PIN=${enable} VALUE=1\nG4 P500`]);
-          if (enable && k === 'deactivate_gcode') o.push([k, `SET_PIN PIN=${enable} VALUE=0`]);
+          // RatOS's macros stay out: our own lines, where the entry has its steps
+          const g = k === 'activate_gcode' ? act : k === 'deactivate_gcode' ? deact : [];
+          if (g.length && !done.has(k)) o.push([k, g.join('\n')]);
+          done.add(k);
           continue;
         }
         if (k === 'serial' && s.name === 'beacon') {
@@ -284,6 +323,10 @@ export function writeHardwareCfg(x: HardwareInput): WrittenFile {
           continue;
         }
         o.push([k, v]);
+      }
+      if (s.name === 'probe') {
+        if (act.length && !done.has('activate_gcode')) o.push(['activate_gcode', act.join('\n')]);
+        if (deact.length && !done.has('deactivate_gcode')) o.push(['deactivate_gcode', deact.join('\n')]);
       }
       if (s.name === 'probe' || s.name === 'bltouch' || s.name === 'beacon') off = { x: +(s.options.x_offset ?? 0) || 0, y: +(s.options.y_offset ?? 0) || 0 };
       if (s.name === 'beacon') {
