@@ -85,7 +85,7 @@ const nozzleCoolDown = (max: number) => [
   '{% set MAX_TEMP = PROBE_TEMP + 5 %}',
   '{% if printer.extruder.target > PROBE_TEMP %}',
   "{ action_respond_info('Extruder temperature target of %.1fC is too high, lowering to %.1fC' % (printer.extruder.target, PROBE_TEMP)) }",
-  'M109 S{ PROBE_TEMP }',
+  'M109 T0 S{ PROBE_TEMP }',
   '{% elif printer.extruder.temperature > MAX_TEMP %}',
   "{ action_respond_info('Extruder temperature %.1fC is still too high, waiting until below %.1fC' % (printer.extruder.temperature, MAX_TEMP)) }",
   'TEMPERATURE_WAIT SENSOR=extruder MAXIMUM={ MAX_TEMP }',
@@ -94,13 +94,35 @@ const nozzleCoolDown = (max: number) => [
 
 /**
  * SET_TMC_CURRENT for every Z motor with a TMC driver section, whatever the driver (the E3D PZ's own config names
- * tmc2209). `current`: a value, or `{s.run_current}` for the driver's configured current (`restore`).
+ * tmc2209): `current` A while probing, never more than the driver's configured current; `restore`: back to that.
  */
-const zMotorCurrent = (current: string, restore = false) => [
+const zMotorCurrent = (current: number | null) => [
   `{% for name, s in printer.configfile.settings.items() if name.startswith('tmc') and name.split(' ')[-1].startswith('stepper_z') %}`,
-  `SET_TMC_CURRENT STEPPER={name.split(' ')[-1]} CURRENT=${restore ? '{s.run_current}' : current}`,
+  `SET_TMC_CURRENT STEPPER={name.split(' ')[-1]} CURRENT=${current === null ? '{s.run_current}' : `{[${current}, s.run_current]|min}`}`,
   '{% endfor %}',
 ];
+
+/**
+ * A probe's activate/deactivate steps, ours (the library's G-code never goes in): its enable pin (MicroProbe), a
+ * nozzle-contact probe's cool-down (Boop, Tap), a Z-motor-sensing probe's lower Z current (E3D PZ). The build check
+ * holds the config Klipper will read to these.
+ */
+export function probeSteps(files: Record<string, string>, probeId: string): { act: string[]; deact: string[]; enable?: string } {
+  const text = files[`configuration/z-probe/${probeId}.cfg`] ?? '';
+  const enable = parseCfg(text).find((s) => /^output_pin [A-Za-z0-9_]+$/.test(s.name))?.name.slice('output_pin '.length);
+  const meta = partMeta(text) ?? {};
+  const maxTemp = typeof meta.nozzleMaxTemp === 'number' && meta.nozzleMaxTemp > 0 ? meta.nozzleMaxTemp : null;
+  const zCurrent = typeof meta.probeZCurrent === 'number' && meta.probeZCurrent > 0 ? meta.probeZCurrent : null;
+  return {
+    act: [
+      ...(maxTemp ? nozzleCoolDown(maxTemp) : []),
+      ...(enable ? [`SET_PIN PIN=${enable} VALUE=1`, 'G4 P500'] : []),
+      ...(zCurrent ? ['G4 P200', ...zMotorCurrent(zCurrent)] : []),
+    ],
+    deact: [...(enable ? [`SET_PIN PIN=${enable} VALUE=0`] : []), ...(zCurrent ? zMotorCurrent(null) : [])],
+    ...(enable ? { enable } : {}),
+  };
+}
 
 /** RavenOS/printer/hardware.cfg. Throws with a clear message when a part file, pin name or serial is missing. */
 export function writeHardwareCfg(x: HardwareInput): WrittenFile {
@@ -277,22 +299,10 @@ export function writeHardwareCfg(x: HardwareInput): WrittenFile {
     const all = part('z-probe', probeId);
     const secs = all.filter((s) => PROBE_SECTIONS.test(s.name));
     const dock = isDockProbe(x.files, probeId);
-    // A probe whose pin is switched out for probing (Microprobe): its output pin, driven by Klipper's own activate steps
-    const enable = secs.find((s) => s.name.startsWith('output_pin '))?.name.slice('output_pin '.length);
     if (!secs.length) throw new Error(`The library's probe file "${probeId}" has no probe section RavenOS can use`);
     // The maker's own port on this main board (e.g. Voron's on the Octopus Pro), when its pin names differ
     const own = (partMeta(x.files[`configuration/z-probe/${probeId}.cfg`] ?? '')?.boardPins as Record<string, Record<string, string>> | undefined)?.[x.boards.main];
-    // Our own probe steps (the library's G-code stays out): the enable pin, a nozzle-contact probe's cool-down, a
-    // Z-motor-sensing probe's lower Z current.
-    const meta = partMeta(x.files[`configuration/z-probe/${probeId}.cfg`] ?? '') ?? {};
-    const maxTemp = typeof meta.nozzleMaxTemp === 'number' && meta.nozzleMaxTemp > 0 ? meta.nozzleMaxTemp : null;
-    const zCurrent = typeof meta.probeZCurrent === 'number' && meta.probeZCurrent > 0 ? meta.probeZCurrent : null;
-    const act = [
-      ...(maxTemp ? nozzleCoolDown(maxTemp) : []),
-      ...(enable ? [`SET_PIN PIN=${enable} VALUE=1`, 'G4 P500'] : []),
-      ...(zCurrent ? ['G4 P200', ...zMotorCurrent(`${zCurrent}`)] : []),
-    ];
-    const deact = [...(enable ? [`SET_PIN PIN=${enable} VALUE=0`] : []), ...(zCurrent ? zMotorCurrent('{s.run_current}', true) : [])];
+    const { act, deact } = probeSteps(x.files, probeId);
     let off = { x: 0, y: 0 };
     for (const s of secs) {
       const o: [string, string][] = [];
