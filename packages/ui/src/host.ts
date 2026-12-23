@@ -22,6 +22,7 @@ import {
   type BlockNote,
   type BuildCheck,
   type SaveLists,
+  type OwnSave,
   filesAfter,
   effectiveConfig,
   buildChecks,
@@ -198,9 +199,9 @@ export interface PiAccess {
   /** Driver tuning (Q152 = 1): TMC Autotune's motor list from the printer, its GitHub or this PC's last copy; null = never read. */
   autotuneMotors(address: string): Promise<AutotuneList | null>;
   /** T6 step 7: our save. The review rows for RavenOS.cfg + printer.cfg (compare only), boards not found, the "Make editable" switch. */
-  ravenFiles(address: string, st: RavenSaveState, lists?: SaveLists): Promise<{ rows: ConfigFile[]; missing: string[]; editable: boolean; blockNotes?: BlockNote[]; checks?: BuildCheck[] }>;
+  ravenFiles(address: string, st: RavenSaveState, lists?: SaveLists, own?: OwnSave): Promise<{ rows: ConfigFile[]; missing: string[]; editable: boolean; blockNotes?: BlockNote[]; checks?: BuildCheck[] }>;
   /** Back up next to each file and write; allowed while printing. */
-  ravenSave(address: string, st: RavenSaveState, overwriteFiles: string[], skipFiles: string[], mergedFiles?: MergedFile[], backups?: boolean): Promise<RavenWriteResult[]>;
+  ravenSave(address: string, st: RavenSaveState, overwriteFiles: string[], skipFiles: string[], mergedFiles?: MergedFile[], backups?: boolean, own?: OwnSave): Promise<RavenWriteResult[]>;
   ravenSetEditable(address: string, editable: boolean): Promise<boolean>;
   /** Q31: restart Klipper unless a print runs. */
   ravenRestart(address: string): Promise<'restarted' | 'printing'>;
@@ -519,9 +520,9 @@ export interface DesktopBridge {
   ownCheck(address: string, addons: AddonState): Promise<OwnCheck>;
   mainsailInfo(address: string): Promise<MainsailPrinterInfo>;
   mainsailRestore(address: string, ui: MainsailUi): Promise<MainsailRestoreResult>;
-  ravenFiles(address: string, st: RavenSaveState, lists?: SaveLists): Promise<{ rows: unknown; missing: string[]; editable: boolean; blockNotes?: BlockNote[]; checks?: BuildCheck[] }>;
+  ravenFiles(address: string, st: RavenSaveState, lists?: SaveLists, own?: OwnSave): Promise<{ rows: unknown; missing: string[]; editable: boolean; blockNotes?: BlockNote[]; checks?: BuildCheck[] }>;
   piAutotuneMotors(address: string): Promise<AutotuneList | null>;
-  ravenSave(address: string, st: RavenSaveState, overwriteFiles: string[], skipFiles: string[], mergedFiles?: MergedFile[], backups?: boolean): Promise<RavenWriteResult[]>;
+  ravenSave(address: string, st: RavenSaveState, overwriteFiles: string[], skipFiles: string[], mergedFiles?: MergedFile[], backups?: boolean, own?: OwnSave): Promise<RavenWriteResult[]>;
   ravenSetEditable(address: string, editable: boolean): Promise<boolean>;
   ravenRestart(address: string): Promise<'restarted' | 'printing'>;
   installAddon(address: string, id: string): Promise<'installed' | 'already'>;
@@ -696,11 +697,11 @@ export function detectHost(): Host {
         mainsailInfo: (a) => bridge.mainsailInfo(a),
         mainsailRestore: (a, ui) => bridge.mainsailRestore(a, ui),
         autotuneMotors: (a) => bridge.piAutotuneMotors(a),
-        ravenFiles: async (a, st, lists) => {
-          const r = await bridge.ravenFiles(a, st, lists);
+        ravenFiles: async (a, st, lists, own) => {
+          const r = await bridge.ravenFiles(a, st, lists, own);
           return { ...r, rows: configFilesFrom(r.rows) };
         },
-        ravenSave: (a, st, ow, ig, mg, bk) => bridge.ravenSave(a, st, ow, ig, mg, bk),
+        ravenSave: (a, st, ow, ig, mg, bk, own) => bridge.ravenSave(a, st, ow, ig, mg, bk, own),
         ravenSetEditable: (a, v) => bridge.ravenSetEditable(a, v),
         ravenRestart: (a) => bridge.ravenRestart(a),
         async installAddon(a, id, onLine) {

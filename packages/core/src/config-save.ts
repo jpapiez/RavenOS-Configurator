@@ -19,6 +19,8 @@ import { BRUSH_HEAD_OLD, CHAMBER_HEAD_OLD, brushTemplate, freshLayout, chamberTe
 import { dropGoneParts } from './gone-parts.js';
 import { parseCfg } from './klipper-cfg.js';
 import { includesOf } from './printer-detect.js';
+import { lastIncludes, planOwnFiles, withOwnIncludes } from './own-files.js';
+import type { AddonState } from './addons.js';
 import { buildChecks, type BuildCheck } from './build-check.js';
 import { printerFrame } from './printer-frames.js';
 import { BEACON_REMINDER, HEATER, heatersWithControl, isOldPidReminder, pidHint, startOptions, withReminders } from './heater-start.js';
@@ -420,44 +422,85 @@ export function saveConfigText(text: string): string {
     .join('\n');
 }
 
+const GLOB = /[*?[]/;
+/** A Klipper include glob (Python glob: * and ? stay within one folder) as a RegExp over paths under config/. */
+function globRe(glob: string): RegExp {
+  let re = '';
+  for (let i = 0; i < glob.length; i++) {
+    const c = glob[i]!;
+    if (c === '*') re += '[^/]*';
+    else if (c === '?') re += '[^/]';
+    else if (c === '[') {
+      const end = glob.indexOf(']', i + 2);
+      if (end < 0) re += '\\[';
+      else {
+        const body = glob.slice(i + 1, end);
+        re += `[${body.startsWith('!') ? `^${body.slice(1)}` : body}]`;
+        i = end;
+      }
+    } else re += c.replace(/[.+^${}()|\\\/]/g, '\\$&');
+  }
+  return new RegExp(`^${re}$`);
+}
+/** The files an include line names: a glob's matches in `list` (sorted, as Klipper does), else the one path. */
+const includeTargets = (path: string, list: string[] | undefined): string[] | null =>
+  GLOB.test(path) ? (list ? list.filter((p) => globRe(path).test(p)).sort() : null) : [path];
+/** An include line includesOf can't resolve (it climbs above config/): its raw name, to report as unread. */
+const rawInclude = (line: string): string | undefined => /^\s*\[include\s+([^\]\s]+)\s*\]/.exec(line.replace(/[#;].*$/, ''))?.[1];
+
 /**
  * printer.cfg with its includes put in place (as Klipper reads it) and its SAVE_CONFIG block last. `read` gives an
  * included file's text by its path under config/ (null = not readable: listed in `unresolved`). An include is
- * relative to the file that has it (includesOf). Globs and loops aren't followed (unresolved).
+ * relative to the file that has it (includesOf). A glob is expanded over `list` (the paths under config/ after the
+ * save); without a list it's unresolved. Loops and includes outside config/ are unresolved.
  */
-export function effectiveConfig(top: string, read: (path: string) => string | null): { text: string; unresolved: string[] } {
+export function effectiveConfig(top: string, read: (path: string) => string | null, list?: string[]): { text: string; unresolved: string[] } {
   const unresolved: string[] = [];
+  const miss = (p: string) => void (unresolved.includes(p) || unresolved.push(p));
   const expand = (text: string, file: string, seen: string[]): string =>
     text
       .split(/\r?\n/)
       .map((l) => {
         const [path] = includesOf(l, file);
-        if (path === undefined) return l;
-        const body = /[*?[]/.test(path) || seen.includes(path) || seen.length > 4 ? null : read(path);
-        if (body === null) {
-          if (!unresolved.includes(path)) unresolved.push(path);
-          return '';
+        if (path === undefined) {
+          const raw = rawInclude(l);
+          if (raw !== undefined) miss(raw);
+          return raw === undefined ? l : '';
         }
-        return expand(body.replace(/^#\*#.*$/gm, ''), path, [...seen, path]);
+        const targets = includeTargets(path, list);
+        if (!targets) return miss(path), '';
+        return targets
+          .map((t) => {
+            const body = seen.includes(t) || seen.length > 4 ? null : read(t);
+            if (body === null) return miss(t), '';
+            return expand(body.replace(/^#\*#.*$/gm, ''), t, [...seen, t]);
+          })
+          .join('\n');
       })
       .join('\n');
   return { text: `${expand(top.replace(/^#\*#.*$/gm, ''), 'printer.cfg', [])}\n${saveConfigText(top)}`, unresolved };
 }
 
 /**
- * The files printer.cfg includes, by path under config/, read from the Pi. `have` = files known already (the reviewed
- * files as they'll be after the save): not read, but what they include is.
+ * The files printer.cfg includes, by path under config/, read from the Pi, and the paths under config/ after the save
+ * (for globs). `have` = files known already (the files as they'll be after the save; null = not there): not read, but
+ * what they include is.
  */
-export async function readIncludes(mr: Pick<Mr, 'downloadText'>, top: string, have: Record<string, string | null>): Promise<Record<string, string | null>> {
+export async function readIncludes(mr: Pick<Mr, 'downloadText' | 'listFiles'>, top: string, have: Record<string, string | null>): Promise<{ files: Record<string, string | null>; list: string[] }> {
   const out: Record<string, string | null> = { ...have };
+  let list: string[] | undefined;
+  const paths = async () =>
+    (list ??= [...new Set([...(await mr.listFiles('config')).map((e) => e.path), ...Object.keys(have)])].filter((p) => have[p] !== null));
   const queue = [...includesOf(top, 'printer.cfg'), ...Object.entries(have).flatMap(([p, t]) => (t ? includesOf(t, p) : []))];
-  for (let n = 0; queue.length && n < 30; n++) {
-    const path = queue.shift()!;
-    if (path in out || /[*?[]/.test(path)) continue;
-    out[path] = await readConfigText(mr, path);
-    if (out[path]) queue.push(...includesOf(out[path]!, path));
+  for (let n = 0; queue.length && n < 60; n++) {
+    const inc = queue.shift()!;
+    for (const path of includeTargets(inc, GLOB.test(inc) ? await paths() : undefined) ?? []) {
+      if (path in out) continue;
+      out[path] = await readConfigText(mr, path);
+      if (out[path]) queue.push(...includesOf(out[path]!, path));
+    }
   }
-  return out;
+  return { files: out, list: await paths() };
 }
 
 /**
@@ -660,24 +703,46 @@ export async function planRavenSave(
   motorDb: string | null = null,
   /** The Summary's choices: the checks are of the files as these leave them. */
   lists: SaveLists = { overwriteFiles: [], skipFiles: [], mergedFiles: [] },
+  /** Your own files as the save writes them next (the checks include them). */
+  own?: OwnSave,
 ): Promise<{ rows: ConfigFile[]; missing: string[]; editable: boolean; blockNotes: BlockNote[]; checks: BuildCheck[] }> {
   const [serials, mem, ravenosOnDisk, topOnDisk] = await Promise.all([piSerials(mr), readMemory(mr), readConfigText(mr, RAVENOS_CFG), readConfigText(mr, 'printer.cfg')]);
   const autotune = motorDb ? parseMotorDb(motorDb) : null;
   const gen = ravenFiles({ files, printer: s.printer, hw: s.hw, motors: s.motors, main: s.main, toolboards: s.toolboards, ...(s.extras?.length ? { extras: s.extras } : {}), serials, canInterface: s.canInterface, editable: mem.editable, autotune }, topOnDisk, s.ownIncludes, { lastTop: mem.lastSaved['printer.cfg'] ?? null, useOurs: s.useOurs ?? [] });
   const planned = reviewFiles({ ravenos: gen.ravenos.text, top: gen.top.text, topBase: gen.top.base }, { ravenos: ravenosOnDisk, top: topOnDisk }, mem);
-  const checks = await checksAfter(mr, files, s, planned, lists);
+  const checks = await checksAfter(mr, files, s, planned, lists, own);
   return { rows: planned, missing: gen.ravenos.missing, editable: mem.editable, blockNotes: gen.notes, checks };
+}
+
+/** Your own files (add-ons, macros) as the save then writes them: their writer runs right after the config's. */
+export interface OwnSave {
+  addons: AddonState;
+  useOurs: string[];
 }
 
 /**
  * The build checks of what the printer will hold after the save: the reviewed files as the Summary's choices leave them
- * (written, merged or left as they are), printer.cfg's includes read from the Pi, SAVE_CONFIG last.
+ * (written, merged or left as they are), your own files and their include lines as their writer leaves them,
+ * printer.cfg's includes read from the Pi (globs expanded), SAVE_CONFIG last.
  */
-export async function checksAfter(mr: Pick<Mr, 'downloadText'>, files: Record<string, string>, s: RavenSaveState, rows: ConfigFile[], lists: SaveLists): Promise<BuildCheck[]> {
+export async function checksAfter(
+  mr: Pick<Mr, 'downloadText' | 'listFiles' | 'dbGet'>,
+  files: Record<string, string>,
+  s: RavenSaveState,
+  rows: ConfigFile[],
+  lists: SaveLists,
+  own?: OwnSave,
+): Promise<BuildCheck[]> {
   const after = filesAfter(rows, lists);
+  if (own) {
+    const plan = await planOwnFiles(mr, own.addons, own.useOurs);
+    for (const u of plan.uploads) after[u.path] = u.text;
+    for (const p of plan.deletes) after[p] = null;
+    if (after['printer.cfg'] != null) after['printer.cfg'] = withOwnIncludes(after['printer.cfg'], own.addons, await lastIncludes(mr));
+  }
   const top = after['printer.cfg'] ?? '';
-  const known = await readIncludes(mr, top, after);
-  const eff = effectiveConfig(top, (p) => known[p] ?? null);
+  const { files: known, list } = await readIncludes(mr, top, after);
+  const eff = effectiveConfig(top, (p) => known[p] ?? null, list);
   return buildChecks(files, s, eff.text, eff.unresolved);
 }
 

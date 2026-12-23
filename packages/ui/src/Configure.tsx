@@ -535,7 +535,9 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
   // The build checks are of the files as the save will leave them, so they go with the same choices the save sends
   // (overwrite, skip, merged): saveLists of the rows shown. When those change, the checks are read again (refreshChecks).
   const listsNow = Array.isArray(files) ? saveLists(files, fileOw, fileIg, merged) : null;
-  const listsKey = listsNow ? JSON.stringify(listsNow) : '';
+  // Your own files (add-ons, macros) are written right after the config: the checks include them as written.
+  const ownNow = { addons, useOurs: ownUseOurs };
+  const listsKey = listsNow ? JSON.stringify([listsNow, ownNow]) : '';
   const loadFiles = () => {
     if (!pi || !ravenState) return;
     setFiles('loading');
@@ -543,10 +545,11 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
     const n = ++filesReq.current; // only the newest answer counts (the config changes while motors and lists arrive)
     ++checksReq.current;
     const L = saveLists(Array.isArray(files) ? files : [], fileOw, fileIg, merged);
-    host.pi.ravenFiles(pi.address, ravenState, L).then(
+    const own = ownNow;
+    host.pi.ravenFiles(pi.address, ravenState, L, own).then(
       (r) => {
         if (n !== filesReq.current) return;
-        checksFor.current = JSON.stringify(L);
+        checksFor.current = JSON.stringify([L, own]);
         setFiles(r.rows);
         setBoardsMissing(r.missing);
         setBlockNotes(r.blockNotes ?? []);
@@ -563,7 +566,7 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
     const n = filesReq.current;
     const c = ++checksReq.current;
     const key = listsKey;
-    host.pi.ravenFiles(pi.address, ravenState, listsNow).then(
+    host.pi.ravenFiles(pi.address, ravenState, listsNow, ownNow).then(
       (r) => {
         if (n !== filesReq.current || c !== checksReq.current) return;
         checksFor.current = key;
@@ -653,7 +656,7 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
     let results;
     try {
       const L = saveLists(Array.isArray(files) ? files : [], fileOw, fileIg, merged);
-      results = await host.pi.ravenSave(pi.address, { ...ravenState, ...(confirmed ? { confirmed } : {}) }, L.overwriteFiles, L.skipFiles, L.mergedFiles, !newInstall);
+      results = await host.pi.ravenSave(pi.address, { ...ravenState, ...(confirmed ? { confirmed } : {}) }, L.overwriteFiles, L.skipFiles, L.mergedFiles, !newInstall, { addons, useOurs: ownUseOurs });
     } catch (e) {
       // e.g. the build checks changed on the printer since you ticked them: show the checks as they are now.
       refreshChecks();

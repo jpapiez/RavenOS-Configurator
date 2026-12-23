@@ -8,6 +8,7 @@
  */
 import { parseCfg, parseAliases, type CfgSection } from './klipper-cfg.js';
 import { splitSlot, TOOLBOARD } from './motion.js';
+import { extraMcuNames } from './config-writer.js';
 
 export type BuildCheckId = 'sockets' | 'zdrive' | 'probe' | 'heaters';
 export interface BuildCheck {
@@ -16,6 +17,8 @@ export interface BuildCheck {
   /** What to check against the printer in front of you. */
   ask: string;
   lines: string[];
+  /** Included files that couldn't be read: the save refuses (a value there could change these lines). */
+  unread?: string[];
 }
 
 /** The parts of the save state the checks read (RavenSaveState has them). */
@@ -35,7 +38,7 @@ const HEATER_OPTS = ['sensor_type', 'pullup_resistor', 'max_temp'];
 
 const sectionOf = (axis: string) => (axis === 'extruder' || /^extruder\d+$/.test(axis) || axis === 'dual_carriage' ? axis : `stepper_${axis}`);
 
-function boardDef(files: Record<string, string>, id: string | undefined): { name?: string; motorSlots?: Record<string, { title?: string }> } {
+function boardDef(files: Record<string, string>, id: string | undefined): { name?: string; motorSlots?: Record<string, { title?: string; step_pin?: string }> } {
   try {
     return id ? JSON.parse(files[`configuration/boards/${id}/board-definition.json`] ?? '{}') : {};
   } catch {
@@ -87,10 +90,36 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
     ...rest.filter((k) => s.options[k] !== undefined).map((k) => `${k} ${s.options[k]!.replace(/\n/g, ' · ')}`),
   ];
   const caveat = unresolved.length ? [`Not read: ${unresolved.join(', ')} (included by your config; a value there can change what’s shown here)`] : [];
+  const unread = unresolved.length ? { unread: [...unresolved] } : {};
 
+  // The socket is the one the config's step_pin is on (the config wins over the wizard's pick, which is only checked
+  // against it): a kept or merged file can point a motor elsewhere.
+  const boardIdOf = new Map<string, string>([['mcu', st.main.id]]);
+  st.toolboards?.forEach((t, i) => t && boardIdOf.set(`toolboard_t${i}`, t.id));
+  const extraNames = extraMcuNames((st.extras ?? []).map((e) => String(boardDef(files, e.id).name ?? e.id)));
+  (st.extras ?? []).forEach((e, i) => boardIdOf.set(extraNames[i]!, e.id));
+  const bare = (p: string) => p.replace(/^[\^~!]+/, '').trim().toUpperCase();
+  const socketOf = (step: string): { boardId?: string; key?: string } => {
+    const m = /^([\^~!]*)(?:([\w-]+):)?(.+)$/.exec(step.trim())!;
+    const mcu = m[2] ?? 'mcu';
+    const real = aliases.get(mcu)?.get(m[3]!) ?? m[3]!;
+    const boardId = boardIdOf.get(mcu);
+    const key = Object.entries(boardDef(files, boardId).motorSlots ?? {}).find(([, v]) => v.step_pin && bare(v.step_pin) === bare(real))?.[0];
+    return { boardId, key };
+  };
   const sockets = st.motors.map((m) => {
     const step = by.get(sectionOf(m.axis))?.options.step_pin;
-    return `${m.title}: ${slotTitle(files, st, m.slot)}${step ? ` · step_pin ${pin(step)}` : ''}`;
+    const picked = slotTitle(files, st, m.slot);
+    if (!step) return `${m.title}: ${picked} · no step_pin in the config`;
+    const { boardId, key } = socketOf(step);
+    const def = boardDef(files, boardId);
+    const board = def.name ?? boardId;
+    if (!key) {
+      const own = m.slot === TOOLBOARD && boardId && boardId !== st.main.id;
+      return `${m.title}: ${own ? `the toolboard’s own driver on ${board}` : `no motor socket${board ? ` of ${board}` : ''} has this step pin (${m.slot ? `you picked ${picked}` : 'none picked'})`} · step_pin ${pin(step)}`;
+    }
+    const here = `${def.motorSlots![key]!.title ?? key} on ${board}`;
+    return `${m.title}: ${here}${here === picked ? '' : ` (you picked ${picked}; the config on the printer says ${here})`} · step_pin ${pin(step)}`;
   });
 
   const zdrive = secs
@@ -100,9 +129,16 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
   const probe: string[] = [];
   const zEnd = by.get('stepper_z')?.options.endstop_pin;
   if (zEnd) probe.push(/z_virtual_endstop$/.test(zEnd) ? `Z homes on the probe (${zEnd})` : `Z homes on a switch: endstop_pin ${pin(zEnd)}`);
-  const home = by.get('safe_z_home')?.options.home_xy_position;
-  if (home) probe.push(`[safe_z_home] home_xy_position ${home}`);
-  if (by.has('homing_override')) probe.push('[homing_override] your own homing macro runs instead of a plain G28');
+  const sz = by.get('safe_z_home');
+  if (sz) probe.push(`[safe_z_home] ${opts(sz, [], ['home_xy_position', 'speed', 'z_hop', 'z_hop_speed', 'move_to_previous']).join(' · ')}`);
+  // A homing override replaces G28: the app can't tell what it does, so it's shown as written (and the confirmation is of it).
+  const ho = by.get('homing_override');
+  if (ho)
+    probe.push(
+      `[homing_override] runs instead of G28 (not checked by the app: read it) · ${Object.entries(ho.options)
+        .map(([k, v]) => `${k}: ${v.split('\n').map((l) => l.trim()).filter(Boolean).join(' · ')}`)
+        .join(' · ')}`,
+    );
   for (const s of secs.filter((s) => PROBES.test(s.name))) probe.push(`[${s.name}] ${opts(s, PROBE_PINS, PROBE_OPTS).join(' · ') || '(no options)'}`);
   if (!probe.length) probe.push('No probe and no Z endstop in the config');
 
@@ -115,24 +151,28 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
   return [
     {
       id: 'sockets',
+      ...unread,
       title: 'Motor sockets',
       ask: 'Each motor’s cable is plugged into this socket. A Z motor in the wrong socket moves the wrong corner and can rack the gantry.',
       lines: [...sockets, ...caveat],
     },
     {
       id: 'zdrive',
+      ...unread,
       title: 'Z drive',
       ask: 'These match your lead screws or Z belts and gears (e.g. rotation_distance 8 for TR8x8, 4 for TR8x4; gear_ratio for a geared Z).',
       lines: [...(zdrive.length ? zdrive : ['No Z stepper in the config']), ...caveat],
     },
     {
       id: 'probe',
+      ...unread,
       title: 'Probe and Z homing',
       ask: 'Before the first Z home: QUERY_PROBE says “open” with nothing at the probe and “TRIGGERED” when you trigger it by hand, and the probe triggers before the nozzle reaches the bed. Keep a hand on the power switch for the first G28 Z.',
       lines: [...probe, ...caveat],
     },
     {
       id: 'heaters',
+      ...unread,
       title: 'Hotend and heaters',
       ask: 'This is the hotend you fitted, and each heater and thermistor is plugged in on these pins with this sensor type (a bed on an SSR: the SSR’s control wire is on the bed heater pin).',
       lines: [...heaters, ...caveat],
@@ -151,6 +191,8 @@ export const unpickedHotends = (hw: BuildCheckState['hw']): number[] =>
 export function unconfirmed(checks: BuildCheck[], confirmed: string | undefined, hw?: BuildCheckState['hw']): string | null {
   const heads = hw ? unpickedHotends(hw) : [];
   if (heads.length) return `Not saved: pick the hotend for ${heads.map((i) => `T${i}`).join(' and ')} in Hardware (or confirm the default one in the Summary).`;
+  const unread = [...new Set(checks.flatMap((c) => c.unread ?? []))];
+  if (unread.length) return `Not saved: ${unread.join(', ')} couldn’t be read, and printer.cfg includes it. A setting there could change what the build checks show. Make it readable on the printer (or take the include out), then check again.`;
   if (confirmed === checksKey(checks)) return null;
   return confirmed
     ? 'Not saved: the build checks changed since you confirmed them. Check them again in the Summary.'

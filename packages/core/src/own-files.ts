@@ -163,7 +163,7 @@ export async function planOwnFiles(mr: Pick<MoonrakerClient, 'downloadText' | 'l
 }
 
 /** The include lines of your files the last save wrote (the older single-folder key too). */
-async function lastIncludes(mr: Pick<MoonrakerClient, 'dbGet'>): Promise<string[]> {
+export async function lastIncludes(mr: Pick<MoonrakerClient, 'dbGet'>): Promise<string[]> {
   const out: string[] = [];
   try {
     const v = await mr.dbGet('r3dtech', OWN_INCLUDES_DB_KEY);

@@ -677,21 +677,24 @@ const ravenStateOk = (st) =>
   (st.useOurs === undefined || (Array.isArray(st.useOurs) && st.useOurs.length <= 200 && st.useOurs.every((x) => typeof x === 'string' && /^[\w .-]{1,80}\/\w{1,80}$/.test(x)))) &&
   (st.confirmed === undefined || typeof st.confirmed === 'string');
 /** Summary: the review rows (compare only) and what's missing (boards not found → the save is blocked). */
-ipcMain.handle('raven-files', async (e, address, st, lists) => {
-  if (!ravenStateOk(st) || (lists !== undefined && !(lists && fileListOk(lists.overwriteFiles) && fileListOk(lists.skipFiles) && mergedOk(lists.mergedFiles)))) throw new Error('Bad configuration.');
+/** Your own files as the save writes them right after the config (the build checks include them); undefined = left out. */
+const ownSaveOk = (own) => own === undefined || (!!own && addonsOk(own.addons) && ownPathsOk(own.useOurs ?? []));
+const ownSave = (own) => (own ? { addons: own.addons, useOurs: own.useOurs ?? [] } : undefined);
+ipcMain.handle('raven-files', async (e, address, st, lists, own) => {
+  if (!ravenStateOk(st) || !ownSaveOk(own) || (lists !== undefined && !(lists && fileListOk(lists.overwriteFiles) && fileListOk(lists.skipFiles) && mergedOk(lists.mergedFiles)))) throw new Error('Bad configuration.');
   // Q562 same-output test: the choices as the app built them, for scripts/same-output.mjs (dev only, off by default).
   if (process.env.R3DTECH_DUMP_STATE) await fs.promises.writeFile(process.env.R3DTECH_DUMP_STATE, JSON.stringify(st, null, 1)).catch(() => {});
   const L = lists ? { overwriteFiles: lists.overwriteFiles ?? [], skipFiles: lists.skipFiles ?? [], mergedFiles: lists.mergedFiles ?? [] } : undefined;
-  return core.planRavenSave(mrFor(address, 15000), await libraryData.files(), st, (await autotuneMotors(checkedHost(address), e.sender))?.text ?? null, L);
+  return core.planRavenSave(mrFor(address, 15000), await libraryData.files(), st, (await autotuneMotors(checkedHost(address), e.sender))?.text ?? null, L, ownSave(own));
 });
 /** Confirm and save: back up next to each file and write; works while printing (only the restart waits). */
-ipcMain.handle('raven-save', async (e, address, st, overwriteFiles, skipFiles, mergedFiles, backups) => {
-  if (!ravenStateOk(st) || !fileListOk(overwriteFiles) || !fileListOk(skipFiles) || !mergedOk(mergedFiles)) throw new Error('Bad configuration.');
+ipcMain.handle('raven-save', async (e, address, st, overwriteFiles, skipFiles, mergedFiles, backups, own) => {
+  if (!ravenStateOk(st) || !ownSaveOk(own) || !fileListOk(overwriteFiles) || !fileListOk(skipFiles) || !mergedOk(mergedFiles)) throw new Error('Bad configuration.');
   const mr = mrFor(address, 15000);
   // The motor names are checked against the Pi's own list again right before writing (Klipper refuses unknown ones).
   const lists = { overwriteFiles: overwriteFiles ?? [], skipFiles: skipFiles ?? [], mergedFiles: mergedFiles ?? [] };
   // The checks of the config as these choices leave it on the printer: the same plan the writer then writes.
-  const plan = await core.planRavenSave(mr, await libraryData.files(), st, (await autotuneMotors(checkedHost(address), e.sender))?.text ?? null, lists);
+  const plan = await core.planRavenSave(mr, await libraryData.files(), st, (await autotuneMotors(checkedHost(address), e.sender))?.text ?? null, lists, ownSave(own));
   if (plan.missing.length) throw new Error(`Not saved: ${plan.missing.join('; ')}.`);
   // Build checks (2026-12-23): nothing that can move or heat the printer is written before you confirmed these files' checks.
   const unconfirmed = core.unconfirmed(plan.checks, st.confirmed, st.hw);

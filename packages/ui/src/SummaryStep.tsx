@@ -298,10 +298,17 @@ export function SummaryStep(p: SummaryProps) {
   const [mergeOpen, setMergeOpen] = useState<string | null>(() => new URLSearchParams(window.location.search).get('merge'));
   const own = ownFiles(addons);
   const unticked = p.checks ? p.checks.filter((c) => !p.ticked?.includes(c.id)).length : 0;
+  const unread = [...new Set((p.checks ?? []).flatMap((c) => c.unread ?? []))];
   const block = !Array.isArray(p.files)
     ? 'Reading the files from the Pi first'
     : (saveBlock(I, rows.map((x) => x.r)) ??
-      (p.checks === null ? 'Reading the build checks first' : unticked ? `Confirm the  build check first (Check your build)` : null));
+      (p.checks === null
+        ? 'Reading the build checks first'
+        : unread.length
+          ? `${unread.join(', ')} can’t be read: printer.cfg includes it, so the build checks can’t be complete`
+          : unticked
+            ? `Confirm the ${unticked} build check${unticked > 1 ? 's' : ''} first (Check your build)`
+            : null));
   const errs = issueCount(I, 'error');
   const warns = issueCount(I, 'warning');
   const need = rows.some((x) => x.r.needsDecision);
@@ -344,7 +351,7 @@ export function SummaryStep(p: SummaryProps) {
         )}
         {x.hotendAsk !== undefined && editing && (
           <div className="sacts">
-            <button className="btn sm" onClick={() => p.onHw({ ...hw, picked: [...new Set([...hw.picked, `T${x.hotendAsk}.hotend`])] })}>
+            <button className="btn sm" onClick={() => p.onHw({ ...hw, picked: [...new Set([...hw.picked, `T${x.hotendAsk}.hotend`])], moved: hw.moved.filter((m) => m !== `T${x.hotendAsk}.hotend`) })}>
               Yes, T{x.hotendAsk} has this hotend
             </button>
           </div>
