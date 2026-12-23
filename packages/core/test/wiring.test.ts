@@ -2,9 +2,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { defaultSockets, guideSlots, motorMapLabel, printerSockets, withSockets } from '../src/wiring.js';
+import { defaultSockets, guideSlots, handEdited, motorMapLabel, printerSockets, withSockets } from '../src/wiring.js';
 import { ravenFiles, type RavenSaveState } from '../src/config-save.js';
-import { buildChecks } from '../src/build-check.js';
+import { buildChecks, unconfirmed } from '../src/build-check.js';
 import { SAVE_CONFIG_MARK } from '../src/gone-parts.js';
 import { slotLookup } from '../src/config-writer.js';
 import { fromPrinterDefaults, optionsFrom } from '../src/hardware.js';
@@ -274,5 +274,39 @@ describe('Voron printers on Voron’s socket map: the config follows the guide�
       expect(opt(gen(s), 'heater_bed', 'heater_pin')).toBe('heater_bed_heating_pin');
       expect(buildChecks(FILES, s, '').find((c) => c.id === 'sockets')!.lines.some((l) => l.startsWith('The other pins stay'))).toBe(false);
     }
+  });
+  it('a guide setup saved before the flag was kept (no guidePins), then a socket moved by hand: the guide’s pins stay', () => {
+    expect(handEdited({ motorMap: 'guide' })).toEqual({ motorMap: 'own', guidePins: true });
+    expect(handEdited({ motorMap: 'board' })).toEqual({ motorMap: 'own', guidePins: false });
+    expect(handEdited({ motorMap: 'own', guidePins: true })).toEqual({ motorMap: 'own', guidePins: true });
+    const st = { ...setup('voron-v24', 'btt-octopus-11', 'guide'), ...handEdited({ motorMap: 'guide' }) };
+    expect(opt(gen(st), 'heater_bed', 'heater_pin')).toBe('PA3');
+  });
+  it('a CPAP blower pin the app wrote before the fans moved to the guide’s ports moves with them; one you set stays, and the save is refused while it clashes', () => {
+    const st = (map: 'guide' | 'board') => {
+      const s = setup('voron-v24', 'fysetc-spider-22', map);
+      s.hw.heads[0]!.partFan = libraryFanChoice('CPAP-BLOWER');
+      return s;
+    };
+    const save = (s: RavenSaveState, disk: string | null, lastTop: string | null) => {
+      const g = ravenFiles({ files: FILES, printer: s.printer, hw: s.hw, motors: s.motors, main: s.main, toolboards: s.toolboards, serials: [], editable: false, autotune: null, motorMap: s.motorMap }, disk, [], { lastTop });
+      return { top: g.top.text, all: g.ravenos.text + g.top.text };
+    };
+    const clash = (s: RavenSaveState, all: string) => buildChecks(FILES, s, all).find((c) => c.id === 'heaters')!.wrong ?? [];
+    const board = save(st('board'), null, null).top;
+    expect(board).toMatch(/^aliases: cpap_pin_t0=PA13$/m);
+    // the app wrote PA13 and nobody changed it: on the guide's map it moves to PA14, clear of the hotend fan on PA13
+    const moved = save(st('guide'), board, board);
+    expect(moved.top).toMatch(/^aliases: cpap_pin_t0=PA14$/m);
+    expect(moved.top).not.toMatch(/cpap_pin_t0=PA13/);
+    expect(clash(st('guide'), moved.all)).toEqual([]);
+    // and back on RatOS's map: back to PA13
+    expect(save(st('board'), moved.top, moved.top).top).toMatch(/^aliases: cpap_pin_t0=PA13$/m);
+    // PA13 written by you (not what the app last saved): it stays, and the build check refuses the save
+    const yours = save(st('guide'), board, board.replace('cpap_pin_t0=PA13', 'cpap_pin_t0=PB0'));
+    expect(yours.top).toMatch(/^aliases: cpap_pin_t0=PA13$/m);
+    const wrong = clash(st('guide'), yours.all);
+    expect(wrong).toEqual([expect.stringMatching(/^The CPAP blower’s cpap_pin_t0 = PA13 on .+ is the pin \[heater_fan toolhead_cooling_fan\] uses too \(fan_part_cooling_pin\): Klipper won’t start with one pin used twice\. Change cpap_pin_t0 in printer\.cfg/)]);
+    expect(unconfirmed(buildChecks(FILES, st('guide'), yours.all), undefined)).toMatch(/^Not saved: The CPAP blower’s cpap_pin_t0/);
   });
 });

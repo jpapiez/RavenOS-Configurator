@@ -85,6 +85,7 @@ import {
   guideName,
   guideSlots,
   guidePinsOn,
+  handEdited,
   motorMapLabel,
   withSockets,
   type KlipperConfig,
@@ -586,7 +587,11 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
   /** A socket picked by hand makes the map your own; the guide's other pins stay as they were (guidePins). */
   const onMotors = (next: Motor[]) => {
     const slots = (ms: Motor[] | null) => JSON.stringify((ms ?? []).map((m) => m.slot));
-    if (slots(next) !== slots(motors)) setMotorMap('own');
+    if (slots(next) !== slots(motors)) {
+      const h = handEdited({ motorMap, guidePins });
+      setGuidePins(h.guidePins);
+      setMotorMap(h.motorMap);
+    }
     setMotors(next);
   };
   const guideTitle = guideName(guideSource).replace(/^(?!the )/, 'the ');
@@ -937,7 +942,7 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [restored, progKey, picked, inner, reached, rowsRaw, trowsRaw, wire, prepBus, flashRaw, hw, hwRails, motors, motorMap, guidePins, oldSlots, addons, save.state]);
   // Something changed on another step after a save: it isn't saved any more, so the Summary offers "Confirm and save" again.
-  const choices = JSON.stringify([picked?.printer.id, picked?.size, rowsRaw, trowsRaw, wire, prepBus, hw, hwRails, motors, addons]);
+  const choices = JSON.stringify([picked?.printer.id, picked?.size, rowsRaw, trowsRaw, wire, prepBus, hw, hwRails, motors, addons, motorMap, guidePins]);
   const savedChoices = useRef('');
   useEffect(() => {
     if (save.state === 'saved') savedChoices.current = choices;

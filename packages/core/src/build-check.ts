@@ -425,6 +425,24 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
     else if (bg) heaters.push(`Bed heater: ${ssr.pin} is the ${ssr.port} output on ${boardOf.get('mcu')}. It drives the bed’s SSR (${guideName(gw!.source, true)}): the SSR’s control wire goes there, the bed heater on the SSR.`);
   }
   if (bg) heaters.push(...openPoints(bg, 'heaters'));
+  // A CPAP blower's pin (cpap_pin_tN, yours in printer.cfg) on a pin another fan uses: Klipper refuses one pin twice,
+  // e.g. a pin kept from before the fans moved to the guide's ports.
+  const wrongH: string[] = [];
+  const FANS = /^(fan|fan_generic .+|heater_fan .+|controller_fan .+|temperature_fan .+)$/;
+  const realOf = (v: string) => {
+    const m = /^[\^~!]*(?:([\w-]+):)?(.+)$/.exec(v.trim())!;
+    const mcu = m[1] ?? 'mcu';
+    return `${mcu}:${bare(aliases.get(mcu)?.get(m[2]!) ?? m[2]!)}`;
+  };
+  const fans = secs.filter((s) => FANS.test(s.name) && s.options.pin);
+  for (const s of fans) {
+    const name = /^[\^~!]*(cpap_pin_t\d)$/.exec(s.options.pin!.trim())?.[1];
+    const other = name && fans.find((o) => o !== s && realOf(o.options.pin!) === realOf(s.options.pin!));
+    if (!name || !other) continue;
+    const line = `The CPAP blower’s ${pin(s.options.pin!)} is the pin [${other.name}] uses too (${other.options.pin}): Klipper won’t start with one pin used twice. Change ${name} in printer.cfg to the port the blower is wired to.`;
+    wrongH.push(line);
+    heaters.push(`Wrong: ${line}`);
+  }
 
   return [
     {
@@ -455,6 +473,7 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
     {
       id: 'heaters',
       ...unread,
+      ...(wrongH.length ? { wrong: wrongH } : {}),
       title: 'Hotend and heaters',
       ask: 'This is the hotend you fitted, and each heater and thermistor is plugged in on these pins with this sensor type (a bed on an SSR: the SSR’s control wire is on the bed heater pin).',
       lines: [...heaters, ...caveat],

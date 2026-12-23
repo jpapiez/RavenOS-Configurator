@@ -329,14 +329,21 @@ export function ravenFiles(
   // C17 + Q619: toolheads whose part fan is a library fan with its own driver get their pin in printer.cfg. A blower
   // without a pin there is left out of RavenOS.cfg, so Klipper always starts.
   // a blower's default port is the guide's part fan port when the fans follow the guide (wiring.ts guideFanPins)
-  const mainPin = guideFanPins(boardGuide(defaultsOf(x), guidePinsOn(x), x.main.id), (n: string) => first.mainPins.get(n)).pinOf;
+  const rawPin = (n: string) => first.mainPins.get(n);
+  const fanPins = guideFanPins(boardGuide(defaultsOf(x), guidePinsOn(x), x.main.id), rawPin);
+  const mainPin = fanPins.pinOf;
+  // the ports with the guide's fan swap the other way (on or off): a blower pin the app wrote then moves (updateCpap)
+  const altPins = guideFanPins(boardGuide(defaultsOf(x), true, x.main.id), rawPin);
+  const altPin = fanPins.swapped ? rawPin : altPins.swapped ? altPins.pinOf : null;
   const cpap: CpapPin[] = x.hw.heads.flatMap((h, head) => {
     const lib = libraryFanOfChoice(h.partFan);
-    return lib ? [{ head, pin: cpapDefaultPin(mainPin, x.hw.heads, head), port: cpapPort(mainPin, head), section: idexHw ? `fan_generic part_fan_t${head}` : 'fan', options: libraryFanOptions(lib) }] : [];
+    const pin = cpapDefaultPin(mainPin, x.hw.heads, head);
+    const was = altPin ? cpapDefaultPin(altPin, x.hw.heads, head) : null;
+    return lib ? [{ head, pin, port: cpapPort(mainPin, head), section: idexHw ? `fan_generic part_fan_t${head}` : 'fan', options: libraryFanOptions(lib), ...(was && was !== pin ? { was } : {}) }] : [];
   });
   const block = topOnDisk === null ? null : blockRegion(topOnDisk);
   const hasCpap = (t: string | null | undefined) => /^# CPAP BLOWER:/m.test(t ?? '') || hasCpapPins(t ?? '');
-  const willBe = [updateCpap(topOnDisk ?? '', cpap), ...(block !== null && (hasCpap(block) || hasCpap(opts.lastTop)) ? [] : cpapTemplate(cpap))].join('\n');
+  const willBe = [updateCpap(topOnDisk ?? '', cpap, opts.lastTop ?? null), ...(block !== null && (hasCpap(block) || hasCpap(opts.lastTop)) ? [] : cpapTemplate(cpap))].join('\n');
   const noCpapPin = cpap.map((c) => c.head).filter((h) => !cpapLive(willBe).includes(h));
   const full = noCpapPin.length ? writeRavenOsCfg({ ...x, noCpapPin }) : first;
   // Q334: the lines a builder changes leave RavenOS.cfg for printer.cfg's YOUR PRINTER block
@@ -361,7 +368,7 @@ export function ravenFiles(
   const top = writeTopPrinterCfg(topOnDisk, ownIncludeLines, idex, ({ region, userPart }) => {
     const mine = cpap.filter((c) => !cpapLive(userPart).includes(c.head)); // a pin in your own lines is yours
     const layout = (s: BlockSection[]) => freshLayout(s, { idex, rgbHeader, cpap: mine, tail });
-    const pins = region === null ? null : dropSensorPins(updateCpap(region, mine), full.text, opts.lastTop ?? null, opts.useOurs);
+    const pins = region === null ? null : dropSensorPins(updateCpap(region, mine, opts.lastTop ?? null), full.text, opts.lastTop ?? null, opts.useOurs);
     const r = mergeBlock({ sections, tail, tailKnown: BEACON_REMINDER, layout, extras: [chamberTemplate(), brushTemplate(idex), ledTemplate(idex ? null : rgbHeader), mine.length && !hasCpapPins(region ?? '') ? cpapTemplate(mine) : []], extrasOld: [CHAMBER_HEAD_OLD, BRUSH_HEAD_OLD, [], []], region: pins?.region ?? null, last: opts.lastTop ?? null, userPart: dropLines(userPart, BEACON_REMINDER), useOurs: opts.useOurs, drop: isOldPidReminder });
     notes = [...(pins?.notes ?? []), ...r.notes];
     return r;

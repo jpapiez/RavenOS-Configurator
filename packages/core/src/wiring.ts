@@ -69,6 +69,12 @@ export interface BoardGuide {
 export const guidePinsOn = (st: { motorMap?: MotorMap; guidePins?: boolean }) => st.guidePins === true || (st.guidePins === undefined && st.motorMap === 'guide');
 
 /**
+ * A socket moved by hand: the map becomes your own and whether the guide's pins stay is made explicit first, so a save
+ * from before the flag was kept (on the guide's map, no flag) keeps them too.
+ */
+export const handEdited = (st: { motorMap?: MotorMap; guidePins?: boolean }): { motorMap: MotorMap; guidePins: boolean } => ({ motorMap: 'own', guidePins: guidePinsOn(st) });
+
+/**
  * The guide's pins for this board when the config follows the guide (guidePinsOn; Voron printers: the config matches
  * Voron's build guide); null otherwise (RatOS's map, the printer's own) or on a board the guide doesn't cover.
  */
