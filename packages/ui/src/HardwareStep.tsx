@@ -380,7 +380,7 @@ export function HardwareStep(props: HwProps) {
               </span>
               <span className="fsel">
                 <Select value={s.zDrive ?? ''} onChange={(e) => e.target.value && pr('zDrive', e.target.value)} aria-label="Z drive">
-                  {!s.zDrive && <option value="">Pick your Z drive</option>}
+                  {!props.zDrives.some((d) => d.id === s.zDrive) && <option value="">Pick your Z drive</option>}
                   {props.zDrives.map((d) => (
                     <option key={d.id} value={d.id}>
                       {d.title}

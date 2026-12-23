@@ -442,6 +442,14 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
       (e: unknown) => setHwLists({ error: e instanceof Error ? e.message : String(e) }),
     );
   }, [inner, pi, picked, host]);
+  // A Z drive picked for another build size (G2Z on the 180, then the 120): back to the first one this size has (the
+  // printer's stock drive leads its list), so the save isn't refused for a pick Hardware can no longer show.
+  useEffect(() => {
+    if (!picked || !hw?.zDrive) return;
+    const offered = zDrivesFor(picked.printer.zDrives, picked.size);
+    if (!offered.length || offered.some((d) => d.id === hw.zDrive)) return;
+    setHw((h) => (h ? { ...h, zDrive: offered[0]!.id } : h));
+  }, [picked, hw?.zDrive]);
   const hwKey = hw && hwCtx ? JSON.stringify(listQueryConfig(hw, hwCtx)) : '';
   useEffect(() => {
     if (inner < 4 || !pi || !hw || !hwCtx) return;

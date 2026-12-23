@@ -9,7 +9,7 @@ import { slotLookup } from '../src/config-writer.js';
 import { fromPrinterDefaults } from '../src/hardware.js';
 import { hwDefaultsFromData } from '../src/hw-lists.js';
 import { motorsFromDefaults } from '../src/motion.js';
-import { buildChecks } from '../src/build-check.js';
+import { buildChecks, checksKey, unconfirmed } from '../src/build-check.js';
 import { zDriveOf, zDrivesFor } from '../src/z-drive.js';
 import { FILES } from './library.js';
 
@@ -105,6 +105,22 @@ describe('PrintersForAnts Micron+ from its library defaults', () => {
     const lines = buildChecks(FILES, st, write('micron-plus', '180', 'dragon-high-flow', 'g2z')).find((c) => c.id === 'zdrive')!.lines;
     expect(lines[0]).toBe('Z drive: G2Z (Galileo 2 Z gearboxes, an official PrintersForAnts R1 Z-drive option) · as its maker writes it: rotation_distance 40 with gear_ratio 9:1');
     expect(lines[1]).toMatch(/^\[stepper_z\] rotation_distance 4\.444444 · microsteps 32/);
+  });
+  it('the save refuses a Z stepper whose distance per motor turn isn’t the picked drive’s (a kept gear_ratio counts it twice)', () => {
+    const st = { printer: { id: 'micron-plus', size: '180' }, main: { id: 'ldo-leviathan-12' }, motors: [], hw: { heads: [], zDrive: 'g2z' } };
+    const g = write('micron-plus', '180', 'dragon-high-flow', 'g2z');
+    expect(buildChecks(FILES, st, g).find((c) => c.id === 'zdrive')!.wrong).toBeUndefined();
+    // The maker's form (40 with 9:1) is the same drive: accepted.
+    const maker = `${g}\n[stepper_z1]\nrotation_distance: 40\ngear_ratio: 9:1\n`;
+    expect(buildChecks(FILES, st, maker).find((c) => c.id === 'zdrive')!.wrong).toBeUndefined();
+    // A retained gear_ratio next to the generated effective value: 1/9 of the travel on that motor.
+    const kept = `${g}\n[stepper_z2]\ngear_ratio: 9:1\n`;
+    const checks = buildChecks(FILES, st, kept);
+    const z = checks.find((c) => c.id === 'zdrive')!;
+    expect(z.wrong).toHaveLength(1);
+    expect(z.wrong![0]).toMatch(/^\[stepper_z2\] moves 0\.4938 mm per motor turn; the G2Z .* moves 4\.4444 mm/);
+    expect(z.lines.some((l) => l.startsWith('Wrong: [stepper_z2]'))).toBe(true);
+    expect(unconfirmed(checks, checksKey(checks), { heads: [] })).toMatch(/^Not saved: \[stepper_z2\]/);
   });
   it('the bed thermistor on the Leviathan’s bed input (PA2) with its 2200 Ω pull-up', () => {
     expect(sec(t, 'heater_bed')).toMatchObject({ sensor_pin: 'heater_bed_sensor_pin', pullup_resistor: '2200', max_power: '1' });
