@@ -47,6 +47,7 @@ export function libraryAsFiles(lib: LibraryEntries): Record<string, string> {
       kinematics: p.kinematics,
       driverCountRequired: p.driverCountRequired,
       ...(p.bedMargin ? { bedMargin: p.bedMargin } : {}),
+      ...(p.zDrives?.length ? { zDrives: p.zDrives } : {}),
       sizes: p.sizes,
       speedLimits: p.speedLimits,
       defaults: p.defaults,

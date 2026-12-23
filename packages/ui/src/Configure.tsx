@@ -79,6 +79,7 @@ import {
   type BuildCheck,
   checksKey,
   type OwnCheck,
+  zDrivesFor,
 } from '@r3dtech/core';
 import type { Connected } from './FirstBoot';
 import { DISCORD, GITHUB_REQUESTS } from './links';
@@ -979,6 +980,7 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
               motors={motors}
               motionBoards={motionBoards}
               onMotors={setMotors}
+              zDrives={zDrivesFor(picked.printer.zDrives, picked.size)}
               autotune={autotuneDb}
               autotuneFrom={autotune && autotune !== 'loading' ? autotune.from : undefined}
               onBack={() => setInner(3)}

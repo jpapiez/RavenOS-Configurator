@@ -103,6 +103,22 @@ export interface LibraryRail {
 }
 
 /** library/printers/<id>/printer.json */
+/**
+ * One way a printer's Z can be driven (a maker's Z-drive option): its effective rotation distance, as written (no
+ * gear_ratio), with the maker's own form for the build check. `sizes`: only these builds have it (missing = every size).
+ */
+export interface ZDrive {
+  id: string;
+  title: string;
+  rotationDistance: number;
+  /** The same drive as its maker writes it, e.g. "40 with gear_ratio 9:1". */
+  form?: string;
+  microsteps?: number;
+  sizes?: string[];
+  /** Where the values come from (a pinned link). */
+  source: string;
+}
+
 export interface LibraryPrinterEntry {
   id: string;
   name: string;
@@ -117,6 +133,8 @@ export interface LibraryPrinterEntry {
   driverCountRequired: number;
   sizes: Record<string, { x: number; y: number; z: number }>;
   bedMargin?: { x: [number, number]; y: [number, number] };
+  /** The maker's Z-drive options the app can write (only ones with published values); defaults.zDrive is the stock one. */
+  zDrives?: ZDrive[];
   speedLimits: { basic: Record<string, number>; performance?: Record<string, number> };
   defaults: {
     /** The stock main board (library board id). */
@@ -128,6 +146,7 @@ export interface LibraryPrinterEntry {
     chamberLighting?: PartRef;
     chamberAirFilter?: PartRef;
     toolheadAlignmentSystem?: PartRef;
+    zDrive?: string;
   };
   /** Frame sections for every size, then per size (later wins). */
   frame: { sections: CfgSection[]; sizes: Record<string, CfgSection[]> };

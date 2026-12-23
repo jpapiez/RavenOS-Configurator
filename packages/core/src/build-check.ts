@@ -9,6 +9,8 @@
 import { parseCfg, parseAliases, type CfgSection } from './klipper-cfg.js';
 import { splitSlot, TOOLBOARD } from './motion.js';
 import { extraMcuNames } from './config-writer.js';
+import { zDriveLine, zDriveOf } from './z-drive.js';
+import type { ZDrive } from './library-parts.js';
 import { mmuKind, type AddonState } from './addons.js';
 
 export type BuildCheckId = 'sockets' | 'zdrive' | 'probe' | 'heaters';
@@ -24,11 +26,13 @@ export interface BuildCheck {
 
 /** The parts of the save state the checks read (RavenSaveState has them). */
 export interface BuildCheckState {
+  /** The printer and build, for its Z-drive option (missing: no Z-drive line). */
+  printer?: { id: string; size: string };
   main: { id: string };
   extras?: { id: string }[];
   toolboards?: ({ id: string } | null)[];
   motors: { axis: string; title: string; slot: string | null }[];
-  hw: { heads: { hotend?: string; thermistor?: string }[]; picked?: string[] };
+  hw: { heads: { hotend?: string; thermistor?: string }[]; picked?: string[]; zDrive?: string };
 }
 
 const PROBES = /^(probe|bltouch|beacon|cartographer|scanner|smart_effector|dockable_probe|raven_dock_probe|probe_eddy_current\b.*)$/;
@@ -126,6 +130,14 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
   const zdrive = secs
     .filter((s) => /^stepper_z\d*$/.test(s.name))
     .map((s) => `[${s.name}] ${opts(s, [], ['rotation_distance', 'gear_ratio', 'full_steps_per_rotation', 'microsteps']).join(' · ') || 'no rotation_distance'}`);
+  // Which of the printer's Z drives this is, with its maker's own way of writing it (e.g. 40 with gear_ratio 9:1).
+  let drive: ZDrive | null = null;
+  try {
+    drive = st.printer ? zDriveOf(files, st.printer, st.hw.zDrive) : null;
+  } catch {
+    drive = null; // a pick this build doesn't have: the generator already refused it
+  }
+  if (drive) zdrive.unshift(zDriveLine(drive));
 
   const probe: string[] = [];
   const zEnd = by.get('stepper_z')?.options.endstop_pin;

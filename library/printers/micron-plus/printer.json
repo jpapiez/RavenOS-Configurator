@@ -2,7 +2,7 @@
  "id": "micron-plus",
  "name": "Micron+",
  "manufacturer": "PrintersForAnts",
- "description": "Small CoreXY with a flying gantry on four Z motors (quad gantry level). 180 mm bed. The kit has no hotend: pick yours in Hardware. Klicky dock positions go in printer.cfg before Z can home.",
+ "description": "Small CoreXY with a flying gantry on four Z motors (quad gantry level). 180 mm bed. The kit has no hotend: pick yours in Hardware. Klicky dock positions go in printer.cfg before Z can home. Z drive: the kits’ Nema 17 belt drive, or G2Z (Galileo 2 Z gearboxes, 180 build only); pick yours in Hardware.",
  "documentationLink": "https://github.com/PrintersForAnts/Micron",
  "image": "photo.png",
  "kinematics": "corexy",
@@ -14,6 +14,24 @@
    "z": 165
   }
  },
+ "zDrives": [
+  {
+   "id": "nema-17",
+   "title": "Nema 17 belt drive (LDO and Formbot kits)",
+   "rotationDistance": 8,
+   "form": "32 with gear_ratio 64:16",
+   "source": "https://github.com/PrintersForAnts/Micron/blob/73c9952366f5961e6c320f7e6257c64868fcd0d2/Firmware/printer.cfg"
+  },
+  {
+   "id": "g2z",
+   "title": "G2Z (Galileo 2 Z gearboxes, an official PrintersForAnts R1 Z-drive option)",
+   "rotationDistance": 4.444444,
+   "form": "40 with gear_ratio 9:1",
+   "microsteps": 32,
+   "sizes": ["180"],
+   "source": "https://github.com/JaredC01/Galileo2/blob/98f8a37944d7277cd37231776400553cc402219f/README.md#klipper-settings-for-g2-z-drivers-g2z"
+  }
+ ],
  "speedLimits": {
   "basic": {
    "velocity": 200,
@@ -58,7 +76,7 @@
    },
    {
     "axis": "z",
-    "axisDescription": "Z, front left (32 mm pulley through 64:16 = 8 mm per motor turn)",
+    "axisDescription": "Z, front left",
     "driver": "LDO-TMC2209",
     "stepper": "generic",
     "current": 0.8,
@@ -67,7 +85,7 @@
    },
    {
     "axis": "z1",
-    "axisDescription": "Z1, rear left (32 mm pulley through 64:16 = 8 mm per motor turn)",
+    "axisDescription": "Z1, rear left",
     "driver": "LDO-TMC2209",
     "stepper": "generic",
     "current": 0.8,
@@ -75,7 +93,7 @@
    },
    {
     "axis": "z2",
-    "axisDescription": "Z2, rear right (32 mm pulley through 64:16 = 8 mm per motor turn)",
+    "axisDescription": "Z2, rear right",
     "driver": "LDO-TMC2209",
     "stepper": "generic",
     "current": 0.8,
@@ -83,7 +101,7 @@
    },
    {
     "axis": "z3",
-    "axisDescription": "Z3, front right (32 mm pulley through 64:16 = 8 mm per motor turn)",
+    "axisDescription": "Z3, front right",
     "driver": "LDO-TMC2209",
     "stepper": "generic",
     "current": 0.8,
@@ -98,7 +116,8 @@
     "rotationDistance": 0
    }
   ],
-  "board": "ldo-leviathan-12"
+  "board": "ldo-leviathan-12",
+  "zDrive": "nema-17"
  },
  "frame": {
   "sections": [

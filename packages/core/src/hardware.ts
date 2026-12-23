@@ -98,7 +98,7 @@ export type HeadField =
   | 'hotendFan'
   | 'xAccelerometer'
   | 'yAccelerometer';
-export type PrinterField = 'controllerFan' | 'chamberLighting' | 'chamberAirFilter' | 'toolheadAlignmentSystem' | 'performanceMode' | 'stealthchop' | 'standstillStealth';
+export type PrinterField = 'zDrive' | 'controllerFan' | 'chamberLighting' | 'chamberAirFilter' | 'toolheadAlignmentSystem' | 'performanceMode' | 'stealthchop' | 'standstillStealth';
 
 export interface HwHead {
   hotend?: string;
@@ -118,6 +118,8 @@ export interface HwHead {
 }
 export interface HwState {
   heads: HwHead[];
+  /** The printer's Z-drive option (printer-definition zDrives); missing = the printer's stock one. */
+  zDrive?: string;
   controllerFan?: string;
   chamberLighting: HwRef | null;
   chamberAirFilter: HwRef | null;
@@ -247,6 +249,7 @@ export function fromPrinterDefaults(raw: unknown, heads: Head[]): HwState {
   };
   return {
     heads: heads.map((_, i) => one(list[i] ?? list[0], i)),
+    ...(typeof d.zDrive === 'string' ? { zDrive: d.zDrive } : {}),
     controllerFan: idOf(d.controllerFan),
     performanceMode: false,
     stealthchop: false,

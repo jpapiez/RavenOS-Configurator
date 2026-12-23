@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later · Copyright (C) 2026 ECOM Extensions Pty Ltd
+import { validZDrives } from './z-drive.js';
+import type { ZDrive } from './library-parts.js';
 /**
  * Step 9 · Printer: the printer library (library/printers) as our screens use it.
  */
@@ -41,6 +43,8 @@ export interface LibraryPrinter {
   draw?: DrawKind;
   /** Photo in the app itself, for a printer that isn't in the library yet. */
   img?: string;
+  /** The maker's Z-drive options the app can write (Hardware: per build size, zDrivesFor). */
+  zDrives?: ZDrive[];
 }
 
 export interface Brand {
@@ -104,6 +108,7 @@ export function printersFromDefs(list: unknown): LibraryPrinter[] {
       inLibrary: true,
       releaseDate: typeof p.releaseDate === 'string' ? p.releaseDate : undefined,
       ...(typeof p.wiringGuideLink === 'string' && /^https:\/\//.test(p.wiringGuideLink) ? { wiringGuide: p.wiringGuideLink } : {}),
+      ...(Array.isArray(p.zDrives) && p.zDrives.length ? { zDrives: validZDrives(p.zDrives) } : {}),
     });
   }
   return out;

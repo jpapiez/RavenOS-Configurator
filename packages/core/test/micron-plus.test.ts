@@ -9,9 +9,11 @@ import { slotLookup } from '../src/config-writer.js';
 import { fromPrinterDefaults } from '../src/hardware.js';
 import { hwDefaultsFromData } from '../src/hw-lists.js';
 import { motorsFromDefaults } from '../src/motion.js';
+import { buildChecks } from '../src/build-check.js';
+import { zDriveOf, zDrivesFor } from '../src/z-drive.js';
 import { FILES } from './library.js';
 
-function write(id: string, size: string, hotend?: string): string {
+function write(id: string, size: string, hotend?: string, zDrive?: string): string {
   const d = hwDefaultsFromData(FILES, id) as { toolheads: { toolboard?: string }[]; rails: { axis: string }[]; board: string };
   const tb = d.toolheads[0]?.toolboard ?? null;
   const tbDriver = tb ? (JSON.parse(FILES[`configuration/boards/${tb}/board-definition.json`]!).integratedDrivers?.extruder as string) : undefined;
@@ -19,6 +21,7 @@ function write(id: string, size: string, hotend?: string): string {
   const motors = motorsFromDefaults(d.rails, { toolboards: [tb], toolboardDrivers: [tbDriver], slots, idex: false, performanceMode: false });
   const hw = fromPrinterDefaults(d, ['T0']);
   if (hotend) hw.heads[0]!.hotend = hotend;
+  if (zDrive) hw.zDrive = zDrive;
   const g = ravenFiles(
     {
       files: FILES,
@@ -82,6 +85,27 @@ describe('PrintersForAnts Micron+ from its library defaults', () => {
       expect(Number(s.rotation_distance) / ratio, z).toBe(8);
     }
   });
+  it('Z drive: the kits’ Nema 17 belt drive by default; G2Z (Galileo 2 gearboxes) as its maker publishes it, 180 only', () => {
+    expect(fromPrinterDefaults(hwDefaultsFromData(FILES, 'micron-plus'), ['T0']).zDrive).toBe('nema-17');
+    const g = write('micron-plus', '180', 'dragon-high-flow', 'g2z');
+    for (const z of ['z', 'z1', 'z2', 'z3']) {
+      expect(sec(g, `stepper_${z}`), z).toMatchObject({ rotation_distance: '4.444444', microsteps: '32' });
+      // Galileo 2's README: rotation_distance 40 with gear_ratio 9:1, written as the one effective value.
+      expect(Math.abs(Number(sec(g, `stepper_${z}`).rotation_distance) - 40 / 9)).toBeLessThan(1e-6);
+      expect(sec(g, `stepper_${z}`).gear_ratio).toBeUndefined();
+    }
+    const p = JSON.parse(FILES['configuration/printers/micron-plus/printer-definition.json']!);
+    expect(zDrivesFor(p.zDrives, '180').map((d) => d.id)).toEqual(['nema-17', 'g2z']);
+    expect(zDrivesFor(p.zDrives, '120').map((d) => d.id)).toEqual(['nema-17']);
+    expect(() => zDriveOf(FILES, { id: 'micron-plus', size: '120' }, 'g2z')).toThrow(/isn’t made for the 120 build/);
+    expect(zDriveOf(FILES, { id: 'micron-plus', size: '180' }, undefined)?.id).toBe('nema-17'); // saved progress from before the choice
+  });
+  it('the Z drive build check names the drive and its maker’s own form', () => {
+    const st = { printer: { id: 'micron-plus', size: '180' }, main: { id: 'ldo-leviathan-12' }, motors: [], hw: { heads: [], zDrive: 'g2z' } };
+    const lines = buildChecks(FILES, st, write('micron-plus', '180', 'dragon-high-flow', 'g2z')).find((c) => c.id === 'zdrive')!.lines;
+    expect(lines[0]).toBe('Z drive: G2Z (Galileo 2 Z gearboxes, an official PrintersForAnts R1 Z-drive option) · as its maker writes it: rotation_distance 40 with gear_ratio 9:1');
+    expect(lines[1]).toMatch(/^\[stepper_z\] rotation_distance 4\.444444 · microsteps 32/);
+  });
   it('the bed thermistor on the Leviathan’s bed input (PA2) with its 2200 Ω pull-up', () => {
     expect(sec(t, 'heater_bed')).toMatchObject({ sensor_pin: 'heater_bed_sensor_pin', pullup_resistor: '2200', max_power: '1' });
     expect(t).toMatch(/^\s+heater_bed_sensor_pin=PA2,/m);
@@ -89,6 +113,9 @@ describe('PrintersForAnts Micron+ from its library defaults', () => {
   });
   it('LDO HV drivers on A/B, Klicky on the Nitehawk with the dock still to be filled in', () => {
     expect(sec(t, 'tmc5160 stepper_x')).toMatchObject({ run_current: '0.8', sense_resistor: '0.075' });
+    // The Leviathan's drivers share a software SPI bus (PE12-14): an SPI driver needs all three pins, not only cs_pin.
+    for (const a of ['x', 'y']) expect(sec(t, `tmc5160 stepper_${a}`)).toMatchObject({ spi_software_mosi_pin: 'stepper_spi_mosi_pin', spi_software_miso_pin: 'stepper_spi_miso_pin', spi_software_sclk_pin: 'stepper_spi_sclk_pin' });
+    expect(t).toMatch(/^\s+stepper_spi_mosi_pin=PE14,/m);
     expect(sec(t, 'probe')).toMatchObject({ pin: '^toolboard_t0:probe_pin', x_offset: '0', y_offset: '27.5' });
     expect(t).toContain('[raven_dock_probe]');
     expect(sec(t, 'gcode_macro RavenOS').variable_stowable_probe_position_dock).toBe('[]');
