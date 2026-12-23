@@ -121,6 +121,9 @@ describe('PrintersForAnts Micron+ from its library defaults', () => {
     expect(z.wrong![0]).toMatch(/^\[stepper_z2\] moves 0\.4938 mm per motor turn; the G2Z .* moves 4\.4444 mm/);
     expect(z.lines.some((l) => l.startsWith('Wrong: [stepper_z2]'))).toBe(true);
     expect(unconfirmed(checks, checksKey(checks), { heads: [] })).toMatch(/^Not saved: \[stepper_z2\]/);
+    // Klipper's float parser reads 9e0 as 9: still counted twice. A ratio the check can't read refuses too.
+    expect(buildChecks(FILES, st, `${g}\n[stepper_z3]\ngear_ratio: 9e0:1\n`).find((c) => c.id === 'zdrive')!.wrong![0]).toMatch(/^\[stepper_z3\] moves 0\.4938 mm/);
+    expect(buildChecks(FILES, st, `${g}\n[stepper_z3]\ngear_ratio: nine:1\n`).find((c) => c.id === 'zdrive')!.wrong![0]).toMatch(/^\[stepper_z3\] rotation_distance\/gear_ratio can’t be read/);
   });
   it('the bed thermistor on the Leviathan’s bed input (PA2) with its 2200 Ω pull-up', () => {
     expect(sec(t, 'heater_bed')).toMatchObject({ sensor_pin: 'heater_bed_sensor_pin', pullup_resistor: '2200', max_power: '1' });

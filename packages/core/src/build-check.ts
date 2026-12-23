@@ -43,17 +43,20 @@ const PROBE_OPTS = ['serial', 'canbus_uuid', 'x_offset', 'y_offset', 'z_offset']
 const HEATER_PINS = ['heater_pin', 'sensor_pin'];
 const HEATER_OPTS = ['sensor_type', 'pullup_resistor', 'max_temp'];
 
-/** rotation_distance over the gear_ratio stages ("64:16" or "57:11, 2:1"), or null when either can't be read. */
+/** rotation_distance over the gear_ratio stages ("64:16", "57:11, 2:1", "9e0:1" as Klipper's float parser reads them), or null when either can't be read. */
 function effectiveDistance(rd: string | undefined, gear: string | undefined): number | null {
-  const d = Number(rd);
-  if (!rd || !Number.isFinite(d) || d <= 0) return null;
+  const num = (v: string | undefined) => (v !== undefined && v.trim() !== '' ? Number(v.trim()) : NaN);
+  const d = num(rd);
+  if (!Number.isFinite(d) || d <= 0) return null;
   let ratio = 1;
   for (const stage of (gear ?? '').split(',').map((g) => g.trim()).filter(Boolean)) {
-    const m = /^(\d+(?:\.\d+)?)\s*:\s*(\d+(?:\.\d+)?)$/.exec(stage);
-    if (!m || !Number(m[1]) || !Number(m[2])) return null;
-    ratio *= Number(m[1]) / Number(m[2]);
+    const parts = stage.split(':');
+    const [a, b] = parts.map(num);
+    if (parts.length !== 2 || !Number.isFinite(a) || !Number.isFinite(b) || a! <= 0 || b! <= 0) return null;
+    ratio *= a! / b!;
   }
-  return d / ratio;
+  const eff = d / ratio;
+  return Number.isFinite(eff) && eff > 0 ? eff : null;
 }
 
 const sectionOf = (axis: string) => (axis === 'extruder' || /^extruder\d+$/.test(axis) || axis === 'dual_carriage' ? axis : `stepper_${axis}`);
@@ -159,8 +162,11 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
     zdrive.unshift(zDriveLine(drive));
     for (const s of secs.filter((s) => /^stepper_z\d*$/.test(s.name))) {
       const eff = effectiveDistance(s.options.rotation_distance, s.options.gear_ratio);
-      if (eff === null || Math.abs(eff - drive.rotationDistance) <= drive.rotationDistance * 0.005) continue;
-      const line = `[${s.name}] moves ${+eff.toFixed(4)} mm per motor turn; the ${drive.title} Z drive moves ${+drive.rotationDistance.toFixed(4)} mm. Fix rotation_distance/gear_ratio in your config (a kept gear_ratio with this drive's rotation_distance counts the gearing twice), or pick the Z drive you have in Hardware.`;
+      if (eff !== null && Math.abs(eff - drive.rotationDistance) <= drive.rotationDistance * 0.005) continue;
+      const line =
+        eff === null
+          ? `[${s.name}] rotation_distance/gear_ratio can’t be read as a distance per motor turn; the ${drive.title} Z drive moves ${+drive.rotationDistance.toFixed(4)} mm. Fix them in your config, or pick the Z drive you have in Hardware.`
+          : `[${s.name}] moves ${+eff.toFixed(4)} mm per motor turn; the ${drive.title} Z drive moves ${+drive.rotationDistance.toFixed(4)} mm. Fix rotation_distance/gear_ratio in your config (a kept gear_ratio with this drive's rotation_distance counts the gearing twice), or pick the Z drive you have in Hardware.`;
       zdrive.push(`Wrong: ${line}`);
       wrongZ.push(line);
     }
