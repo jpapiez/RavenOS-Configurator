@@ -3,10 +3,9 @@
  * The app's own updates (L6, docs/design-l6-app-updater.md): one line at the top when a newer version is out, and the
  * version + the update ring at the foot of the sidebar. Nothing is downloaded before Install is pressed.
  */
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState } from 'react';
 import type { AppRelease } from '@r3dtech/core';
 import type { AppUpdateAccess, AppUpdateStep } from './host';
-import { onPrivacy, privacyOn, setPrivacy } from './privacy';
 
 export interface AppUpdateState {
   version: string;
@@ -160,26 +159,12 @@ export function AppVersion({ u, label }: { u: AppUpdateState | null; label: stri
     const t = setTimeout(() => setAsked(false), 5000);
     return () => clearTimeout(t);
   }, [asked, checking]);
-  const blur = useSyncExternalStore(onPrivacy, privacyOn);
   const tip = u?.release ? 'Updates available' : 'Check for updates';
   return (
     <div className="sidefoot">
       <span className="sf-text" role="status">
         {asked && u ? (checking ? 'Checking…' : u.answer) : `${u?.version ? `v${u.version} · ` : ''}${label}`}
       </span>
-      <button
-        className={`blurbtn${blur ? ' on' : ''}`}
-        aria-pressed={blur}
-        aria-label="Blur private info"
-        data-tip={blur ? 'Private info is blurred. Click to show it again.' : 'Blur IP addresses, the Wi-Fi name and passwords, for filming or screenshots.'}
-        onClick={() => setPrivacy(!blur)}
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M2.5 12C5 7.5 8.5 5.5 12 5.5s7 2 9.5 6.5c-2.5 4.5-6 6.5-9.5 6.5S5 16.5 2.5 12z" />
-          <circle cx="12" cy="12" r="2.8" />
-          {blur && <path d="M4 20L20 4" />}
-        </svg>
-      </button>
       {u && (
         <button
           className={`updring${u.release ? ' has' : ''}${checking ? ' busy' : ''}`}

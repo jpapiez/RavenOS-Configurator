@@ -4,11 +4,9 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { detectHost } from './host';
 import './styles.css';
-import { installPrivacy } from './privacy';
 import { installTooltips } from './tooltips';
 
 installTooltips();
-installPrivacy();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

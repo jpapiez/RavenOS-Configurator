@@ -1081,12 +1081,6 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
 .appupd progress { width: 12rem; accent-color: var(--accent) }
 .appupd .au-pct { font-variant-numeric: tabular-nums }
 .appupd .au-notes { margin-top: .75rem; max-height: 14rem; overflow: auto; white-space: pre-wrap; line-height: 1.5 }
-/* Blur for filming (privacy.ts) */
-.blurbtn { margin: -.125rem 0 -.125rem auto; width: 1.5rem; height: 1.5rem; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; flex-shrink: 0 }
-.blurbtn:hover { color: var(--text) } .blurbtn.on { color: var(--accent) }
-.blurbtn svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round }
-::highlight(priv) { color: transparent; text-shadow: 0 0 .7rem rgba(225, 225, 225, .95) }
-.priv :is(#b-ssid, #b-wpw, #b-pw, #b-key, #pw-in, [id^='b-ip-'], input[type='password'], [data-priv]) { filter: blur(.45rem) }
 .sf-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 /* Update ring: bold outer ring, full green centre; pulses while a newer version is out */
 .updring { width: 1.25rem; height: 1.25rem; padding: 0; flex-shrink: 0; border-radius: 50%; border: .1875rem solid var(--accent); background: radial-gradient(circle, var(--accent) 0 .25rem, transparent .3rem); cursor: pointer }

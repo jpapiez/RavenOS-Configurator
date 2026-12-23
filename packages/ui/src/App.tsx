@@ -16,7 +16,6 @@ import { Configure } from './Configure';
 import { Welcome } from './Welcome';
 import { AdminPasswordBox } from './AdminPasswordBox';
 import { AppUpdateBar, AppVersion, useAppUpdate } from './AppUpdate';
-import { setPrivateWifi } from './privacy';
 import { FlashBar, FlashDialog, useFlashNotice } from './FlashNotice';
 import { buildQuestion, type BuildRecord } from './build-record';
 import { STEPS, STEP_COUNT, neighbour, showWelcomeOnStart, stepOf, type ScreenId } from './steps';
@@ -94,9 +93,6 @@ export function App({ host }: { host: Host }) {
     void links.initial().then((l) => l && open(l));
     return links.on((l) => void open(l));
   }, [host]);
-
-  const wifiName = settings?.wifiSsid || (resume && resume !== 'ask' && resume.settings?.wifiSsid) || '';
-  useEffect(() => setPrivateWifi(wifiName), [wifiName]);
 
   useEffect(() => {
     if (resume !== 'ask') return;
