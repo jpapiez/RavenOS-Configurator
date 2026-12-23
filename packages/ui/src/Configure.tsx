@@ -652,34 +652,18 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
     } catch (e) {
       return fail(0, e);
     }
-    setSave({ state: 'saving', stage: 1, backup });
-    let results;
-    try {
-      const L = saveLists(Array.isArray(files) ? files : [], fileOw, fileIg, merged);
-      results = await host.pi.ravenSave(pi.address, { ...ravenState, ...(confirmed ? { confirmed } : {}) }, L.overwriteFiles, L.skipFiles, L.mergedFiles, !newInstall, { addons, useOurs: ownUseOurs });
-    } catch (e) {
-      // e.g. the build checks changed on the printer since you ticked them: show the checks as they are now.
-      refreshChecks();
-      return fail(1, e, backup);
-    }
-    setSave({ state: 'saving', stage: 2, backup, results });
-    setUseOurs([]); // written: the app's value is now the merge base
-    let own;
-    try {
-      own = await host.pi.writeOwnFiles(pi.address, addons, ownUseOurs);
-      setOwnUseOurs([]);
-    } catch (e) {
-      return fail(2, e, backup);
-    }
-    // §2a: the add-ons the hardware needs, one after the other (ravenos-addon.sh). Those by GitHub link
-    // go the same way. A failed one stops here: Klipper isn't restarted on a config whose module is missing.
+    // §2a, provision before activation: the add-ons the hardware needs go on first, one after the other (ravenos-addon.sh,
+    // GitHub-linked ones the same way). That only puts their files on the Pi (the installer never edits printer.cfg and
+    // keeps a config folder that's there): nothing includes them before the config below is written, and Klipper isn't
+    // restarted. So the build checks read an MMU unit's config as the save will include it. A failed one stops here,
+    // with none of your configuration written.
     const plugins = willInstall(addons, (hw?.heads ?? []).map((h) => h.probe), motorDrivers);
     let rows: AddonRow[] = plugins.map((x) => ({ name: x.name, state: 'waiting' }));
     const setRow = (n: number, patch: Partial<AddonRow>) => {
       rows = rows.map((r, i) => (i === n ? { ...r, ...patch } : r));
       setSave((s) => ({ ...s, addons: rows }));
     };
-    setSave({ state: 'saving', stage: 3, backup, results, own, addons: rows });
+    setSave({ state: 'saving', stage: 1, backup, addons: rows });
     let addonChanged = false;
     for (const [n, x] of plugins.entries()) {
       setRow(n, { state: 'installing' });
@@ -690,9 +674,28 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
         if (r === 'installed') addonChanged = true;
       } catch (e) {
         setRow(n, { state: 'failed', line: undefined });
-        return fail(3, new Error(`${x.name}: ${e instanceof Error ? e.message : String(e)} · your files are saved, Klipper was not restarted. Save again to retry.`), backup);
+        return fail(1, new Error(`${x.name}: ${e instanceof Error ? e.message : String(e)} · none of your configuration was written, Klipper was not restarted. Save again to retry.`), backup);
       }
     }
+    // The config and your own files in one step, both from the plan the build checks were made of (raven-save checks
+    // it against your confirmation, then writes exactly that).
+    setSave({ state: 'saving', stage: 2, backup, addons: rows });
+    let results;
+    let own;
+    try {
+      const L = saveLists(Array.isArray(files) ? files : [], fileOw, fileIg, merged);
+      const r = await host.pi.ravenSave(pi.address, { ...ravenState, ...(confirmed ? { confirmed } : {}) }, L.overwriteFiles, L.skipFiles, L.mergedFiles, !newInstall, { addons, useOurs: ownUseOurs });
+      results = r.files;
+      own = r.own ?? { written: [], removed: [], skipped: [], printerCfg: 'unchanged' as const };
+    } catch (e) {
+      // e.g. the build checks changed on the printer since you ticked them (or an add-on just brought new files): show
+      // the checks as they are now.
+      refreshChecks();
+      return fail(2, e, backup);
+    }
+    setUseOurs([]); // written: the app's value is now the merge base
+    setOwnUseOurs([]);
+    setSave({ state: 'saving', stage: 3, backup, results, own, addons: rows });
     // A4: add-ons only for hardware that's used (the TMC4671 plugin) come off once nothing uses them. Config first, then
     // this, then one restart below. "absent" = it was never there: no row, nothing changed.
     for (const id of willRemove(plugins)) {

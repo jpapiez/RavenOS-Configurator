@@ -184,8 +184,9 @@ export async function lastIncludes(mr: Pick<MoonrakerClient, 'dbGet'>): Promise<
  * Write your own files to the Pi (Q348: see planOwnFiles). A folder or file you removed is left alone on the Pi, only its
  * include line goes.
  */
-export async function writeOwnFiles(mr: OwnMr, s: AddonState, useOurs: string[] = []): Promise<OwnWriteResult> {
-  const plan = await planOwnFiles(mr, s, useOurs);
+export async function writeOwnFiles(mr: OwnMr, s: AddonState, useOurs: string[] = [], planned?: OwnPlan): Promise<OwnWriteResult> {
+  // `planned`: the plan the build checks were made of (the save writes exactly that, never a re-read of the Pi).
+  const plan = planned ?? (await planOwnFiles(mr, s, useOurs));
   const out: OwnWriteResult = { written: [], removed: [], skipped: plan.skipped, printerCfg: 'unchanged', ...(plan.notes.length ? { kept: plan.notes } : {}) };
   // The lines the last save wrote: a removed or renamed folder's / file's include goes (the folder or file itself stays, untouched).
   const last = await lastIncludes(mr);

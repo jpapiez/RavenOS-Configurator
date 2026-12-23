@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { buildChecks, checksKey, unconfirmed } from '../src/build-check.js';
 import { checksAfter, effectiveConfig, filesAfter } from '../src/config-save.js';
 import { emptyAddons } from '../src/addons.js';
-import { OWN_SAVED_DB_KEY, ownPrint } from '../src/own-files.js';
+import { OWN_SAVED_DB_KEY, ownPrint, planOwnFiles, writeOwnFiles } from '../src/own-files.js';
 import type { ConfigFile } from '../src/summary.js';
 import { FILES } from './library.js';
 
@@ -163,7 +163,8 @@ describe('build checks bind what Klipper will actually do', () => {
     const none = { overwriteFiles: [], skipFiles: [], mergedFiles: [] };
     const addons = { ...emptyAddons(), macros: [{ name: 'mine', dir: 'mine', files: [{ name: 'z.cfg', text: '[stepper_z]\nrotation_distance: 2\n' }] }] };
     const st = { ...ST, printer: { id: 'x' } } as never;
-    expect(zLine(await checksAfter(mr as never, FILES, st, rows, none, { addons, useOurs: [] }))).toBe('[stepper_z] rotation_distance 2');
+    const plan = await planOwnFiles(mr as never, addons, []);
+    expect(zLine(await checksAfter(mr as never, FILES, st, rows, none, { addons, useOurs: [], plan }))).toBe('[stepper_z] rotation_distance 2');
     // Without your files' writer the folder isn't included: no Z value at all.
     expect(zLine(await checksAfter(mr as never, FILES, st, rows, none))).toBe('[stepper_z] no rotation_distance');
   });
@@ -181,3 +182,68 @@ describe('build checks bind what Klipper will actually do', () => {
     expect(unconfirmed(b, checksKey(a), ST.hw)).toMatch(/changed since you confirmed/);
   });
 });
+
+describe('the save writes what was checked', () => {
+  const top = '[include RavenOS.cfg]\n';
+  const fake = (pi: Record<string, string>) => ({
+    pi,
+    up: [] as string[],
+    downloadText: async (_r: string, p: string) => {
+      if (!(p in pi)) throw Object.assign(new Error('404'), { status: 404 });
+      return pi[p]!;
+    },
+    listFiles: async () => Object.keys(pi).map((path) => ({ path, modified: 0, size: 0 })),
+    dbGet: async (_ns: string, k: string) => (k === OWN_SAVED_DB_KEY ? { 'mine/z.cfg': ownPrint('[stepper_z]\nrotation_distance: 4') } : null),
+    dbSet: async () => {},
+    deleteFile: async () => {},
+    async uploadFile(_r: string, p: string, t: string) {
+      this.up.push(p);
+      pi[p] = t;
+    },
+  });
+  const rows: ConfigFile[] = [{ fileName: 'printer.cfg', state: 'unchanged', diff: null, newContent: top }, { fileName: 'RavenOS.cfg', state: 'unchanged', diff: null, newContent: RAVENOS }];
+  const none = { overwriteFiles: [], skipFiles: [], mergedFiles: [] };
+  const addons = { ...emptyAddons(), macros: [{ name: 'mine', dir: 'mine', files: [{ name: 'z.cfg', text: '[stepper_z]\nrotation_distance: 2\n' }] }] };
+  const st = { ...ST, printer: { id: 'x' } } as never;
+  const checks = async (mr: ReturnType<typeof fake>) => {
+    const plan = await planOwnFiles(mr as never, addons, []);
+    return { plan, c: await checksAfter(mr as never, FILES, st, rows, none, { addons, useOurs: [], plan }) };
+  };
+
+  it('a file of yours edited on the printer after you confirmed: the save’s fresh plan differs, so it refuses', async () => {
+    const mr = fake({ 'printer.cfg': top, 'RavenOS.cfg': RAVENOS, 'mine/z.cfg': '[stepper_z]\nrotation_distance: 4' });
+    const before = await checks(mr);
+    mr.pi['mine/z.cfg'] = '[stepper_z]\nrotation_distance: 5'; // edited in Mainsail: kept by the writer, not replaced
+    const now = await checks(mr);
+    expect(now.c.find((c) => c.id === 'zdrive')!.lines[0]).toMatch(/^\[stepper_z\] rotation_distance 5/);
+    expect(unconfirmed(now.c, checksKey(before.c), ST.hw)).toMatch(/changed since you confirmed/);
+  });
+
+  it('the writer writes the checked plan, not a new read of the printer', async () => {
+    const mr = fake({ 'printer.cfg': top, 'RavenOS.cfg': RAVENOS, 'mine/z.cfg': '[stepper_z]\nrotation_distance: 4' });
+    const { plan } = await checks(mr);
+    mr.pi['mine/z.cfg'] = 'changed after the check';
+    await writeOwnFiles(mr as never, addons, [], plan);
+    expect(mr.pi['mine/z.cfg']).toBe('[stepper_z]\nrotation_distance: 2\n');
+  });
+
+  it('first install: an add-on’s config isn’t on the Pi yet, so the save refuses until the add-on is installed (it goes first)', () => {
+    const cfg = '[include RavenOS.cfg]\n[include bigtreetech-mms/mms/mms.cfg]\n';
+    const pi: Record<string, string> = { 'printer.cfg': cfg, 'RavenOS.cfg': RAVENOS };
+    expect(effectiveConfig(cfg, (p) => pi[p] ?? null, Object.keys(pi)).unresolved).toEqual(['bigtreetech-mms/mms/mms.cfg']);
+    pi['bigtreetech-mms/mms/mms.cfg'] = '[mcu mms]\n'; // the installer copied the maker's config folder
+    expect(effectiveConfig(cfg, (p) => pi[p] ?? null, Object.keys(pi)).unresolved).toEqual([]);
+  });
+
+  it('an absolute include into the config folder and a bracket glob are read like Klipper does', () => {
+    const pi: Record<string, string> = { 'extra.cfg': '[stepper_z]\nrotation_distance: 3', 'timelapse.cfg': '[stepper_z]\nrotation_distance: 6', 'RavenOS.cfg': RAVENOS };
+    const one = effectiveConfig('[include RavenOS.cfg]\n[include /home/pi/printer_data/config/extra.cfg]\n', (p) => pi[p] ?? null, Object.keys(pi));
+    expect(one.unresolved).toEqual([]);
+    expect(zLine(buildChecks(FILES, ST, one.text))).toMatch(/^\[stepper_z\] rotation_distance 3/);
+    const two = effectiveConfig('[include RavenOS.cfg]\n[include ~/printer_data/config/timelapse.cf[g]]\n', (p) => pi[p] ?? null, Object.keys(pi));
+    expect(two.unresolved).toEqual([]);
+    expect(zLine(buildChecks(FILES, ST, two.text))).toMatch(/^\[stepper_z\] rotation_distance 6/);
+    expect(effectiveConfig('[include /etc/elsewhere.cfg]\n', () => null, []).unresolved).toEqual(['/etc/elsewhere.cfg']);
+  });
+});
+const zLine = (c: ReturnType<typeof buildChecks>) => c.find((x) => x.id === 'zdrive')!.lines[0];

@@ -18,8 +18,7 @@ import { autosaveBlock, writeTopPrinterCfg } from './config-top.js';
 import { BRUSH_HEAD_OLD, CHAMBER_HEAD_OLD, brushTemplate, freshLayout, chamberTemplate, cpapLive, cpapTemplate, hasCpapPins, updateCpap, blockRegion, type CpapPin, dropSensorPins, ledTemplate, mergeBase, mergeBlock, printChoices, pullBlockLines, type BlockNote, type BlockSection } from './printer-block.js';
 import { dropGoneParts } from './gone-parts.js';
 import { parseCfg } from './klipper-cfg.js';
-import { includesOf } from './printer-detect.js';
-import { lastIncludes, planOwnFiles, withOwnIncludes } from './own-files.js';
+import { lastIncludes, planOwnFiles, withOwnIncludes, type OwnPlan } from './own-files.js';
 import type { AddonState } from './addons.js';
 import { buildChecks, type BuildCheck } from './build-check.js';
 import { printerFrame } from './printer-frames.js';
@@ -445,13 +444,36 @@ function globRe(glob: string): RegExp {
 /** The files an include line names: a glob's matches in `list` (sorted, as Klipper does), else the one path. */
 const includeTargets = (path: string, list: string[] | undefined): string[] | null =>
   GLOB.test(path) ? (list ? list.filter((p) => globRe(path).test(p)).sort() : null) : [path];
-/** An include line includesOf can't resolve (it climbs above config/): its raw name, to report as unread. */
-const rawInclude = (line: string): string | undefined => /^\s*\[include\s+([^\]\s]+)\s*\]/.exec(line.replace(/[#;].*$/, ''))?.[1];
+const INCLUDE_LINE = /^\[include\s+(\S(?:.*\S)?)\s*\]\s*$/;
+/**
+ * Where an include line points, as a path under config/: relative to the including file, or through the printer's config
+ * folder when written absolute (/home/<user>/printer_data/config/…, ~/printer_data/config/…). A glob's brackets stay
+ * whole ("timelapse.cf[g]"). undefined = not an include line; path null = outside config/ (raw: as written).
+ */
+function includePath(line: string, file: string): { path: string | null; raw: string } | undefined {
+  const m = INCLUDE_LINE.exec(line.replace(/(^|\s)[#;].*$/, '').trim());
+  if (!m || /^\s/.test(line)) return undefined;
+  const raw = m[1]!;
+  const root = /^(?:~|\/home\/[^/]+)\/printer_data\/config\/(.*)$/.exec(raw);
+  if (!root && /^[/~]/.test(raw)) return { path: null, raw };
+  const p = root ? root[1]! : (file.includes('/') ? file.slice(0, file.lastIndexOf('/') + 1) : '') + raw;
+  const parts: string[] = [];
+  for (const x of p.split('/')) {
+    if (!x || x === '.') continue;
+    if (x === '..') {
+      if (!parts.length) return { path: null, raw };
+      parts.pop();
+    } else parts.push(x);
+  }
+  return { path: parts.join('/'), raw };
+}
+/** The include paths (under config/) in one file's text. */
+const includesIn = (text: string, file: string): string[] => text.split(/\r?\n/).flatMap((l) => (includePath(l, file)?.path ? [includePath(l, file)!.path!] : []));
 
 /**
  * printer.cfg with its includes put in place (as Klipper reads it) and its SAVE_CONFIG block last. `read` gives an
  * included file's text by its path under config/ (null = not readable: listed in `unresolved`). An include is
- * relative to the file that has it (includesOf). A glob is expanded over `list` (the paths under config/ after the
+ * relative to the file that has it (includePath). A glob is expanded over `list` (the paths under config/ after the
  * save); without a list it's unresolved. Loops and includes outside config/ are unresolved.
  */
 export function effectiveConfig(top: string, read: (path: string) => string | null, list?: string[]): { text: string; unresolved: string[] } {
@@ -461,17 +483,15 @@ export function effectiveConfig(top: string, read: (path: string) => string | nu
     text
       .split(/\r?\n/)
       .map((l) => {
-        const [path] = includesOf(l, file);
-        if (path === undefined) {
-          const raw = rawInclude(l);
-          if (raw !== undefined) miss(raw);
-          return raw === undefined ? l : '';
-        }
+        const inc = includePath(l, file);
+        if (!inc) return l;
+        if (inc.path === null) return miss(inc.raw), '';
+        const path = inc.path;
         const targets = includeTargets(path, list);
         if (!targets) return miss(path), '';
         return targets
           .map((t) => {
-            const body = seen.includes(t) || seen.length > 4 ? null : read(t);
+            const body = seen.includes(t) || seen.length > 32 ? null : read(t);
             if (body === null) return miss(t), '';
             return expand(body.replace(/^#\*#.*$/gm, ''), t, [...seen, t]);
           })
@@ -491,13 +511,13 @@ export async function readIncludes(mr: Pick<Mr, 'downloadText' | 'listFiles'>, t
   let list: string[] | undefined;
   const paths = async () =>
     (list ??= [...new Set([...(await mr.listFiles('config')).map((e) => e.path), ...Object.keys(have)])].filter((p) => have[p] !== null));
-  const queue = [...includesOf(top, 'printer.cfg'), ...Object.entries(have).flatMap(([p, t]) => (t ? includesOf(t, p) : []))];
+  const queue = [...includesIn(top, 'printer.cfg'), ...Object.entries(have).flatMap(([p, t]) => (t ? includesIn(t, p) : []))];
   for (let n = 0; queue.length && n < 60; n++) {
     const inc = queue.shift()!;
     for (const path of includeTargets(inc, GLOB.test(inc) ? await paths() : undefined) ?? []) {
       if (path in out) continue;
       out[path] = await readConfigText(mr, path);
-      if (out[path]) queue.push(...includesOf(out[path]!, path));
+      if (out[path]) queue.push(...includesIn(out[path]!, path));
     }
   }
   return { files: out, list: await paths() };
@@ -705,13 +725,15 @@ export async function planRavenSave(
   lists: SaveLists = { overwriteFiles: [], skipFiles: [], mergedFiles: [] },
   /** Your own files as the save writes them next (the checks include them). */
   own?: OwnSave,
-): Promise<{ rows: ConfigFile[]; missing: string[]; editable: boolean; blockNotes: BlockNote[]; checks: BuildCheck[] }> {
+): Promise<{ rows: ConfigFile[]; missing: string[]; editable: boolean; blockNotes: BlockNote[]; checks: BuildCheck[]; ownPlan?: OwnPlan }> {
   const [serials, mem, ravenosOnDisk, topOnDisk] = await Promise.all([piSerials(mr), readMemory(mr), readConfigText(mr, RAVENOS_CFG), readConfigText(mr, 'printer.cfg')]);
   const autotune = motorDb ? parseMotorDb(motorDb) : null;
   const gen = ravenFiles({ files, printer: s.printer, hw: s.hw, motors: s.motors, main: s.main, toolboards: s.toolboards, ...(s.extras?.length ? { extras: s.extras } : {}), serials, canInterface: s.canInterface, editable: mem.editable, autotune }, topOnDisk, s.ownIncludes, { lastTop: mem.lastSaved['printer.cfg'] ?? null, useOurs: s.useOurs ?? [] });
   const planned = reviewFiles({ ravenos: gen.ravenos.text, top: gen.top.text, topBase: gen.top.base }, { ravenos: ravenosOnDisk, top: topOnDisk }, mem);
-  const checks = await checksAfter(mr, files, s, planned, lists, own);
-  return { rows: planned, missing: gen.ravenos.missing, editable: mem.editable, blockNotes: gen.notes, checks };
+  // Your own files' plan, made once: the checks are of it and the save writes it (writeOwnFiles(…, ownPlan)).
+  const ownPlan = own ? await planOwnFiles(mr, own.addons, own.useOurs) : undefined;
+  const checks = await checksAfter(mr, files, s, planned, lists, own && ownPlan ? { ...own, plan: ownPlan } : undefined);
+  return { rows: planned, missing: gen.ravenos.missing, editable: mem.editable, blockNotes: gen.notes, checks, ...(ownPlan ? { ownPlan } : {}) };
 }
 
 /** Your own files (add-ons, macros) as the save then writes them: their writer runs right after the config's. */
@@ -731,11 +753,11 @@ export async function checksAfter(
   s: RavenSaveState,
   rows: ConfigFile[],
   lists: SaveLists,
-  own?: OwnSave,
+  own?: OwnSave & { plan: OwnPlan },
 ): Promise<BuildCheck[]> {
   const after = filesAfter(rows, lists);
   if (own) {
-    const plan = await planOwnFiles(mr, own.addons, own.useOurs);
+    const plan = own.plan;
     for (const u of plan.uploads) after[u.path] = u.text;
     for (const p of plan.deletes) after[p] = null;
     if (after['printer.cfg'] != null) after['printer.cfg'] = withOwnIncludes(after['printer.cfg'], own.addons, await lastIncludes(mr));

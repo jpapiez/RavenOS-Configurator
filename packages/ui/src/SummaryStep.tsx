@@ -819,6 +819,8 @@ export function SummaryStep(p: SummaryProps) {
         : 'so Klipper loads the new files (never during a print)';
   const STAGES: [string, string, boolean?][] = [
     ['Back up to this PC', p.save.backup ? `→ ${p.save.backup}` : 'your printer’s backup folder'],
+    // First: an add-on's files are on the Pi before the config that includes them is checked and written.
+    ['Install the add-ons', addonStage(p.plugins, p.save.addons)],
     [
       `Write ${files.length} config files`,
       p.save.results
@@ -826,7 +828,6 @@ export function SummaryStep(p: SummaryProps) {
         : `${files.map((f) => f.fileName).join(' · ')} · each old file is kept next to it as <name>-<date>.cfg (last 5)`,
     ],
     ['Write your own files', ownStage()],
-    ['Install the add-ons', addonStage(p.plugins, p.save.addons)],
     [p.save.restart === 'printing' ? 'Restart Klipper after the print' : 'Restart Klipper', restartLine],
     ['Ready for the reboot', 'the next step reboots the Pi and checks every board'],
   ];

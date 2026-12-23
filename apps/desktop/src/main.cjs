@@ -685,7 +685,8 @@ ipcMain.handle('raven-files', async (e, address, st, lists, own) => {
   // Q562 same-output test: the choices as the app built them, for scripts/same-output.mjs (dev only, off by default).
   if (process.env.R3DTECH_DUMP_STATE) await fs.promises.writeFile(process.env.R3DTECH_DUMP_STATE, JSON.stringify(st, null, 1)).catch(() => {});
   const L = lists ? { overwriteFiles: lists.overwriteFiles ?? [], skipFiles: lists.skipFiles ?? [], mergedFiles: lists.mergedFiles ?? [] } : undefined;
-  return core.planRavenSave(mrFor(address, 15000), await libraryData.files(), st, (await autotuneMotors(checkedHost(address), e.sender))?.text ?? null, L, ownSave(own));
+  const { ownPlan: _plan, ...r } = await core.planRavenSave(mrFor(address, 15000), await libraryData.files(), st, (await autotuneMotors(checkedHost(address), e.sender))?.text ?? null, L, ownSave(own));
+  return r;
 });
 /** Confirm and save: back up next to each file and write; works while printing (only the restart waits). */
 ipcMain.handle('raven-save', async (e, address, st, overwriteFiles, skipFiles, mergedFiles, backups, own) => {
@@ -700,12 +701,14 @@ ipcMain.handle('raven-save', async (e, address, st, overwriteFiles, skipFiles, m
   const unconfirmed = core.unconfirmed(plan.checks, st.confirmed, st.hw);
   if (unconfirmed) throw new Error(unconfirmed);
   const written = await core.writeRavenFiles(mr, plan.rows, lists, plan.editable, new Date(), { backups: backups !== false });
+  // Your own files right after, from the plan the checks were made of (not a fresh read of the Pi).
+  const ownWritten = own ? await core.writeOwnFiles(mr, own.addons, own.useOurs ?? [], plan.ownPlan) : undefined;
   // Mainsail's sidebar: our VAOC page on an IDEX with a VAOC (hardware decides); a failure here never fails the save
   const vaoc = st.hw.heads.length > 1 && !!st.hw.toolheadAlignmentSystem;
   await core.updateVaocNav(mr, vaoc).catch(() => {});
   // Q329 = 1: crowsnest's [cam 1] = the VAOC camera on an IDEX (the install script did it if the camera was plugged in)
   await core.updateVaocCamera(mr, vaoc).catch(() => {});
-  return written;
+  return { files: written, ...(ownWritten ? { own: ownWritten } : {}) };
 });
 ipcMain.handle('raven-set-editable', async (_e, address, editable) => {
   if (typeof editable !== 'boolean') throw new Error('Bad request.');
