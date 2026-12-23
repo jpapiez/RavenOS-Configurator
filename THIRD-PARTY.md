@@ -1,6 +1,6 @@
 # Third-party software
 
-RavenOS-Configurator is GPL-3.0-or-later (see `LICENSE`). It uses the software below; each keeps its own licence and copyright.
+The RavenOS app (this repo, RavenOS-Configurator; part of RavenOS) is GPL-3.0-or-later (see `LICENSE`). It uses the software below; each keeps its own licence and copyright.
 No code from the RatOS configurator is in this repo (its code has no licence); the app doesn’t download anything from it either. Parts of our hardware library started from its data (notes below).
 
 _The package tables are written by `node scripts/third-party.mjs` from `package-lock.json`; a test fails when they are out of date

@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "license": "GPL-3.0-or-later",
-  "description": "Raven 3D Tech Tools: prepare, write, pair, configure and back up Raspberry Pi printer hosts",
+  "description": "RavenOS app source: the RavenOS Configurator and the other parts of the app (part of RavenOS)",
   "workspaces": [
     "packages/core",
     "packages/ui",
