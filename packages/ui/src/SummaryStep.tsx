@@ -305,6 +305,7 @@ export function SummaryStep(p: SummaryProps) {
   const unread = [...new Set((p.checks ?? []).flatMap((c) => c.unread ?? []))];
   // A first install: a unit's config comes with its add-on, so it can't be read before the add-on is installed.
   const prov = provisionable(unread, addons);
+  const wrong = (p.checks ?? []).flatMap((c) => c.wrong ?? []);
   const block = !Array.isArray(p.files)
     ? 'Reading the files from the Pi first'
     : (saveBlock(I, rows.map((x) => x.r)) ??
@@ -314,6 +315,8 @@ export function SummaryStep(p: SummaryProps) {
           ? `${prov.others.join(', ')} can’t be read: printer.cfg includes it, so the build checks can’t be complete`
           : prov.byAddons.length
             ? `${prov.byAddons.join(', ')} comes with an add-on that isn’t on the printer yet: install the add-ons first, then check your build`
+          : wrong.length
+            ? wrong.join(' ')
           : unticked
             ? `Confirm the ${unticked} build check${unticked > 1 ? 's' : ''} first (Check your build)`
             : null));
