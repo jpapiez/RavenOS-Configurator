@@ -277,6 +277,9 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
     };
     const pair = /^\s*\[([^,\]]*),([^,\]]*)\]\s*$/.exec(macro.variable_bed_size ?? '');
     const bed: (number | null)[] = pair ? [n(pair[1]), n(pair[2])] : [null, null];
+    // RavenOS indexes bed_size[0] and [1]: a set value that isn't two numbers fails G28 Z (no fallback then)
+    const badBed = macro.variable_bed_size !== undefined && (bed[0] === null || bed[1] === null);
+    if (badBed) wrongP(`With the ${tap} Z homes at the bed centre, but [gcode_macro RavenOS] variable_bed_size (${macro.variable_bed_size}) isn’t two numbers [X, Y]: RavenOS’s G28 Z can’t read it. Fix it or take it out of your config.`);
     const travel = (a: 'x' | 'y') => {
       const o = by.get(`stepper_${a}`)?.options ?? {};
       const lo = o.position_min === undefined ? 0 : n(o.position_min);
@@ -300,7 +303,9 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
       if (cx === null || cy === null || (n(sx) ?? cx) !== cx || (n(sy) ?? cy) !== cy)
         wrongP(`With the ${tap} Z homes at the bed centre (Voron’s Tap guide), but [gcode_macro RavenOS] variable_safe_home_x/y (${sx ?? 'not set'}, ${sy ?? 'not set'}) send the nozzle elsewhere for G28 Z. Take them out of your config.`);
     }
-    if (cx === null || cy === null || !tx || !ty) wrongP(`With the ${tap} Z homes at the bed centre, but the config gives neither [gcode_macro RavenOS] variable_bed_size nor the X/Y travel (position_min/max) to find it.`);
+    if (badBed) {
+      // refused above
+    } else if (cx === null || cy === null || !tx || !ty) wrongP(`With the ${tap} Z homes at the bed centre, but the config gives neither [gcode_macro RavenOS] variable_bed_size nor the X/Y travel (position_min/max) to find it.`);
     else if (cx < tx.lo || cx > tx.hi || cy < ty.lo || cy > ty.hi)
       wrongP(`With the ${tap} Z homes at the bed centre ${cx},${cy}, outside the X travel ${tx.lo}..${tx.hi} or Y travel ${ty.lo}..${ty.hi}: RavenOS would stop short of it. Fix variable_bed_size or position_min/max.`);
     else if (tapZ && !wrongProbe.length) probe.push(`Z homes on the ${tap} with the nozzle at the bed centre, ${cx},${cy}`);

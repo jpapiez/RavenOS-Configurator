@@ -112,5 +112,11 @@ describe('Voron Tap on a Trident', () => {
     expect(e.lines).toContain('Z homes on the Voron Tap (the nozzle is the probe) with the nozzle at the bed centre, 125,125');
     // a centre outside the travel: RavenOS would clamp short of it
     expect(buildChecks(FILES, st, sized('[600, 250]')).find((c) => c.id === 'probe')!.wrong).toContainEqual(expect.stringMatching(/^With the Voron Tap .* Z homes at the bed centre 300,125, outside the X travel 0\.\.250/));
+    // a set bed_size that isn't two numbers fails RavenOS's G28 Z: refused, no fallback to mid-travel
+    for (const b of ['[250]', '[250, 250, 250]', 'big']) {
+      const w = buildChecks(FILES, st, sized(b)).find((c) => c.id === 'probe')!;
+      expect(w.wrong).toEqual([`With the Voron Tap (the nozzle is the probe) Z homes at the bed centre, but [gcode_macro RavenOS] variable_bed_size (${b}) isn’t two numbers [X, Y]: RavenOS’s G28 Z can’t read it. Fix it or take it out of your config.`]);
+      expect(w.lines.some((l) => /at the bed centre, \d/.test(l))).toBe(false);
+    }
   });
 });
