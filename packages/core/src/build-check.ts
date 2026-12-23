@@ -17,7 +17,7 @@ import { SAVE_CONFIG_MARK, savedOrphans } from './gone-parts.js';
 const saveConfigLines = (text: string) => text.split(/\r?\n/).filter((l) => l.startsWith('#*#')).map((l) => l.replace(/^#\*#\s?/, '')).join('\n');
 import type { ZDrive } from './library-parts.js';
 import { mmuKind, type AddonState } from './addons.js';
-import { guideName, guideOf, motorMapLabel, type MotorMap } from './wiring.js';
+import { boardGuide, guideName, guideOf, motorMapLabel, type BoardGuide, type MotorMap } from './wiring.js';
 import { zSwitchAt } from './hardware.js';
 import { partMeta, probePort, probePortPin } from './hw-lists.js';
 
@@ -102,6 +102,9 @@ function socketMapLines(files: Record<string, string>, st: BuildCheckState): str
   return out;
 }
 
+/** The points the build guide leaves open for this board, for one check: said, not picked for you. */
+const openPoints = (bg: BoardGuide, check: BuildCheckId) => bg.open.filter((o) => o.check === check).map((o) => `Open in ${guideName(bg.source, true)}: ${o.text}`);
+
 function slotTitle(files: Record<string, string>, st: BuildCheckState, slot: string | null): string {
   if (!slot) return 'no socket picked';
   if (slot === TOOLBOARD) return 'the toolboard’s own driver';
@@ -119,6 +122,8 @@ function slotTitle(files: Record<string, string>, st: BuildCheckState, slot: str
 export function buildChecks(files: Record<string, string>, st: BuildCheckState, text: string, unresolved: string[] = []): BuildCheck[] {
   const secs = parseCfg(text);
   const by = new Map<string, CfgSection>(secs.map((s) => [s.name, s]));
+  // Voron printers on Voron's socket map: the config follows the guide's pins; what the guide leaves open is said.
+  const bg = boardGuide(printerDefaults(files, st), st.motorMap, st.main.id);
 
   // Pin names per MCU ([board_pins] with its mcu option; none = the main mcu), and which board each MCU is.
   const aliases = new Map<string, Map<string, string>>();
@@ -243,6 +248,10 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
     else probe.push(`The guide wires the ${title} to the ${port} connector on ${board}${guide ? ` (${guide})` : ''}; this config reads it ${used !== undefined ? `on ${pin(used)}` : 'nowhere'}. Wire it to the pin the config reads, or change the config.`);
   }
   if (!probe.length) probe.push('No probe and no Z endstop in the config');
+  // On the guide's map with no Z endstop pin from the guide, on a board with none of its own: the Z socket's plug.
+  if (bg && !bg.zEndstop && zEnd && /^[\^~!]*(?:mcu:)?z0_endstop_pin$/.test(zEnd.trim()))
+    probe.push(`Z endstop: ${guideName(bg.source, true)} gives no Z endstop pin for this board, and the board has no Z endstop pin of its own, so Z homes on the endstop plug of the Z motor’s socket (${pin(zEnd)}). Plug the Z switch in there.`);
+  if (bg) probe.push(...openPoints(bg, 'probe'));
   // Z on a switch (Voron's guide): where RavenOS's homing puts the nozzle for G28 Z is [gcode_macro RavenOS]
   // variable_safe_home_x/y as the printer will read it (a kept or merged file can change it), inside the X/Y travel.
   const wrongProbe: string[] = [];
@@ -401,7 +410,10 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
     const real = aliases.get('mcu')?.get(m[1]!) ?? m[1]!;
     if (bare(real) !== bare(ssr.pin))
       heaters.push(`${guideName(gw!.source, true)} wires the bed’s SSR to ${ssr.pin} (${ssr.port}); this config heats the bed on ${real}. Plug the SSR into the output for ${real}, or change heater_pin.`);
+    // on the guide's map: the output by name, and that it switches the SSR (not the bed itself)
+    else if (bg) heaters.push(`Bed heater: ${ssr.pin} is the ${ssr.port} output on ${boardOf.get('mcu')}. It drives the bed’s SSR (${guideName(gw!.source, true)}): the SSR’s control wire goes there, the bed heater on the SSR.`);
   }
+  if (bg) heaters.push(...openPoints(bg, 'heaters'));
 
   return [
     {
@@ -409,7 +421,7 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
       ...unread,
       title: 'Motor sockets',
       ask: 'Each motor’s cable is plugged into this socket. A Z motor in the wrong socket moves the wrong corner and can rack the gantry.',
-      lines: [...socketMapLines(files, st), ...sockets, ...caveat],
+      lines: [...socketMapLines(files, st), ...sockets, ...(bg ? openPoints(bg, 'sockets') : []), ...caveat],
     },
     {
       id: 'zdrive',
@@ -417,7 +429,7 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
       ...(wrongZ.length ? { wrong: wrongZ } : {}),
       title: 'Z drive',
       ask: 'These match your lead screws or Z belts and gears (e.g. rotation_distance 8 for TR8x8, 4 for TR8x4; gear_ratio for a geared Z).',
-      lines: [...(zdrive.length ? zdrive : ['No Z stepper in the config']), ...caveat],
+      lines: [...(zdrive.length ? zdrive : ['No Z stepper in the config']), ...(bg ? openPoints(bg, 'zdrive') : []), ...caveat],
     },
     {
       id: 'probe',

@@ -25,7 +25,7 @@ import { buildChecks, type BuildCheck } from './build-check.js';
 import { printerFrame } from './printer-frames.js';
 import { BEACON_REMINDER, HEATER, heatersWithControl, isOldPidReminder, pidHint, startOptions, withReminders } from './heater-start.js';
 import { zSwitchAt, type HwState } from './hardware.js';
-import type { MotorMap } from './wiring.js';
+import { boardGuide, type MotorMap } from './wiring.js';
 import { isDockProbe } from './hw-lists.js';
 import { applyPerformance, splitSlot, stepperOf, type Motor } from './motion.js';
 import { libraryDriverOf } from './driver-profiles.js';
@@ -57,6 +57,8 @@ export interface RavenConfigInput {
   autotune: AutotuneDb | null;
   /** Toolheads whose CPAP blower has no pin in printer.cfg (Q619): ravenFiles fills it in. */
   noCpapPin?: number[];
+  /** Where the motor sockets came from: on the build guide's map the config also takes the guide's pins (wiring.ts boardGuide). */
+  motorMap?: MotorMap;
 }
 
 /** The Klipper firmware's USB name ends in the board id (usb-Klipper_<chip>_<id>-if00). */
@@ -172,14 +174,17 @@ export function motorModes(m: Motor, db: AutotuneDb | null): { modes?: PrinterMo
  */
 function zSwitchOf(x: RavenConfigInput): ZSwitch | undefined {
   if (x.hw.zHome !== 'switch') return undefined;
-  let defaults: unknown;
+  const z = zSwitchDefaults(defaultsOf(x));
+  return z ? { ...z, ...(zSwitchAt(x.hw.zSwitchXY) ?? {}) } : undefined;
+}
+
+/** The printer definition's defaults (undefined when it can't be read). */
+function defaultsOf(x: Pick<RavenConfigInput, 'files' | 'printer'>): unknown {
   try {
-    defaults = (JSON.parse(x.files[`configuration/printers/${x.printer.id}/printer-definition.json`] ?? '{}') as { defaults?: unknown }).defaults;
+    return (JSON.parse(x.files[`configuration/printers/${x.printer.id}/printer-definition.json`] ?? '{}') as { defaults?: unknown }).defaults;
   } catch {
     return undefined;
   }
-  const z = zSwitchDefaults(defaults);
-  return z ? { ...z, ...(zSwitchAt(x.hw.zSwitchXY) ?? {}) } : undefined;
 }
 
 /** RavenOS.cfg as the app writes it now. Throws with a readable message when a part can't be written. */
@@ -223,6 +228,9 @@ export function writeRavenOsCfg(x: RavenConfigInput): WrittenFile & { missing: s
   const pins = boardPins(bIn);
   const boards = writeBoardsCfg(bIn, pins);
   const zSwitch = zSwitchOf(x);
+  // Voron printers on Voron's socket map: the config matches Voron's build guide (its bed SSR output, Z endstop,
+  // probe and fan pins). Any other map keeps the board's own pin names.
+  const guide = boardGuide(defaultsOf(x), x.motorMap, x.main.id);
   const printer = writePrinterCfg({
     files: x.files,
     printer: x.printer,
@@ -234,6 +242,7 @@ export function writeRavenOsCfg(x: RavenConfigInput): WrittenFile & { missing: s
     ...(zSwitch ? { zSwitch } : {}),
     dockProbe: isDockProbe(x.files, x.hw.heads[0]?.probe),
     vaoc: x.hw.heads.length > 1 && !!x.hw.toolheadAlignmentSystem,
+    ...(guide ? { guide } : {}),
     pins,
   });
   const hardware = writeHardwareCfg({
@@ -243,6 +252,7 @@ export function writeRavenOsCfg(x: RavenConfigInput): WrittenFile & { missing: s
     hw: { heads: x.hw.heads, controllerFan: x.hw.controllerFan, chamberLighting: x.hw.chamberLighting, chamberAirFilter: x.hw.chamberAirFilter, toolheadAlignmentSystem: x.hw.toolheadAlignmentSystem },
     ...(x.noCpapPin?.length ? { noCpapPin: x.noCpapPin } : {}),
     ...(zSwitch ? { zOnSwitch: true } : {}),
+    ...(guide ? { guide } : {}),
     probeSerial: links.probeSerial,
     pins,
   });
@@ -774,7 +784,7 @@ export async function planRavenSave(
   const autotune = motorDb ? parseMotorDb(motorDb) : null;
   // The RavenOS.cfg the printer keeps after the save: none when the Summary overwrites it, the merge when it merges.
   const keptRavenos = ravenosKept(mem.editable, ravenosOnDisk, lists);
-  const gen = ravenFiles({ files, printer: s.printer, hw: s.hw, motors: s.motors, main: s.main, toolboards: s.toolboards, ...(s.extras?.length ? { extras: s.extras } : {}), serials, canInterface: s.canInterface, editable: mem.editable, autotune }, topOnDisk, s.ownIncludes, { lastTop: mem.lastSaved['printer.cfg'] ?? null, useOurs: s.useOurs ?? [], keptRavenos });
+  const gen = ravenFiles({ files, printer: s.printer, hw: s.hw, motors: s.motors, main: s.main, toolboards: s.toolboards, ...(s.extras?.length ? { extras: s.extras } : {}), serials, canInterface: s.canInterface, editable: mem.editable, autotune, ...(s.motorMap ? { motorMap: s.motorMap } : {}) }, topOnDisk, s.ownIncludes, { lastTop: mem.lastSaved['printer.cfg'] ?? null, useOurs: s.useOurs ?? [], keptRavenos });
   const planned = reviewFiles({ ravenos: gen.ravenos.text, top: gen.top.text, topBase: gen.top.base }, { ravenos: ravenosOnDisk, top: topOnDisk }, mem);
   // Your own files' plan, made once: the checks are of it and the save writes it (writeOwnFiles(…, ownPlan)).
   const ownPlan = own ? await planOwnFiles(mr, own.addons, own.useOurs) : undefined;

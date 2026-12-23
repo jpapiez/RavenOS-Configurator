@@ -7,6 +7,9 @@ import { ravenFiles, type RavenSaveState } from '../src/config-save.js';
 import { buildChecks } from '../src/build-check.js';
 import { SAVE_CONFIG_MARK } from '../src/gone-parts.js';
 import { slotLookup } from '../src/config-writer.js';
+import { fromPrinterDefaults } from '../src/hardware.js';
+import { hwDefaultsFromData } from '../src/hw-lists.js';
+import { motorsFromDefaults } from '../src/motion.js';
 import { FILES } from './library.js';
 
 const FX = path.join(__dirname, 'fixtures', 'same-output');
@@ -162,5 +165,68 @@ describe('the build check names the socket map and where it differs from the gui
   });
   it('no line for a printer without a guide on its board’s map', () => {
     expect(lines({ main: { id: 'btt-skr-14' } })[0]).not.toMatch(/Socket map/);
+  });
+});
+
+describe('Voron printers on Voron’s socket map: the config follows the guide’s pins; other maps stay as they were', () => {
+  /** A new setup of `id` on `board`, its motors on `map`'s sockets (the guide's, or RatOS's). */
+  const setup = (id: string, board: string, map: 'guide' | 'board', files = FILES): RavenSaveState => {
+    const d = hwDefaultsFromData(files, id) as { rails: { axis: string }[]; zSwitch?: unknown };
+    const axes = d.rails.map((r) => r.axis);
+    const slots = map === 'guide' ? guideSlots(d, board, axes)! : slotLookup(files, board, axes, false);
+    const motors = motorsFromDefaults(d.rails, { toolboards: [null], toolboardDrivers: [undefined], slots: Object.fromEntries(Object.entries(slots).map(([k, v]) => [k, v ?? undefined])), idex: false, performanceMode: false });
+    const hw = { ...fromPrinterDefaults(d, ['T0']), ...(d.zSwitch ? { zHome: 'switch' as const, zSwitchXY: '100,100' } : {}) };
+    if (id !== 'voron-v01') hw.heads[0]!.probe = 'voron-inductive';
+    return { printer: { id, size: id === 'voron-v01' ? '120' : '300' }, hw, motors, main: { id: board }, toolboards: [null], motorMap: map } as RavenSaveState;
+  };
+  const gen = (st: RavenSaveState, files = FILES) => {
+    const g = ravenFiles({ files, printer: st.printer, hw: st.hw, motors: st.motors, main: st.main, toolboards: st.toolboards, serials: [], editable: false, autotune: null, motorMap: st.motorMap }, null, []);
+    return g.ravenos.text + g.top.text;
+  };
+  const opt = (t: string, name: string, key: string) => new RegExp(`^${key}: (.*)$`, 'm').exec([...t.matchAll(new RegExp(`^\\[${name}\\]\\n((?:(?!\\[).*\\n)*)`, 'gm'))].map((m) => m[1]).join(''))?.[1];
+  it('V2.4 on a Spider 2.2: Voron’s probe port, its Z endstop pull-up, its FAN0 hotend / FAN1 part fan and BED OUT as the SSR output', () => {
+    const t = gen(setup('voron-v24', 'fysetc-spider-22', 'guide'));
+    expect(opt(t, 'probe', 'pin')).toBe('^PA3');
+    expect(opt(t, 'stepper_z', 'endstop_pin')).toBe('^z_endstop_pin');
+    // the board names PA13 the part fan and PA14 the hotend fan; Voron's guide has them the other way round
+    expect(opt(t, 'fan', 'pin')).toBe('!fan_toolhead_cooling_pin');
+    expect(opt(t, 'heater_fan toolhead_cooling_fan', 'pin')).toBe('fan_part_cooling_pin');
+    expect(opt(t, 'heater_bed', 'heater_pin')).toBe('heater_bed_heating_pin');
+    const st = setup('voron-v24', 'fysetc-spider-22', 'guide');
+    expect(buildChecks(FILES, st, t).find((c) => c.id === 'heaters')!.lines).toContain('Bed heater: PB4 is the BED OUT output on Spider v2.2. It drives the bed’s SSR (Voron’s guide): the SSR’s control wire goes there, the bed heater on the SSR.');
+    // RatOS's map: as before
+    const legacy = gen(setup('voron-v24', 'fysetc-spider-22', 'board'));
+    expect(opt(legacy, 'probe', 'pin')).toBe('~!probe_pin');
+    expect(opt(legacy, 'stepper_z', 'endstop_pin')).toBe('z_endstop_pin');
+    expect(opt(legacy, 'fan', 'pin')).toBe('!fan_part_cooling_pin');
+    expect(opt(legacy, 'heater_fan toolhead_cooling_fan', 'pin')).toBe('fan_toolhead_cooling_pin');
+  });
+  it('V2.4 on an Octopus: the bed on HE1 (PA3), the docs’ SSR wiring; RatOS’s map keeps BED_OUT', () => {
+    expect(opt(gen(setup('voron-v24', 'btt-octopus-11', 'guide')), 'heater_bed', 'heater_pin')).toBe('PA3');
+    expect(opt(gen(setup('voron-v24', 'btt-octopus-11', 'board')), 'heater_bed', 'heater_pin')).toBe('heater_bed_heating_pin');
+  });
+  it('V0.1 on a Manta M4P and an SKR 3 EZ (no z_endstop_pin of their own): the guide’s Z endstop; the SKR 3 EZ’s fans as the guide wires them', () => {
+    const m4p = gen(setup('voron-v01', 'btt-manta-m4p', 'guide'));
+    expect(opt(m4p, 'stepper_z', 'endstop_pin')).toBe('^z0_endstop_pin');
+    expect(opt(m4p, 'fan', 'pin')).toBe('!fan_part_cooling_pin');
+    const ez = gen(setup('voron-v01', 'btt-skr-3-ez', 'guide'));
+    expect(opt(ez, 'stepper_z', 'endstop_pin')).toBe('^z0_endstop_pin');
+    expect(opt(ez, 'fan', 'pin')).toBe('!fan_toolhead_cooling_pin');
+    expect(opt(ez, 'heater_fan toolhead_cooling_fan', 'pin')).toBe('fan_part_cooling_pin');
+    // RatOS's map is left exactly as it was (it has no Z endstop pin to write)
+    expect(() => gen(setup('voron-v01', 'btt-manta-m4p', 'board'))).toThrow(/z_endstop_pin/);
+  });
+  it('no Z endstop pin from the guide on a board with none of its own: the Z socket’s plug, and the check says so', () => {
+    const def = 'configuration/printers/voron-v24/printer-definition.json';
+    const j = JSON.parse(FILES[def]!);
+    delete j.defaults.guideWiring.zEndstop['btt-manta-m8p'];
+    const files = { ...FILES, [def]: JSON.stringify(j) };
+    const st = setup('voron-v24', 'btt-manta-m8p', 'guide', files);
+    const t = gen(st, files);
+    expect(opt(t, 'stepper_z', 'endstop_pin')).toBe('z0_endstop_pin');
+    expect(buildChecks(files, st, t).find((c) => c.id === 'probe')!.lines).toContainEqual(expect.stringMatching(/^Z endstop: Voron’s guide gives no Z endstop pin for this board, and the board has no Z endstop pin of its own, so Z homes on the endstop plug of the Z motor’s socket \(z0_endstop_pin = PF5 on .*\)\. Plug the Z switch in there\.$/));
+    // with the guide's pin: no such line
+    const ok = setup('voron-v24', 'btt-manta-m8p', 'guide');
+    expect(buildChecks(FILES, ok, gen(ok)).find((c) => c.id === 'probe')!.lines.some((l) => l.startsWith('Z endstop:'))).toBe(false);
   });
 });

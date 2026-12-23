@@ -27,7 +27,7 @@ function newSetup(size: string, hwChange: Partial<RavenSaveState['hw']> = {}): R
 }
 
 function write(st: RavenSaveState): string {
-  const g = ravenFiles({ files: FILES, printer: st.printer, hw: st.hw, motors: st.motors, main: st.main, toolboards: st.toolboards, serials: [], editable: false, autotune: null }, null, []);
+  const g = ravenFiles({ files: FILES, printer: st.printer, hw: st.hw, motors: st.motors, main: st.main, toolboards: st.toolboards, serials: [], editable: false, autotune: null, ...(st.motorMap ? { motorMap: st.motorMap } : {}) }, null, []);
   return `${g.ravenos.text}\n${g.top.text}`;
 }
 
@@ -178,13 +178,64 @@ describe('Voron Trident: the inductive probe on Voron’s port per board, and th
     const g2 = ravenFiles({ files: bad, printer: st.printer, hw: st.hw, motors: st.motors, main: st.main, toolboards: st.toolboards, serials: [], editable: false, autotune: null }, null, []);
     expect(sec(`${g2.ravenos.text}\n${g2.top.text}`, 'probe').pin).toBe('~!probe_pin');
   });
-  it('the heater check says where Voron’s guide puts the bed SSR when this config heats another pin', () => {
-    const st = on('btt-octopus-11');
-    const lines = buildChecks(FILES, st, write(st)).find((c) => c.id === 'heaters')!.lines;
+  it('the heater check says where Voron’s guide puts the bed SSR when this config heats another pin (RatOS’s map)', () => {
+    const st = { ...on('btt-octopus-11'), motorMap: 'board' as const };
+    const t = write(st);
+    expect(sec(t, 'heater_bed').heater_pin).toBe('heater_bed_heating_pin');
+    const lines = buildChecks(FILES, st, t).find((c) => c.id === 'heaters')!.lines;
     expect(lines).toContain('Voron’s guide wires the bed’s SSR to PA3 (HE1); this config heats the bed on PA1. Plug the SSR into the output for PA1, or change heater_pin.');
-    const m8p20 = on('btt-manta-m8p-20');
+    const m8p20 = { ...on('btt-manta-m8p-20'), motorMap: 'board' as const };
     expect(buildChecks(FILES, m8p20, write(m8p20)).find((c) => c.id === 'heaters')!.lines).toContain('Voron’s guide wires the bed’s SSR to PA1 (HE1); this config heats the bed on PF5. Plug the SSR into the output for PF5, or change heater_pin.');
-    // the guide's own pin: no line
-    expect(buildChecks(FILES, st, `${write(st)}\n[heater_bed]\nheater_pin: PA3\n`).find((c) => c.id === 'heaters')!.lines.some((l) => /SSR/.test(l))).toBe(false);
+    // the guide's own pin on RatOS's map: no line
+    expect(buildChecks(FILES, st, `${t}\n[heater_bed]\nheater_pin: PA3\n`).find((c) => c.id === 'heaters')!.lines.some((l) => /SSR/.test(l))).toBe(false);
+  });
+  it('on Voron’s map the bed heats on the guide’s SSR output, and the heater check names it', () => {
+    const outs: [string, string, string][] = [
+      ['btt-octopus-11', 'PA3', 'Bed heater: PA3 is the HE1 output on Octopus V1.1 F446. It drives the bed’s SSR (Voron’s guide): the SSR’s control wire goes there, the bed heater on the SSR.'],
+      ['btt-manta-m8p-11', 'PB5', 'Bed heater: PB5 is the HE1 output on Manta M8P v1.1. It drives the bed’s SSR (Voron’s guide): the SSR’s control wire goes there, the bed heater on the SSR.'],
+      ['btt-manta-m8p-20', 'PA1', 'Bed heater: PA1 is the HE1 output on Manta M8P v2.0. It drives the bed’s SSR (Voron’s guide): the SSR’s control wire goes there, the bed heater on the SSR.'],
+      ['btt-kraken', 'PF7', 'Bed heater: PF7 is the HE1 output on Kraken. It drives the bed’s SSR (Voron’s guide): the SSR’s control wire goes there, the bed heater on the SSR.'],
+    ];
+    for (const [board, pin, line] of outs) {
+      const st = on(board);
+      const t = write(st);
+      expect(sec(t, 'heater_bed').heater_pin, board).toBe(pin);
+      const heaters = buildChecks(FILES, st, t).find((c) => c.id === 'heaters')!.lines;
+      expect(heaters, board).toContain(line);
+      expect(heaters.some((l) => /this config heats the bed on/.test(l)), board).toBe(false);
+    }
+    // a kept config back on BED_OUT: the guide's output next to the pin it heats
+    const st = on('btt-octopus-11');
+    expect(buildChecks(FILES, st, `${write(st)}\n[heater_bed]\nheater_pin: heater_bed_heating_pin\n`).find((c) => c.id === 'heaters')!.lines).toContain('Voron’s guide wires the bed’s SSR to PA3 (HE1); this config heats the bed on PA1. Plug the SSR into the output for PA1, or change heater_pin.');
+  });
+  it('on Voron’s map Z homes on the guide’s Z endstop pin (Kraken MIN3 PF1, M8P with its pull-up); RatOS’s map keeps the board’s', () => {
+    const d = hwDefaultsFromData(FILES, ID) as { rails: { axis: string }[] };
+    // the motors on the board's guide sockets (the Kraken's Z on MOTOR4, whose endstop isn't MIN3)
+    const onGuide = (board: string): RavenSaveState => {
+      const slots = guideSlots(d, board, AXES)!;
+      const motors = motorsFromDefaults(d.rails, { toolboards: [null], toolboardDrivers: [undefined], slots, idex: false, performanceMode: false });
+      return { ...on(board), motors };
+    };
+    const z = (board: string, map: 'guide' | 'board') => sec(write({ ...onGuide(board), motorMap: map }), 'stepper_z').endstop_pin;
+    expect(z('btt-kraken', 'guide')).toBe('PF1');
+    expect(z('btt-kraken', 'board')).toBe('z_endstop_pin');
+    // the guide's pin under the board's own name for it, with the guide's pull-up
+    expect(z('btt-manta-m8p-20', 'guide')).toBe('^z0_endstop_pin');
+    expect(z('btt-manta-m8p-20', 'board')).toBe('z0_endstop_pin');
+    expect(z('btt-octopus-11', 'guide')).toBe('z_endstop_pin');
+  });
+  it('the guide leaves the Octopus probe pin and the Octopus Pro 1.1 open: said in the checks, not picked', () => {
+    const lines = (board: string, id: 'probe' | 'heaters', map: 'guide' | 'board' = 'guide') => {
+      const st = { ...on(board), motorMap: map };
+      return buildChecks(FILES, st, write(st)).find((c) => c.id === id)!.lines;
+    };
+    const open = (l: string[]) => l.filter((x) => x.startsWith('Open in Voron’s guide: '));
+    expect(open(lines('btt-octopus-11', 'probe'))).toEqual([expect.stringMatching(/leaves the probe pin to you on the Octopus: ~!PB7 .*PG15 .*~!PC5 .*RavenOS doesn’t pick one for you/)]);
+    expect(open(lines('btt-octopus-pro-446', 'heaters'))).toEqual([expect.stringMatching(/an Octopus Pro 1\.1 .*PA0 .*PA2/)]);
+    expect(open(lines('btt-octopus-pro-h723-11', 'heaters'))).toEqual([]);
+    expect(open(lines('btt-kraken', 'probe'))).toEqual([]);
+    expect(open(lines('btt-octopus-11', 'probe', 'board'))).toEqual([]);
+    // the probe pin stays the probe part's own
+    expect(sec(write(on('btt-octopus-11')), 'probe').pin).toBe('~!probe_pin');
   });
 });
