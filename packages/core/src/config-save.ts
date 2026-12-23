@@ -746,6 +746,17 @@ export async function piSerials(mr: Pick<Mr, 'get'>): Promise<string[]> {
   }
 }
 
+/**
+ * The RavenOS.cfg that stays on the printer after the save while "Make editable" is on (null = ours replaces it, or
+ * the switch is off): the merge when the Summary merges it, nothing when it overwrites it, else the one on the Pi.
+ */
+export function ravenosKept(editable: boolean, onDisk: string | null, lists: SaveLists): string | null {
+  if (!editable) return null;
+  const merged = lists.mergedFiles.find((m) => m.fileName === RAVENOS_CFG)?.content;
+  if (merged !== undefined) return merged;
+  return lists.overwriteFiles.includes(RAVENOS_CFG) ? null : onDisk;
+}
+
 /** The review: both files generated from the choices and compared with the Pi (a compare, nothing is written). */
 export async function planRavenSave(
   mr: Mr,
@@ -760,7 +771,9 @@ export async function planRavenSave(
 ): Promise<{ rows: ConfigFile[]; missing: string[]; editable: boolean; blockNotes: BlockNote[]; checks: BuildCheck[]; ownPlan?: OwnPlan }> {
   const [serials, mem, ravenosOnDisk, topOnDisk] = await Promise.all([piSerials(mr), readMemory(mr), readConfigText(mr, RAVENOS_CFG), readConfigText(mr, 'printer.cfg')]);
   const autotune = motorDb ? parseMotorDb(motorDb) : null;
-  const gen = ravenFiles({ files, printer: s.printer, hw: s.hw, motors: s.motors, main: s.main, toolboards: s.toolboards, ...(s.extras?.length ? { extras: s.extras } : {}), serials, canInterface: s.canInterface, editable: mem.editable, autotune }, topOnDisk, s.ownIncludes, { lastTop: mem.lastSaved['printer.cfg'] ?? null, useOurs: s.useOurs ?? [], keptRavenos: mem.editable ? ravenosOnDisk : null });
+  // The RavenOS.cfg the printer keeps after the save: none when the Summary overwrites it, the merge when it merges.
+  const keptRavenos = ravenosKept(mem.editable, ravenosOnDisk, lists);
+  const gen = ravenFiles({ files, printer: s.printer, hw: s.hw, motors: s.motors, main: s.main, toolboards: s.toolboards, ...(s.extras?.length ? { extras: s.extras } : {}), serials, canInterface: s.canInterface, editable: mem.editable, autotune }, topOnDisk, s.ownIncludes, { lastTop: mem.lastSaved['printer.cfg'] ?? null, useOurs: s.useOurs ?? [], keptRavenos });
   const planned = reviewFiles({ ravenos: gen.ravenos.text, top: gen.top.text, topBase: gen.top.base }, { ravenos: ravenosOnDisk, top: topOnDisk }, mem);
   // Your own files' plan, made once: the checks are of it and the save writes it (writeOwnFiles(…, ownPlan)).
   const ownPlan = own ? await planOwnFiles(mr, own.addons, own.useOurs) : undefined;

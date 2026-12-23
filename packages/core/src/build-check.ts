@@ -11,11 +11,14 @@ import { splitSlot, TOOLBOARD } from './motion.js';
 import { extraMcuNames } from './config-writer.js';
 import { zDriveLine, zDriveOf } from './z-drive.js';
 import { probeSteps } from './config-hardware.js';
+import { SAVE_CONFIG_MARK, savedOrphans } from './gone-parts.js';
+
+/** Raw "#*# " lines as config text (checks given printer.cfg as written, without effectiveConfig's mark). */
+const saveConfigLines = (text: string) => text.split(/\r?\n/).filter((l) => l.startsWith('#*#')).map((l) => l.replace(/^#\*#\s?/, '')).join('\n');
 import type { ZDrive } from './library-parts.js';
 import { mmuKind, type AddonState } from './addons.js';
 import { guideName, guideOf, motorMapLabel, type MotorMap } from './wiring.js';
 import { zSwitchAt } from './hardware.js';
-import { SAVE_CONFIG_MARK } from './gone-parts.js';
 import { partMeta, probePort, probePortPin } from './hw-lists.js';
 
 export type BuildCheckId = 'sockets' | 'zdrive' | 'probe' | 'heaters';
@@ -298,12 +301,10 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
   const eddy = ['beacon', 'cartographer', 'scanner'].filter((n) => by.has(n));
   if (eddy.length > 1)
     wrongP(`${eddy.map((n) => `[${n}]`).join(' and ')} are ${eddy.length > 2 ? 'all' : 'both'} in the config: one eddy probe per printer (an old Cartographer plugin’s [scanner] goes when you move to [cartographer]). Take the ones you don’t use out of your config.`);
-  // A saved probe model without its probe: Klipper refuses the section ("not a valid config section").
-  const savedNames = [...secs.map((s) => s.name), ...[...text.matchAll(/^#\*# \[([^\]]+)\]/gm)].map((m) => m[1]!.trim())];
-  for (const [re, owner] of [[/^beacon model /, 'beacon'], [/^cartographer (scan_model|touch_model) /, 'cartographer']] as const) {
-    const orphan = savedNames.find((n) => re.test(n));
-    if (orphan && !by.has(owner)) wrongP(`[${orphan}] is saved (SAVE_CONFIG) but there’s no [${owner}] in the config: Klipper won’t start. Keep the ${owner} in RavenOS.cfg, or take its saved model out of printer.cfg.`);
-  }
+  // A saved section without its part (a Beacon model without [beacon], a [bltouch] z_offset after a probe change):
+  // Klipper won't start, so the save refuses. The text has the SAVE_CONFIG block after SAVE_CONFIG_MARK.
+  const saved = mark >= 0 ? text.slice(mark) : saveConfigLines(text);
+  for (const orphan of savedOrphans(defined, saved)) wrongP(`[${orphan}] is saved (SAVE_CONFIG) but its part isn’t in the config: Klipper won’t start. Keep that part in RavenOS.cfg, or take the saved [${orphan}] out of printer.cfg.`);
   // The MCU the Cartographer is on, as its [cartographer] names it.
   const cmcu = by.get('cartographer')?.options.mcu?.trim();
   if (cmcu && cmcu !== 'cartographer') {

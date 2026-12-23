@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later · Copyright (C) 2026 ECOM Extensions Pty Ltd
 import { FILES } from './library.js';
 import { describe, expect, it } from 'vitest';
-import { backupName, boardLinks, emptyMemory, idexPart, oldBackups, restartKlipperIfIdle, reviewFiles, updateVaocNav, vaocCameraConf, VAOC_NAV, writeRavenFiles, MEMORY_KEY, MEMORY_NS } from '../src/config-save.js';
+import { backupName, boardLinks, emptyMemory, idexPart, oldBackups, ravenosKept, restartKlipperIfIdle, reviewFiles, updateVaocNav, vaocCameraConf, VAOC_NAV, writeRavenFiles, MEMORY_KEY, MEMORY_NS } from '../src/config-save.js';
 import { unifiedDiff } from '../src/merge.js';
 import { saveLists } from '../src/summary.js';
 
@@ -63,6 +63,13 @@ describe('IDEX part', () => {
 });
 
 describe('review rows', () => {
+  it('“Make editable”: the RavenOS.cfg kept is the merge, none when overwritten, else the Pi’s', () => {
+    const L = (o: Partial<{ overwriteFiles: string[]; mergedFiles: { fileName: string; content: string }[] }> = {}) => ({ overwriteFiles: [], skipFiles: [], mergedFiles: [], ...o });
+    expect(ravenosKept(true, 'mine', L())).toBe('mine');
+    expect(ravenosKept(true, 'mine', L({ overwriteFiles: ['RavenOS.cfg'] }))).toBeNull();
+    expect(ravenosKept(true, 'mine', L({ mergedFiles: [{ fileName: 'RavenOS.cfg', content: 'merged' }] }))).toBe('merged');
+    expect(ravenosKept(false, 'mine', L())).toBeNull();
+  });
   it('new file, unchanged file, and an edited file the app also changed', () => {
     const none = reviewFiles({ ravenos: 'A\n', top: 'T\n' }, { ravenos: null, top: 'T\n' }, emptyMemory());
     expect(none.map((r) => r.state)).toEqual(['created', 'unchanged']);

@@ -224,7 +224,10 @@ describe('PrintersForAnts Micron+ from its library defaults', () => {
     expect(moved.some((l) => l.startsWith('[cartographer] mcu carto2'))).toBe(true);
     // A saved model without its probe: Klipper won't start, so the save refuses.
     const orphan = buildChecks(FILES, { ...st, hw: { heads: [{ probe: 'micron-boop' }] } }, `${write('micron-plus', '180', 'dragon-high-flow', undefined, 'micron-boop')}\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# [cartographer scan_model default]\n#*# x = 1\n`);
-    expect(orphan.find((x) => x.id === 'probe')!.wrong).toEqual([expect.stringMatching(/^\[cartographer scan_model default\] is saved \(SAVE_CONFIG\) but there’s no \[cartographer\]/)]);
+    expect(orphan.find((x) => x.id === 'probe')!.wrong).toEqual([expect.stringMatching(/^\[cartographer scan_model default\] is saved \(SAVE_CONFIG\) but its part isn’t in the config/)]);
+    // Any part's saved section, not only the Cartographer's: a BLTouch's saved z_offset after moving to the Boop.
+    const bl = buildChecks(FILES, { ...st, hw: { heads: [{ probe: 'micron-boop' }] } }, `${write('micron-plus', '180', 'dragon-high-flow', undefined, 'micron-boop')}\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# [bltouch]\n#*# z_offset = 1.2\n`);
+    expect(bl.flatMap((x) => x.wrong)).toContainEqual(expect.stringMatching(/^\[bltouch\] is saved \(SAVE_CONFIG\) but its part isn’t in the config/));
   });
   it('“Make editable”: a Cartographer’s saved models stay while the RavenOS.cfg you may keep still has it', () => {
     const top = '[extruder]\ndir_pin: e\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*#\n#*# [cartographer scan_model default]\n#*# coefficients = 1\n';
