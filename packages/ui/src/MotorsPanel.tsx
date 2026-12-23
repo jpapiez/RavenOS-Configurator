@@ -41,6 +41,12 @@ import { Select } from './Select';
  * Driver tuning (docs/design-motor-tuning.md, Q156 = 2): TMC Autotune for every motor its list on the printer knows,
  * Klipper's defaults for the rest. No "RatOS" wording on this screen (user 2026-12-09).
  */
+/** The socket map the motors use ("Voron build guide (…)", "the board’s default map (RatOS)" …) and the switches to another. */
+export interface SocketMap {
+  label: string;
+  actions: { text: string; use(): void }[];
+}
+
 export function MotorsPanel(props: {
   motors: Motor[];
   boards: MotionBoard[];
@@ -50,6 +56,7 @@ export function MotorsPanel(props: {
   /** Where the list came from: 'copy' = the printer couldn't be read, this PC's last copy is used. */
   autotuneFrom?: 'printer' | 'github' | 'copy';
   onMotors(m: Motor[]): void;
+  socketMap?: SocketMap | null;
 }) {
   const { motors: R, boards } = props;
   const db = props.autotune === 'loading' ? null : props.autotune;
@@ -346,6 +353,16 @@ export function MotorsPanel(props: {
             definition.
           </span>
         </div>
+        {props.socketMap && (
+          <div className="mall">
+            <span className="pl">Sockets: {props.socketMap.label}</span>
+            {props.socketMap.actions.map((a) => (
+              <button key={a.text} type="button" className="btn sm" onClick={a.use}>
+                {a.text}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="mall">
           <span className="pl">
             Set all X / Y / Z motors<Help id="motor.setall" />

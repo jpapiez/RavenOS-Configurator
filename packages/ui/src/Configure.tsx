@@ -80,6 +80,14 @@ import {
   checksKey,
   type OwnCheck,
   zDrivesFor,
+  defaultSockets,
+  guideOf,
+  guideName,
+  guideSlots,
+  motorMapLabel,
+  withSockets,
+  type KlipperConfig,
+  type MotorMap,
 } from '@r3dtech/core';
 import type { Connected } from './FirstBoot';
 import { DISCORD, GITHUB_REQUESTS } from './links';
@@ -160,6 +168,8 @@ interface Progress {
   hwRails: unknown;
   motors: Motor[] | null;
   motorsKey: string;
+  /** Where the motors' sockets came from; missing with motors = saved before maps were kept (the board's default map). */
+  motorMap?: MotorMap;
   /** Q575: SLOT_NAMES when the motors' slots use our library's names; missing = saved before that. */
   slotNames?: number;
   addons: AddonState;
@@ -217,6 +227,11 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
   const hwFor = useRef('');
   const [hwRails, setHwRails] = useState<unknown>(null);
   const [motors, setMotors] = useState<Motor[] | null>(null);
+  const [motorMap, setMotorMap] = useState<MotorMap | undefined>(undefined);
+  /** Klipper's running config from the Pi: undefined = not read yet, null = Klipper wasn't ready (unknown). */
+  const [klipperCfg, setKlipperCfg] = useState<KlipperConfig | null | undefined>(undefined);
+  /** The picked printer's raw defaults (build-guide wiring, Z switch), once read. */
+  const [printerDefs, setPrinterDefs] = useState<{ id: string; d: unknown } | null>(null);
   /** Q575: the boards of a setup saved with the slots' old names, until its motors have been moved. */
   const [oldSlots, setOldSlots] = useState<LibraryBoard[] | null>(null);
   const [slotMove, setSlotMove] = useState<Pick<SlotMove, 'renamed' | 'cleared'> | null>(null);
@@ -310,6 +325,7 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
         railsFor.current = d.hwRails ? d.pick.id : '';
         if (d.motors) {
           setMotors(renameMotors(d.motors));
+          setMotorMap(d.motorMap);
           // Q575: saved with the slots' old names → moved to ours once the scan has brought today's board data.
           if (d.slotNames !== SLOT_NAMES) setOldSlots([...d.rows.filter((r) => r.role === 'main'), ...d.rows.filter((r) => r.role === 'extra')].flatMap((r) => (r.board ? [r.board] : [])));
           motorsFor.current = d.motorsKey;
@@ -407,9 +423,13 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
     void host.pi.comms(pi.address).then(
       (i) => {
         const links = mcuLinks(i.config);
+        setKlipperCfg(i.configRead ? i.config : null);
         setComms({ ...detectCommsMode({ piSetting: i.pi, pcCopy: i.pc, links }), links });
       },
-      () => setComms({ mode: null, from: null, links: [] }),
+      () => {
+        setKlipperCfg(null);
+        setComms({ mode: null, from: null, links: [] });
+      },
     );
   }, [inner, pi, comms, host]);
   const pickComms = (mode: CommsMode) => {
@@ -436,12 +456,23 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
     host.pi.hwDefaults(pi.address, forId).then(
       (d) => {
         setHw(fromPrinterDefaults(d, headsOf(picked.printer)));
+        setPrinterDefs({ id: forId, d });
         railsFor.current = forId;
         setHwRails((d as { rails?: unknown } | null)?.rails ?? []);
       },
       (e: unknown) => setHwLists({ error: e instanceof Error ? e.message : String(e) }),
     );
   }, [inner, pi, picked, host]);
+  // A restored setup skips the read above: its printer's build-guide wiring and Z switch are still needed.
+  useEffect(() => {
+    if (inner < 4 || !pi || !picked || !hw || hwFor.current !== picked.printer.id || printerDefs?.id === picked.printer.id) return;
+    const forId = picked.printer.id;
+    host.pi.hwDefaults(pi.address, forId).then(
+      (d) => setPrinterDefs({ id: forId, d }),
+      () => setPrinterDefs({ id: forId, d: null }),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inner, pi, picked, hw === null, printerDefs?.id, host]);
   // A Z drive picked for another build size (G2Z on the 180, then the 120): back to the first one this size has (the
   // printer's stock drive leads its list), so the save isn't refused for a pick Hardware can no longer show.
   useEffect(() => {
@@ -489,6 +520,7 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
   useEffect(() => {
     if (inner < 4 || !pi || !picked || !mainBoard || !Array.isArray(hwRails)) return;
     if (railsFor.current !== picked.printer.id) return; // still the previous printer's rails: wait for this one's
+    if (klipperCfg === undefined || printerDefs?.id !== picked.printer.id) return; // the sockets need Klipper's config and the printer's guide
     const axes = (hwRails as { axis?: unknown }[]).map((r) => r.axis).filter((a): a is string => typeof a === 'string');
     // A saved list with other motors than this printer's rails (saved by the bug above) is rebuilt; your own edits stay otherwise.
     const sameAxes = !!motors && motors.map((m) => m.axis).sort().join() === [...axes].sort().join();
@@ -506,10 +538,56 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
         }),
       );
     };
-    if (!mainBoard.path) return make({});
-    host.pi.slotLookup(pi.address, mainBoard.path, axes, tbBoards.every(Boolean)).then(make, () => make({}));
+    if (!mainBoard.path) {
+      setMotorMap('board');
+      return make({});
+    }
+    // The printer's own sockets when its config says them, the build guide's on a new install, else the board's map.
+    const path = mainBoard.path;
+    const guide = guideSlots(printerDefs.d, mainBoard.id, axes);
+    void Promise.all([
+      host.pi.slotLookup(pi.address, path, axes, tbBoards.every(Boolean)).catch(() => ({})),
+      klipperCfg ? host.pi.printerSockets(pi.address, path, axes, klipperCfg).catch(() => null) : Promise.resolve(undefined),
+    ]).then(([board, printer]) => {
+      const d = defaultSockets({ guide, board, printer });
+      setMotorMap(d.map);
+      make(d.slots);
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inner, pi, motorsKey, motors === null]);
+  }, [inner, pi, motorsKey, motors === null, klipperCfg === undefined, printerDefs?.id]);
+
+  // Motors & drivers: the socket map in use, and the switch between the build guide's and the board's.
+  const guideNow = picked && mainBoard && motors && printerDefs?.id === picked.printer.id ? guideSlots(printerDefs.d, mainBoard.id, motors.map((m) => m.axis)) : null;
+  const guideSource = printerDefs ? guideOf(printerDefs.d)?.source : undefined;
+  const useSockets = (to: 'guide' | 'board') => {
+    if (!pi || !motors || !mainBoard?.path) return;
+    if (to === 'guide' && guideNow) {
+      setMotors(withSockets(motors, guideNow, motionBoards));
+      return setMotorMap('guide');
+    }
+    const axes = motors.map((m) => m.axis);
+    host.pi.slotLookup(pi.address, mainBoard.path, axes, tbBoards.every(Boolean)).then((board) => {
+      setMotors((ms) => (ms ? withSockets(ms, board, motionBoards) : ms));
+      setMotorMap('board');
+    }, () => undefined);
+  };
+  /** A socket picked by hand makes the map your own. */
+  const onMotors = (next: Motor[]) => {
+    const slots = (ms: Motor[] | null) => JSON.stringify((ms ?? []).map((m) => m.slot));
+    if (slots(next) !== slots(motors)) setMotorMap('own');
+    setMotors(next);
+  };
+  const guideTitle = guideName(guideSource).replace(/^(?!the )/, 'the ');
+  const socketMap = motors
+    ? {
+        label: motorMapLabel(motorMap, guideSource),
+        actions: !guideNow
+          ? []
+          : motorMap === 'guide'
+            ? [{ text: 'Use the board’s default map', use: () => useSockets('board') }]
+            : [{ text: `Use ${guideTitle}’s sockets`, use: () => useSockets('guide') }],
+      }
+    : null;
 
   // Camera & screen: what the Pi runs, from Moonraker's update manager.
   useEffect(() => {
@@ -532,6 +610,7 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
           printer: { id: picked.printer.id, size: picked.size },
           hw,
           motors,
+          ...(motorMap ? { motorMap } : {}),
           main: { id: mainBoard.id, ...(mainCanUuid ? { uuid: mainCanUuid } : {}) },
           ...(extraBoards.length ? { extras: extraBoards.map((b) => ({ id: b.id })) } : {}),
           toolboards: heads.map((h) => {
@@ -833,6 +912,7 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
         hwRails,
         motors,
         motorsKey: motorsFor.current,
+        ...(motorMap ? { motorMap } : {}),
         ...(oldSlots ? {} : { slotNames: SLOT_NAMES }),
         addons,
       };
@@ -841,7 +921,7 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
     }, 400);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [restored, progKey, picked, inner, reached, rowsRaw, trowsRaw, wire, prepBus, flashRaw, hw, hwRails, motors, oldSlots, addons, save.state]);
+  }, [restored, progKey, picked, inner, reached, rowsRaw, trowsRaw, wire, prepBus, flashRaw, hw, hwRails, motors, motorMap, oldSlots, addons, save.state]);
   // Something changed on another step after a save: it isn't saved any more, so the Summary offers "Confirm and save" again.
   const choices = JSON.stringify([picked?.printer.id, picked?.size, rowsRaw, trowsRaw, wire, prepBus, hw, hwRails, motors, addons]);
   const savedChoices = useRef('');
@@ -987,7 +1067,9 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
               onState={setHw}
               motors={motors}
               motionBoards={motionBoards}
-              onMotors={setMotors}
+              onMotors={onMotors}
+              socketMap={socketMap}
+              zSwitch={printerDefs?.id === picked.printer.id && !!(printerDefs.d as { zSwitch?: unknown } | null)?.zSwitch}
               zDrives={zDrivesFor(picked.printer.zDrives, picked.size)}
               autotune={autotuneDb}
               autotuneFrom={autotune && autotune !== 'loading' ? autotune.from : undefined}

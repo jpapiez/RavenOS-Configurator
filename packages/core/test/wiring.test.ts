@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { defaultSockets, guideSlots, motorMapLabel, printerSockets } from '../src/wiring.js';
+import { defaultSockets, guideSlots, motorMapLabel, printerSockets, withSockets } from '../src/wiring.js';
 import { ravenFiles, type RavenSaveState } from '../src/config-save.js';
 import { buildChecks } from '../src/build-check.js';
 import { slotLookup } from '../src/config-writer.js';
@@ -14,6 +14,14 @@ const defaults = (id: string) => JSON.parse(FILES[`configuration/printers/${id}/
 const AXES = ['x', 'y', 'z', 'z1', 'z2', 'z3', 'extruder'];
 
 describe('build-guide sockets', () => {
+  it('switching maps moves only main-board sockets: currents and toolboard motors stay', () => {
+    const boards = [{ name: 'Octopus', voltages: [24], slots: [] }];
+    const motors = V24.motors.map((m) => (m.axis === 'z' ? { ...m, current: 1.23 } : m));
+    const out = withSockets(motors, guideSlots(defaults('voron-v24'), 'btt-octopus-11', AXES)!, boards);
+    expect(out.map((m) => m.slot)).toEqual(motors.map((m) => ({ x: 'MOTOR0', y: 'MOTOR1', z: 'MOTOR2', z1: 'MOTOR3', z2: 'MOTOR4', z3: 'MOTOR5', extruder: 'MOTOR6' })[m.axis as 'x']));
+    expect(out.find((m) => m.axis === 'z')!.current).toBe(1.23);
+    expect(withSockets([{ ...motors[0]!, slot: 'toolboard', axis: 'extruder' }], { extruder: 'MOTOR6' }, boards)[0]!.slot).toBe('toolboard');
+  });
   it('V2.4 on an Octopus and a Kraken, V0.1 on a Manta M4P; none for a board the guide doesn’t cover', () => {
     expect(guideSlots(defaults('voron-v24'), 'btt-octopus-11', AXES)).toEqual({ x: 'MOTOR0', y: 'MOTOR1', z: 'MOTOR2', z1: 'MOTOR3', z2: 'MOTOR4', z3: 'MOTOR5', extruder: 'MOTOR6' });
     expect(guideSlots(defaults('voron-v24'), 'btt-kraken', ['z', 'extruder'])).toEqual({ z: 'MOTOR4', extruder: 'MOTOR2' });

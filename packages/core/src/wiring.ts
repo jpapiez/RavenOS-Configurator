@@ -6,6 +6,7 @@
  */
 import { boardDef } from './config-writer.js';
 import { parseAliases } from './klipper-cfg.js';
+import { setMotor, TOOLBOARD, type MotionBoard, type Motor } from './motion.js';
 
 /**
  * Where the motor sockets came from: the build guide, the board's default map (RatOS), the printer's running config,
@@ -116,4 +117,15 @@ export function motorMapLabel(map: MotorMap | undefined, source?: string): strin
   if (map === 'own') return 'your own';
   if (map === 'board') return 'the board’s default map (RatOS)';
   return 'saved with the board’s default map (RatOS)';
+}
+
+/** Motors moved to another socket map: only the main-board sockets change (drivers, currents and toolboards stay). */
+export function withSockets(motors: Motor[], slots: Record<string, string | null>, boards: MotionBoard[]): Motor[] {
+  let out = motors;
+  for (const m of motors) {
+    if (m.slot === TOOLBOARD || !(m.axis in slots)) continue;
+    const s = slots[m.axis];
+    out = s ? setMotor(out, m.axis, 'slot', s, boards) : out.map((x) => (x.axis === m.axis ? { ...x, slot: null } : x));
+  }
+  return out;
 }

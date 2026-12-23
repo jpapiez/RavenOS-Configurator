@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later · Copyright (C) 2026 ECOM Extensions Pty Ltd
 import { useState } from 'react';
-import { applyPerformance, motorTuning, type AutotuneDb, type Motor, type MotionBoard, type ZDrive } from '@r3dtech/core';
-import { MotorsPanel } from './MotorsPanel';
+import { applyPerformance, motorTuning, zSwitchAt, type AutotuneDb, type Motor, type MotionBoard, type ZDrive } from '@r3dtech/core';
+import { MotorsPanel, type SocketMap } from './MotorsPanel';
 import { boardOf, needsBoard, FAN_CHOICE_PREFIX, FAN_HELP_LIBRARY, FAN_HELP_PLAIN, FAN_HINT, cpapNotice, cpapPinFrom, withFourPin, type FanField, FILAMENT_SENSORS, ORBITER_ON_TOOLHEAD, partsOf, SENSORLESS_TUNE, sensorlessWhy, withSensorless, sensorWired, setHeadField, setPrinterField, type HeadField, type HwBoard, type HwPart, type HwLists, type HwOption, type HwRef, type HwState, type PrinterField } from '@r3dtech/core';
 import { Help } from './Help';
 import { Select } from './Select';
@@ -32,6 +32,10 @@ export interface HwProps {
   /** Boards with motor slots: [0] main board, then extra main boards. */
   motionBoards: MotionBoard[];
   onMotors(m: Motor[]): void;
+  /** The socket map the motors use, and the switches to another (Motors & drivers). */
+  socketMap?: SocketMap | null;
+  /** The printer can home Z on a switch (its defaults have the build guide's Z switch values). */
+  zSwitch?: boolean;
   /** The printer's Z-drive options for this build (none = it has no choice). */
   zDrives?: ZDrive[];
   /** TMC Autotune's motor list (design-motor-tuning): null = couldn't be read, 'loading' = reading. */
@@ -390,6 +394,35 @@ export function HardwareStep(props: HwProps) {
               </span>
             </div>
           )}
+          {props.zSwitch && !!s.heads[0]?.probe && (
+            <div className="fld">
+              <span className="fl">
+                <span>
+                  Z homes on
+                  <span data-tip="The build guide’s Z switch homes Z; the probe then only levels the gantry and maps the bed."> ⓘ</span>
+                </span>
+              </span>
+              <span className="fsel">
+                <Select value={s.zHome ?? 'probe'} onChange={(e) => pr('zHome', e.target.value)} aria-label="Z homes on">
+                  <option value="probe">The probe</option>
+                  <option value="switch">The Z switch</option>
+                </Select>
+              </span>
+            </div>
+          )}
+          {props.zSwitch && !!s.heads[0]?.probe && s.zHome === 'switch' && (
+            <label className="fld">
+              <span className="fl">
+                <span>
+                  Nozzle over the Z switch (X,Y)
+                  <span data-tip="Where the nozzle sits right above the switch’s pin, in mm. Z homes there."> ⓘ</span>
+                </span>
+              </span>
+              <span className="fsel">
+                <input className="inp" value={s.zSwitchXY ?? ''} placeholder="e.g. 233.5,358" aria-invalid={!zSwitchAt(s.zSwitchXY)} onChange={(e) => pr('zSwitchXY', e.target.value)} />
+              </span>
+            </label>
+          )}
           <Tog
             label="Performance mode"
             help="motion.performance"
@@ -426,6 +459,7 @@ export function HardwareStep(props: HwProps) {
               autotune={props.autotune}
               autotuneFrom={props.autotuneFrom}
               onMotors={props.onMotors}
+              socketMap={props.socketMap}
             />
           ) : (
             <div className="rcs one cfg-wait">
