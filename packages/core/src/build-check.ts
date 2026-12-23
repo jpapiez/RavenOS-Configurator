@@ -296,7 +296,8 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
     const tx = travel('x');
     const ty = travel('y');
     if (sx !== undefined || sy !== undefined) {
-      if (cx === null || cy === null || n(sx) !== cx || n(sy) !== cy)
+      // as homing.cfg's |float(centre): a value that isn't a number (settings.cfg's own "middle") is the centre
+      if (cx === null || cy === null || (n(sx) ?? cx) !== cx || (n(sy) ?? cy) !== cy)
         wrongP(`With the ${tap} Z homes at the bed centre (Voron’s Tap guide), but [gcode_macro RavenOS] variable_safe_home_x/y (${sx ?? 'not set'}, ${sy ?? 'not set'}) send the nozzle elsewhere for G28 Z. Take them out of your config.`);
     }
     if (cx === null || cy === null || !tx || !ty) wrongP(`With the ${tap} Z homes at the bed centre, but the config gives neither [gcode_macro RavenOS] variable_bed_size nor the X/Y travel (position_min/max) to find it.`);

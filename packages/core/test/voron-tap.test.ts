@@ -101,6 +101,7 @@ describe('Voron Tap on a Trident', () => {
     expect(at('120', '240')).not.toBe(text);
     expect(buildChecks(FILES, st, at('120', '240')).find((c) => c.id === 'probe')!.wrong).toContain('With the Voron Tap (the nozzle is the probe) Z homes at the bed centre (Voron’s Tap guide), but [gcode_macro RavenOS] variable_safe_home_x/y (120, 240) send the nozzle elsewhere for G28 Z. Take them out of your config.');
     expect(buildChecks(FILES, st, at('125', '125')).find((c) => c.id === 'probe')!.wrong).toBeUndefined();
+    expect(buildChecks(FILES, st, at('"middle"', '"middle"')).find((c) => c.id === 'probe')!.wrong).toBeUndefined();
     // another probe's virtual endstop isn't the Tap's
     const eddy = text.replace(/^endstop_pin:\s*probe:z_virtual_endstop$/m, 'endstop_pin: probe_eddy_current coil:z_virtual_endstop');
     expect(buildChecks(FILES, st, eddy).find((c) => c.id === 'probe')!.wrong).toContainEqual(expect.stringMatching(/endstop_pin is probe_eddy_current coil:z_virtual_endstop.*Z must home on probe:z_virtual_endstop/));
