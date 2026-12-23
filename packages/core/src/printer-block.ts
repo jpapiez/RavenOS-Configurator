@@ -89,10 +89,12 @@ export function pullBlockLines(ravenos: string): { ravenos: string; sections: Bl
     }
     out.push(raw);
   }
-  // sections left empty (only a header, then blank lines up to the next section/banner/end)
+  // sections left empty by the move (only a header, then blank lines up to the next section/banner/end); a section
+  // that was empty to begin with ([raven_dock_probe]) is a module switched on by its header and stays
   const kept: string[] = [];
   for (let i = 0; i < out.length; i++) {
-    if (HEAD.test(out[i]!) && !/^\[include\s/.test(out[i]!)) {
+    const h = HEAD.exec(out[i]!);
+    if (h && !/^\[include\s/.test(out[i]!) && found.has(h[1]!.trim().replace(/\s+/g, ' '))) {
       let j = i + 1;
       while (j < out.length && out[j]!.trim() === '') j++;
       if (j >= out.length || HEAD.test(out[j]!) || /^#{3,}/.test(out[j]!)) {

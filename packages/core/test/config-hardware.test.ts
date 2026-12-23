@@ -4,6 +4,7 @@ import { parseCfg } from '../src/klipper-cfg.js';
 import type { BoardPins } from '../src/config-writer.js';
 import { fanChoice, type HardwareInput, meshArea, writeHardwareCfg } from '../src/config-hardware.js';
 import type { HwHead } from '../src/hardware.js';
+import { FILES as LIB } from './library.js';
 
 // Made-up boards and parts in RatOS's file shapes (no RatOS data in our repo).
 const B = 'configuration/boards/';
@@ -110,6 +111,17 @@ describe('writeHardwareCfg', () => {
     expect(s.get('firmware_retraction')).toEqual({ retract_length: '0.5', retract_speed: '40' });
     // The board's alternative PT1000 resistor only applies to PT1000.
     expect(sections(writeHardwareCfg(input()).text).get('extruder')!.pullup_resistor).toBeUndefined();
+  });
+
+  it('gives the bed thermistor the main board’s pull-up (LDO Leviathan: 2200 Ω on PA2, LDO voron2_leviathan.cfg)', () => {
+    expect(sections(writeHardwareCfg(input()).text).get('heater_bed')).toBeUndefined();
+    const def = JSON.parse(FILES[`${B}main-q/board-definition.json`]!);
+    const files = { ...FILES, [`${B}main-q/board-definition.json`]: JSON.stringify({ ...def, thermistorPullup: 2200 }) };
+    expect(sections(writeHardwareCfg(input({ files })).text).get('heater_bed')).toEqual({ pullup_resistor: '2200' });
+    const lev = LIB['configuration/boards/ldo-leviathan-12/config.cfg']!;
+    expect(lev).toMatch(/^\s+heater_bed_sensor_pin=PA2,/m);
+    expect(lev).toMatch(/^\s+e_sensor_pin=PA1,/m);
+    expect(JSON.parse(LIB['configuration/boards/ldo-leviathan-12/board-definition.json']!).thermistorPullup).toBe(2200);
   });
 
   it('uses the toolboard pins, its pullup and heater limits', () => {

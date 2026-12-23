@@ -14,7 +14,7 @@
    "name": "extruder",
    "options": {
     "rotation_distance": "22.6789511",
-    "gear_ratio": "50:17",
+    "gear_ratio": "50:10",
     "full_steps_per_rotation": "200",
     "filament_diameter": "1.750",
     "max_extrude_only_velocity": "60"
