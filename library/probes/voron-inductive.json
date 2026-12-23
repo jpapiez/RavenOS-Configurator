@@ -1,0 +1,28 @@
+{
+ "id": "voron-inductive",
+ "title": "Voron Inductive Probe (Trident, PROBE port)",
+ "maker": "Voron Design",
+ "link": "https://github.com/VoronDesign/Voron-Trident",
+ "raven": {
+  "library": true,
+  "source": "https://github.com/VoronDesign/Voron-Trident/blob/7fcb3257a3063225934d9608f82037aa6587d844/Firmware/Octopus/Trident_Octopus_Config.cfg",
+  "profiled": "2026-12-23"
+ },
+ "type": "static-probe",
+ "sections": [
+  {
+   "name": "probe",
+   "options": {
+    "pin": "~!probe_pin",
+    "x_offset": "0",
+    "y_offset": "25.0",
+    "speed": "10.0",
+    "samples": "3",
+    "samples_result": "median",
+    "sample_retract_dist": "3.0",
+    "samples_tolerance": "0.006",
+    "samples_tolerance_retries": "3"
+   }
+  }
+ ]
+}

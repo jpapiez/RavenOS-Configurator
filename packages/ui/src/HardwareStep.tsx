@@ -394,12 +394,12 @@ export function HardwareStep(props: HwProps) {
               </span>
             </div>
           )}
-          {props.zSwitch && !!s.heads[0]?.probe && (
+          {props.zSwitch && (!!s.heads[0]?.probe || s.zHome === 'switch') && (
             <div className="fld">
               <span className="fl">
                 <span>
                   Z homes on
-                  <span data-tip="The build guide’s Z switch homes Z; the probe then only levels the gantry and maps the bed."> ⓘ</span>
+                  <span data-tip="The build guide’s Z switch homes Z; the probe then only levels (the gantry or the bed) and maps the bed."> ⓘ</span>
                 </span>
               </span>
               <span className="fsel">
@@ -410,7 +410,7 @@ export function HardwareStep(props: HwProps) {
               </span>
             </div>
           )}
-          {props.zSwitch && !!s.heads[0]?.probe && s.zHome === 'switch' && (
+          {props.zSwitch && s.zHome === 'switch' && (
             <label className="fld">
               <span className="fl">
                 <span>

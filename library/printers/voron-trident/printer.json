@@ -1,0 +1,309 @@
+{
+ "id": "voron-trident",
+ "name": "Trident",
+ "manufacturer": "Voron Design",
+ "description": "CoreXY with a fixed gantry; the bed rides on three Z lead screws (Z tilt). 3 sizes. Check two defaults against your build: Z rotation_distance 8 is for the TR8x8 lead screws of Voron's config (4 for TR8x4), and Z homes on the inductive probe instead of a Z switch.",
+ "documentationLink": "https://github.com/VoronDesign/Voron-Trident",
+ "image": "photo.png",
+ "kinematics": "corexy",
+ "driverCountRequired": 6,
+ "sizes": {
+  "250": {
+   "x": 250,
+   "y": 250,
+   "z": 250
+  },
+  "300": {
+   "x": 300,
+   "y": 300,
+   "z": 250
+  },
+  "350": {
+   "x": 350,
+   "y": 350,
+   "z": 250
+  }
+ },
+ "speedLimits": {
+  "basic": {
+   "velocity": 300,
+   "accel": 3000,
+   "z_velocity": 15,
+   "z_accel": 350,
+   "travel_velocity": 300,
+   "travel_accel": 3000
+  }
+ },
+ "defaults": {
+  "toolheads": [
+   {
+    "axis": "x",
+    "extruder": "clockwork-2",
+    "hotend": "dragon-high-flow",
+    "partFan": "4pin",
+    "hotendFan": "2pin",
+    "probe": "voron-inductive",
+    "xEndstop": "endstop",
+    "yEndstop": "endstop"
+   }
+  ],
+  "rails": [
+   {
+    "axis": "x",
+    "axisDescription": "B motor, rear left",
+    "driver": "BTT-TMC2209-13",
+    "stepper": "generic",
+    "current": 0.8,
+    "rotationDistance": 40,
+    "homingSpeed": 25
+   },
+   {
+    "axis": "y",
+    "axisDescription": "A motor, rear right",
+    "driver": "BTT-TMC2209-13",
+    "stepper": "generic",
+    "current": 0.8,
+    "rotationDistance": 40,
+    "homingSpeed": 25
+   },
+   {
+    "axis": "z",
+    "axisDescription": "Z, front left lead screw",
+    "driver": "BTT-TMC2209-13",
+    "stepper": "generic",
+    "current": 0.6,
+    "rotationDistance": 8,
+    "homingSpeed": 8
+   },
+   {
+    "axis": "z1",
+    "axisDescription": "Z1, rear centre lead screw",
+    "driver": "BTT-TMC2209-13",
+    "stepper": "generic",
+    "current": 0.6,
+    "rotationDistance": 8
+   },
+   {
+    "axis": "z2",
+    "axisDescription": "Z2, front right lead screw",
+    "driver": "BTT-TMC2209-13",
+    "stepper": "generic",
+    "current": 0.6,
+    "rotationDistance": 8
+   },
+   {
+    "axis": "extruder",
+    "axisDescription": "Extruder",
+    "driver": "BTT-TMC2209-13",
+    "stepper": "LDO-36STH20-1004AHG",
+    "current": 0.5,
+    "rotationDistance": 0
+   }
+  ],
+  "board": "btt-octopus-11"
+ },
+ "frame": {
+  "sections": [
+   {
+    "name": "heater_bed",
+    "options": {
+     "heater_pin": "heater_bed_heating_pin",
+     "sensor_pin": "heater_bed_sensor_pin",
+     "sensor_type": "Generic 3950",
+     "max_power": "0.6",
+     "min_temp": "0",
+     "max_temp": "120"
+    }
+   },
+   {
+    "name": "printer",
+    "options": {
+     "kinematics": "corexy",
+     "max_velocity": "300",
+     "max_accel": "3000",
+     "max_z_velocity": "15",
+     "max_z_accel": "350",
+     "square_corner_velocity": "5.0"
+    }
+   },
+   {
+    "name": "stepper_x",
+    "options": {
+     "position_min": "0",
+     "homing_positive_dir": "true",
+     "homing_retract_dist": "5"
+    }
+   },
+   {
+    "name": "stepper_y",
+    "options": {
+     "position_min": "0",
+     "homing_positive_dir": "true",
+     "homing_retract_dist": "5"
+    }
+   },
+   {
+    "name": "stepper_z",
+    "options": {
+     "position_min": "-2.5",
+     "second_homing_speed": "3",
+     "homing_retract_dist": "3"
+    }
+   }
+  ],
+  "sizes": {
+   "250": [
+    {
+     "name": "stepper_x",
+     "options": {
+      "position_max": "250",
+      "position_endstop": "250"
+     }
+    },
+    {
+     "name": "stepper_y",
+     "options": {
+      "position_max": "250",
+      "position_endstop": "250"
+     }
+    },
+    {
+     "name": "stepper_z",
+     "options": {
+      "position_max": "250"
+     }
+    },
+    {
+     "name": "z_tilt",
+     "options": {
+      "z_positions": "-66,11\n125,302\n316,11",
+      "points": "30,5\n125,195\n220,5",
+      "speed": "200",
+      "horizontal_move_z": "10",
+      "retries": "5",
+      "retry_tolerance": "0.0075"
+     }
+    }
+   ],
+   "300": [
+    {
+     "name": "stepper_x",
+     "options": {
+      "position_max": "300",
+      "position_endstop": "300"
+     }
+    },
+    {
+     "name": "stepper_y",
+     "options": {
+      "position_max": "300",
+      "position_endstop": "300"
+     }
+    },
+    {
+     "name": "stepper_z",
+     "options": {
+      "position_max": "250"
+     }
+    },
+    {
+     "name": "z_tilt",
+     "options": {
+      "z_positions": "-66,11\n150,352\n366,11",
+      "points": "30,5\n150,245\n270,5",
+      "speed": "200",
+      "horizontal_move_z": "10",
+      "retries": "5",
+      "retry_tolerance": "0.0075"
+     }
+    }
+   ],
+   "350": [
+    {
+     "name": "stepper_x",
+     "options": {
+      "position_max": "350",
+      "position_endstop": "350"
+     }
+    },
+    {
+     "name": "stepper_y",
+     "options": {
+      "position_max": "350",
+      "position_endstop": "350"
+     }
+    },
+    {
+     "name": "stepper_z",
+     "options": {
+      "position_max": "250"
+     }
+    },
+    {
+     "name": "z_tilt",
+     "options": {
+      "z_positions": "-66,11\n175,402\n416,11",
+      "points": "30,5\n175,295\n320,5",
+      "speed": "200",
+      "horizontal_move_z": "10",
+      "retries": "5",
+      "retry_tolerance": "0.0075"
+     }
+    }
+   ]
+  }
+ },
+ "facts": {
+  "axes": {
+   "x": {
+    "inverted": true,
+    "limits": {
+     "min": "margin",
+     "max": "size+margin",
+     "endstop": "max"
+    }
+   },
+   "y": {
+    "inverted": true,
+    "limits": {
+     "min": "margin",
+     "max": "size+margin",
+     "endstop": "max"
+    }
+   },
+   "z": {
+    "inverted": false,
+    "limits": {
+     "min": -2.5,
+     "max": "size"
+    }
+   },
+   "z1": {
+    "inverted": false
+   },
+   "z2": {
+    "inverted": false
+   },
+   "extruder": {
+    "inverted": false
+   }
+  },
+  "heaters": {
+   "bed": [
+    58.437,
+    2.347,
+    363.769
+   ],
+   "extruder": [
+    26.213,
+    1.304,
+    131.721
+   ]
+  }
+ },
+ "raven": {
+  "library": true,
+  "source": "https://github.com/VoronDesign/Voron-Trident/tree/7fcb3257a3063225934d9608f82037aa6587d844",
+  "profiled": "2026-12-23"
+ }
+}
