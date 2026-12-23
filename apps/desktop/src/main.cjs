@@ -619,6 +619,14 @@ ipcMain.handle('engine-slot-lookup', async (_e, address, boardPath, axes, extrud
   const out = core.slotLookup(await libraryData.files(), folder, axes, extruderless === true);
   return out;
 });
+/** Motors & drivers: the socket per motor in the printer's running Klipper config ("none" = no steppers yet, null = no match). */
+ipcMain.handle('engine-printer-sockets', async (_e, address, boardPath, axes, config) => {
+  if (!boardPathOk(boardPath) || !Array.isArray(axes) || axes.length > 12 || !axes.every((a) => AXES.includes(a))) throw new Error('Bad socket lookup.');
+  if (!config || typeof config !== 'object' || Array.isArray(config) || JSON.stringify(config).length > 2000000) throw new Error('Bad socket lookup.');
+  const folder = core.folderOfBoardPath(boardPath);
+  if (!folder) throw new Error('Bad socket lookup.');
+  return core.printerSockets(await libraryData.files(), folder, config, axes);
+});
 const fileListOk = (L) => L === undefined || (Array.isArray(L) && L.length <= 50 && L.every((f) => typeof f === 'string' && f.length < 200 && !f.includes('..')));
 const mergedOk = (L) => L === undefined || (Array.isArray(L) && L.length <= 10 && L.every((m) => m && typeof m.fileName === 'string' && m.fileName.length < 200 && !m.fileName.includes('..') && typeof m.content === 'string' && m.content.length < 500000));
 
@@ -675,7 +683,10 @@ const ravenStateOk = (st) =>
   Array.isArray(st.ownIncludes) && JSON.stringify(st).length < 200000 &&
   // Q345 "Use Configurator's": section/key of printer.cfg's YOUR PRINTER lines
   (st.useOurs === undefined || (Array.isArray(st.useOurs) && st.useOurs.length <= 200 && st.useOurs.every((x) => typeof x === 'string' && /^[\w .-]{1,80}\/\w{1,80}$/.test(x)))) &&
-  (st.confirmed === undefined || typeof st.confirmed === 'string');
+  (st.confirmed === undefined || typeof st.confirmed === 'string') &&
+  (st.motorMap === undefined || core.MOTOR_MAPS.includes(st.motorMap)) &&
+  (st.hw.zHome === undefined || st.hw.zHome === 'probe' || st.hw.zHome === 'switch') &&
+  (st.hw.zSwitchXY === undefined || (typeof st.hw.zSwitchXY === 'string' && st.hw.zSwitchXY.length <= 50));
 /** Summary: the review rows (compare only) and what's missing (boards not found → the save is blocked). */
 /** Your own files as the save writes them right after the config (the build checks include them); undefined = left out. */
 const ownSaveOk = (own) => own === undefined || (!!own && addonsOk(own.addons) && ownPathsOk(own.useOurs ?? []));
@@ -830,7 +841,11 @@ ipcMain.handle('pi-comms', async (_e, address) => {
   }
   try {
     const q = await mrFor(address, 10000).get('/printer/objects/query?configfile=config');
-    out.config = q?.status?.configfile?.config || {};
+    const config = q?.status?.configfile?.config;
+    if (config && typeof config === 'object') {
+      out.config = config;
+      out.configRead = true;
+    }
   } catch {
     // Klipper not ready: nothing to read.
   }
