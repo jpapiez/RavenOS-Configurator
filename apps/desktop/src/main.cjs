@@ -844,7 +844,8 @@ ipcMain.handle('pi-comms', async (_e, address) => {
     const config = q?.status?.configfile?.config;
     if (config && typeof config === 'object') {
       out.config = config;
-      out.configRead = true;
+      // Klipper reports {} when it couldn't read printer.cfg: that tells nothing about the wiring
+      out.configRead = Object.keys(config).length > 0;
     }
   } catch {
     // Klipper not ready: nothing to read.

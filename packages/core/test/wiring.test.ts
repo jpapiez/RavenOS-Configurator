@@ -53,10 +53,13 @@ describe('the sockets in the printer’s running config', () => {
     const raw = { stepper_x: { step_pin: 'PF13' }, stepper_z: { step_pin: 'mcu:pf9' } };
     expect(printerSockets(FILES, 'btt-octopus-11', raw, ['x', 'z'])).toEqual({ slots: { x: 'MOTOR0', z: 'MOTOR4' } });
   });
-  it('null when a motor is on another MCU or its section is missing; "none" without [stepper_x]', () => {
-    expect(printerSockets(FILES, 'btt-octopus-11', { ...ravenos, extruder: { step_pin: 'toolboard_t0:e_step_pin' } }, ['x', 'extruder'])).toBeNull();
-    expect(printerSockets(FILES, 'btt-octopus-11', ravenos, ['x', 'y'])).toBeNull();
-    expect(printerSockets(FILES, 'btt-octopus-11', { mcu: { serial: '/dev/x' } }, ['x'])).toBe('none');
+  it('per motor: a toolboard motor is left out, an unknown or missing one is yours to pick; "none" only for a config Klipper read without [stepper_x]', () => {
+    expect(printerSockets(FILES, 'btt-octopus-11', { ...ravenos, extruder: { step_pin: 'toolboard_t0:e_step_pin' } }, ['x', 'z', 'extruder'])).toEqual({ slots: { x: 'MOTOR0', z: 'MOTOR5' } });
+    expect(printerSockets(FILES, 'btt-octopus-11', { ...ravenos, stepper_z: { step_pin: 'PZ9' } }, ['x', 'y', 'z'])).toEqual({ slots: { x: 'MOTOR0', y: null, z: null } });
+    expect(printerSockets(FILES, 'btt-octopus-11', { stepper_x: { step_pin: 'PZ9' } }, ['x'])).toBeNull();
+    expect(printerSockets(FILES, 'btt-octopus-11', { mcu: { serial: '/dev/x' }, printer: { kinematics: 'none' } }, ['x'])).toBe('none');
+    // Klipper's {} after a config it couldn't read: nothing to go by, so not a new install
+    expect(printerSockets(FILES, 'btt-octopus-11', {}, ['x'])).toBeNull();
   });
   it('a new install gets the guide; an existing printer keeps its own or the board’s map, never the guide', () => {
     const guide = { x: 'MOTOR0', z: 'MOTOR2' };
@@ -64,6 +67,8 @@ describe('the sockets in the printer’s running config', () => {
     const printer = { slots: { x: 'MOTOR0', z: 'MOTOR7' } };
     expect(defaultSockets({ guide, board, printer: 'none' })).toEqual({ slots: guide, map: 'guide' });
     expect(defaultSockets({ guide, board, printer })).toEqual({ slots: printer.slots, map: 'printer' });
+    // a motor the config doesn't place on the main board keeps the board's socket; one it can't place is yours to pick
+    expect(defaultSockets({ guide, board, printer: { slots: { x: null } } })).toEqual({ slots: { x: null, z: board.z }, map: 'printer' });
     expect(defaultSockets({ guide, board, printer: null })).toEqual({ slots: board, map: 'board' });
     expect(defaultSockets({ guide, board, printer: undefined })).toEqual({ slots: board, map: 'board' });
     expect(defaultSockets({ guide: null, board, printer: 'none' })).toEqual({ slots: board, map: 'board' });
@@ -80,14 +85,14 @@ describe('Voron V2.4: Z homes on its switch, the probe levels the gantry', () =>
   // RavenOS.cfg and printer.cfg each hold part of a section.
   const sec = (t: string, name: string) => [...t.matchAll(new RegExp(`^\\[${name}\\]\\n((?:(?!\\[).*\\n)*)`, 'gm'))].map((m) => m[1]).join('');
   it('switch: the board’s Z endstop, the guide’s values, RavenOS’s safe home; no [safe_z_home]', () => {
-    const t = write({ zHome: 'switch', zSwitchXY: '233.5, 358' });
+    const t = write({ zHome: 'switch', zSwitchXY: '233.5, 248' });
     const z = sec(t, 'stepper_z');
     expect(z).toContain('endstop_pin: z_endstop_pin');
     expect(z).toMatch(/^position_endstop: -0\.5$/m);
     expect(z).toMatch(/^homing_speed: 8$/m);
     expect(z).toMatch(/^second_homing_speed: 3$/m);
     expect(z).toMatch(/^homing_retract_dist: 3$/m);
-    expect(sec(t, 'gcode_macro RavenOS')).toMatch(/variable_safe_home_x: 233\.5\nvariable_safe_home_y: 358/);
+    expect(sec(t, 'gcode_macro RavenOS')).toMatch(/variable_safe_home_x: 233\.5\nvariable_safe_home_y: 248/);
     expect(t).not.toContain('[safe_z_home]');
     expect(t).toMatch(/^\[quad_gantry_level\]/m);
     expect(t).not.toContain('probe:z_virtual_endstop');
@@ -99,10 +104,29 @@ describe('Voron V2.4: Z homes on its switch, the probe levels the gantry', () =>
   it('the build check refuses a switch without its X,Y and tells you to calibrate with one', () => {
     const probe = (hw: Partial<RavenSaveState['hw']>) => buildChecks(FILES, { ...V24, hw: { ...V24.hw, ...hw } }, write(hw)).find((c) => c.id === 'probe')!;
     expect(probe({ zHome: 'switch' }).wrong).toEqual(['Z homes on a switch: enter where the nozzle sits over it (X,Y) in Hardware.']);
-    const ok = probe({ zHome: 'switch', zSwitchXY: '233.5,358' });
+    const ok = probe({ zHome: 'switch', zSwitchXY: '233.5,248' });
     expect(ok.wrong).toBeUndefined();
-    expect(ok.lines).toContain('Z homes on a switch at 233.5,358');
+    expect(ok.lines).toContain('Z homes on a switch with the nozzle at 233.5,248 ([gcode_macro RavenOS] variable_safe_home_x/y)');
     expect(ok.lines).toContain('Before the first print: run Z_ENDSTOP_CALIBRATE (position_endstop -0.5 is only the build guide’s starting value)');
+  });
+  it('the check reads the config as the printer will: a kept safe home or probe endstop, or a spot outside the travel, is refused', () => {
+    const hw = { zHome: 'switch' as const, zSwitchXY: '233.5,248' };
+    const st = { ...V24, hw: { ...V24.hw, ...hw } };
+    const wrong = (text: string) => buildChecks(FILES, st, text).find((c) => c.id === 'probe')!.wrong ?? [];
+    const t = write(hw);
+    expect(wrong(`${t}\n[gcode_macro RavenOS]\nvariable_safe_home_x: "middle"\n`)[0]).toMatch(/^Z homes on a switch, but \[gcode_macro RavenOS\] variable_safe_home_x\/y on the printer are "middle", 248/);
+    expect(wrong(`${t}\n[gcode_macro RavenOS]\nvariable_safe_home_x: 10\n`)[0]).toMatch(/you entered 233\.5,248, but the config on the printer puts the nozzle at 10,248/);
+    expect(wrong(`${t}\n[stepper_z]\nendstop_pin: probe:z_virtual_endstop\n`)).toContainEqual(expect.stringMatching(/^You picked a Z switch, but the config on the printer homes Z on the probe/));
+    expect(buildChecks(FILES, { ...V24, hw: { ...V24.hw, zHome: 'switch', zSwitchXY: '233.5,900' } }, write({ ...hw, zSwitchXY: '233.5,900' })).find((c) => c.id === 'probe')!.wrong![0]).toMatch(/outside the Y travel/);
+  });
+  it('back on the probe: a saved position_endstop is taken out of SAVE_CONFIG, and the check refuses one left in', () => {
+    const sw = write({ zHome: 'switch', zSwitchXY: '233.5,248' });
+    const top = `${sw.slice(sw.indexOf('[include RavenOS.cfg]'))}\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [stepper_z]\n#*# position_endstop = 0.812\n`;
+    const g = ravenFiles({ files: FILES, printer: V24.printer, hw: V24.hw, motors: V24.motors, main: V24.main, toolboards: V24.toolboards, serials: [], canInterface: V24.canInterface, editable: false, autotune: null }, top, []);
+    expect(g.top.text).not.toContain('position_endstop = 0.812');
+    expect(g.notes).toContainEqual(expect.objectContaining({ kind: 'gone', section: 'stepper_z', key: 'position_endstop', yours: '0.812' }));
+    const left = `${write({})}\n[stepper_z]\nposition_endstop: 0.812\n`;
+    expect(buildChecks(FILES, V24, left).find((c) => c.id === 'probe')!.wrong).toContainEqual(expect.stringMatching(/^\[stepper_z\] position_endstop 0\.812 is set but Z homes on the probe/));
   });
 });
 

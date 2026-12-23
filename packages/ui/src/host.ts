@@ -187,7 +187,7 @@ export interface PiAccess {
   /** Motors & drivers: the default slot per motor on a board (null = none). extruderless: every toolhead has a toolboard. */
   slotLookup(address: string, boardPath: string, axes: string[], extruderless: boolean): Promise<Record<string, string | null>>;
   /** The socket per motor in Klipper's running config: "none" = no steppers yet (new install), null = no match. */
-  printerSockets(address: string, boardPath: string, axes: string[], config: KlipperConfig): Promise<{ slots: Record<string, string> } | 'none' | null>;
+  printerSockets(address: string, boardPath: string, axes: string[], config: KlipperConfig): Promise<{ slots: Record<string, string | null> } | 'none' | null>;
   /** USB / CAN / Mix (design-comms-mode.md): the Pi's setting, this PC's copy and Klipper's parsed config. */
   comms(address: string): Promise<CommsInfo>;
   /** Saves the mode on this PC. */
@@ -520,7 +520,7 @@ export interface DesktopBridge {
   engineHwDefaults(address: string, printerId: string): Promise<unknown>;
   engineHwLists(address: string, config: Record<string, unknown>): Promise<Record<string, unknown>>;
   engineSlotLookup(address: string, boardPath: string, axes: string[], extruderless: boolean): Promise<Record<string, string | null>>;
-  enginePrinterSockets(address: string, boardPath: string, axes: string[], config: KlipperConfig): Promise<{ slots: Record<string, string> } | 'none' | null>;
+  enginePrinterSockets(address: string, boardPath: string, axes: string[], config: KlipperConfig): Promise<{ slots: Record<string, string | null> } | 'none' | null>;
   piComms(address: string): Promise<CommsInfo>;
   piSetComms(address: string, mode: CommsMode): Promise<{ onPi: boolean }>;
   writeOwnFiles(address: string, addons: AddonState, useOurs?: string[]): Promise<OwnWriteResult>;

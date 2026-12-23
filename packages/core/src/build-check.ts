@@ -214,20 +214,48 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
     );
   for (const s of secs.filter((s) => PROBES.test(s.name))) probe.push(`[${s.name}] ${opts(s, PROBE_PINS, PROBE_OPTS).join(' · ') || '(no options)'}`);
   if (!probe.length) probe.push('No probe and no Z endstop in the config');
-  // Z on a switch (Voron's guide): the nozzle needs a spot over the switch, and the switch's height is measured once.
+  // Z on a switch (Voron's guide): where RavenOS's homing puts the nozzle for G28 Z is [gcode_macro RavenOS]
+  // variable_safe_home_x/y as the printer will read it (a kept or merged file can change it), inside the X/Y travel.
   const wrongProbe: string[] = [];
+  const wrongP = (line: string) => {
+    wrongProbe.push(line);
+    probe.push(`Wrong: ${line}`);
+  };
+  const virtualZ = !!zEnd && /z_virtual_endstop$/.test(zEnd);
+  const zSec = by.get('stepper_z');
+  // Klipper takes Z from the probe then and refuses a position_endstop (e.g. a saved Z_ENDSTOP_CALIBRATE from the switch)
+  if (virtualZ && zSec?.options.position_endstop !== undefined)
+    wrongP(`[stepper_z] position_endstop ${zSec.options.position_endstop} is set but Z homes on the probe: Klipper won’t start. Take it out of printer.cfg (also from the SAVE_CONFIG block).`);
   if (st.hw.zHome === 'switch') {
+    const macro = by.get('gcode_macro RavenOS')?.options ?? {};
+    const num = (v: string | undefined) => (v !== undefined && /^\s*"?\s*-?\d+(\.\d+)?\s*"?\s*$/.test(v) ? Number(v.replace(/"/g, '')) : null);
+    const hx = num(macro.variable_safe_home_x);
+    const hy = num(macro.variable_safe_home_y);
     const at = zSwitchAt(st.hw.zSwitchXY);
-    if (!at) {
-      wrongProbe.push('Z homes on a switch: enter where the nozzle sits over it (X,Y) in Hardware.');
-      probe.push('Wrong: Z homes on a switch: enter where the nozzle sits over it');
-    } else {
-      const pe = by.get('stepper_z')?.options.position_endstop;
-      const start = (printerDefaults(files, st)?.zSwitch as { position_endstop?: unknown } | undefined)?.position_endstop;
-      probe.push(`Z homes on a switch at ${at.x},${at.y}`);
-      probe.push(
-        `Before the first print: run Z_ENDSTOP_CALIBRATE${typeof start === 'number' && pe !== undefined && Number(pe) === start ? ` (position_endstop ${start} is only the build guide’s starting value)` : ''}`,
-      );
+    const lim = (a: 'x' | 'y') => {
+      const o = by.get(`stepper_${a}`)?.options ?? {};
+      return { lo: Number(o.position_min ?? 0), hi: Number(o.position_max) };
+    };
+    if (!at) wrongP('Z homes on a switch: enter where the nozzle sits over it (X,Y) in Hardware.');
+    else if (virtualZ || !zEnd) wrongP(`You picked a Z switch, but the config on the printer homes Z ${zEnd ? `on the probe (${zEnd})` : 'with no endstop_pin'}.`);
+    else if (hx === null || hy === null)
+      wrongP(`Z homes on a switch, but [gcode_macro RavenOS] variable_safe_home_x/y on the printer are ${macro.variable_safe_home_x ?? 'not set'}, ${macro.variable_safe_home_y ?? 'not set'}: the nozzle would home Z away from the switch.`);
+    else if (hx !== at.x || hy !== at.y) wrongP(`Z homes on a switch: you entered ${at.x},${at.y}, but the config on the printer puts the nozzle at ${hx},${hy} (variable_safe_home_x/y).`);
+    else {
+      const out = (['x', 'y'] as const).filter((a) => {
+        const { lo, hi } = lim(a);
+        const v = a === 'x' ? hx : hy;
+        return Number.isFinite(hi) && (v < lo || v > hi);
+      });
+      if (out.length) wrongP(`Z homes on a switch at ${hx},${hy}, outside the ${out.map((a) => `${a.toUpperCase()} travel ${lim(a).lo}..${lim(a).hi}`).join(' and ')}: RavenOS would stop short of the switch.`);
+      else {
+        const pe = zSec?.options.position_endstop;
+        const start = (printerDefaults(files, st)?.zSwitch as { position_endstop?: unknown } | undefined)?.position_endstop;
+        probe.push(`Z homes on a switch with the nozzle at ${hx},${hy} ([gcode_macro RavenOS] variable_safe_home_x/y)`);
+        probe.push(
+          `Before the first print: run Z_ENDSTOP_CALIBRATE${typeof start === 'number' && pe !== undefined && Number(pe) === start ? ` (position_endstop ${start} is only the build guide’s starting value)` : ''}`,
+        );
+      }
     }
   }
 

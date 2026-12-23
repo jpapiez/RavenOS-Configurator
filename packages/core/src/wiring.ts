@@ -73,35 +73,43 @@ function mainPin(raw: unknown, aliases: Map<string, string>): string | null {
 }
 
 /**
- * The sockets the printer's running config uses, by matching each motor's step_pin to the board's motorSlots.
- * "none" = the config has no [stepper_x] (a new install); null = some motor didn't match.
+ * The sockets the printer's running config uses, by matching each motor's step_pin to the board's motorSlots. Per
+ * motor: a socket, null (on the main board but no socket has that pin: you pick it), or left out (on another MCU, e.g.
+ * a toolboard). "none" = Klipper read a config with no [stepper_x] (a new install); null = nothing to go by (an empty
+ * config, as Klipper reports one it couldn't read, or no main-board motor matched).
  */
-export function printerSockets(files: Record<string, string>, folder: string, config: KlipperConfig, axes: string[]): { slots: Record<string, string> } | 'none' | null {
-  if (!config.stepper_x) return 'none';
+export function printerSockets(files: Record<string, string>, folder: string, config: KlipperConfig, axes: string[]): { slots: Record<string, string | null> } | 'none' | null {
+  if (!config.stepper_x) return config.printer && config.mcu ? 'none' : null;
   const def = boardDef(files, folder);
   const slots = def.motorSlots && typeof def.motorSlots === 'object' ? (def.motorSlots as Record<string, { step_pin?: unknown }>) : {};
   const aliases = mainAliases(config);
-  const out: Record<string, string> = {};
+  const out: Record<string, string | null> = {};
+  let found = false;
   for (const axis of axes) {
-    const pin = mainPin(config[sectionOf(axis)]?.step_pin, aliases);
-    const hit = pin ? Object.entries(slots).find(([, s]) => typeof s?.step_pin === 'string' && s.step_pin.toUpperCase() === pin) : undefined;
-    if (!hit) return null;
-    out[axis] = hit[0];
+    const raw = config[sectionOf(axis)]?.step_pin;
+    const pin = mainPin(raw, aliases);
+    if (!pin) {
+      if (raw === undefined) out[axis] = null;
+      continue; // another MCU's pin: not a main-board socket
+    }
+    const hit = Object.entries(slots).find(([, s]) => typeof s?.step_pin === 'string' && s.step_pin.toUpperCase() === pin);
+    out[axis] = hit ? hit[0] : null;
+    if (hit) found = true;
   }
-  return { slots: out };
+  return found ? { slots: out } : null;
 }
 
 /**
- * The sockets for fresh motors. The printer's running config wins when it matches; an existing printer we can't
- * read keeps the board's default map; only a new install (no steppers in its config) gets the build guide's map.
- * `printer` undefined = Klipper's config wasn't available.
+ * The sockets for fresh motors. The printer's running config wins when it matches (a motor it doesn't place is left
+ * for you to pick); an existing printer we can't read keeps the board's default map; only a new install (no steppers
+ * in its config) gets the build guide's map. `printer` undefined = Klipper's config wasn't available.
  */
 export function defaultSockets(x: {
   guide: Record<string, string> | null;
   board: Record<string, string | null>;
-  printer: { slots: Record<string, string> } | 'none' | null | undefined;
+  printer: { slots: Record<string, string | null> } | 'none' | null | undefined;
 }): { slots: Record<string, string | null>; map: MotorMap } {
-  if (x.printer && x.printer !== 'none') return { slots: x.printer.slots, map: 'printer' };
+  if (x.printer && x.printer !== 'none') return { slots: { ...x.board, ...x.printer.slots }, map: 'printer' };
   if (x.printer === 'none' && x.guide) return { slots: x.guide, map: 'guide' };
   return { slots: x.board, map: 'board' };
 }
