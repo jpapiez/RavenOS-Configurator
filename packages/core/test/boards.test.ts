@@ -21,8 +21,9 @@ import {
   searchBoards,
   setRole,
   SAMPLE_UNKNOWN,
+  parseAliases,
 } from '../src/index.js';
-import { BOARDS, PRINTERS } from './library.js';
+import { BOARDS, FILES, PRINTERS } from './library.js';
 
 const boards = BOARDS;
 const byId = (id: string) => boards.find((b) => b.id === id)!;
@@ -56,6 +57,10 @@ describe('board library from the engine', () => {
     expect(searchBoards(boards, 'h723').every((b) => b.chip === 'stm32h723')).toBe(true);
     expect(searchBoards(boards, 'fysetc spider 2.2').map((b) => b.id)).toEqual(['fysetc-spider-22']);
     expect(searchBoards(boards, '  ')).toEqual([]);
+  });
+  it('Manta M8P v2.0: the probe header is PD8, BLTouch sensor PD13 / control PD12 (BTT’s V2.0 sample config, not v1.x’s PB2)', () => {
+    const pins = new Map(parseAliases(/aliases:\n((?:[ \t]+.*\n?)*)/.exec(FILES['configuration/boards/btt-manta-m8p-20/config.cfg']!)![1]!));
+    expect([pins.get('probe_pin'), pins.get('bltouch_sensor_pin'), pins.get('bltouch_control_pin')]).toEqual(['PD8', 'PD13', 'PD12']);
   });
 });
 

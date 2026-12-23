@@ -1,0 +1,28 @@
+{
+ "id": "micron-pz",
+ "title": "E3D PZ Probe (Micron mount)",
+ "maker": "E3D",
+ "link": "https://github.com/PrintersForAnts/Micron",
+ "raven": {
+  "library": true,
+  "source": "https://github.com/PrintersForAnts/Micron/blob/73c9952366f5961e6c320f7e6257c64868fcd0d2/Firmware/printer_data/config/pzprobe.cfg",
+  "profiled": "2026-12-23"
+ },
+ "type": "static-probe",
+ "probeZCurrent": 0.4,
+ "sections": [
+  {
+   "name": "probe",
+   "options": {
+    "pin": "!probe_pin",
+    "x_offset": "0",
+    "y_offset": "0",
+    "speed": "5",
+    "samples": "2",
+    "sample_retract_dist": "3",
+    "samples_tolerance_retries": "1",
+    "lift_speed": "10"
+   }
+  }
+ ]
+}

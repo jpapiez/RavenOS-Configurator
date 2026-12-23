@@ -57,6 +57,10 @@ export interface LibraryProbe extends PartBase {
   boardPins?: Record<string, Record<string, string>>;
   /** The connector it plugs into, as printed on the board: board id → name, "default" for other boards. */
   ports?: Record<string, string>;
+  /** Nozzle-contact probes (Boop, Tap): the nozzle is cooled to this (°C) before it touches the bed. */
+  nozzleMaxTemp?: number;
+  /** Probes that sense through the Z motors (E3D PZ): the Z motors' current while probing (A), back after. */
+  probeZCurrent?: number;
   /** One of [probe] / [bltouch] / [beacon] / [probe_eddy_current], plus [output_pin …] and [mcu …] it uses. */
   sections: CfgSection[];
 }

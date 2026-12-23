@@ -10,6 +10,7 @@ import { parseCfg, parseAliases, type CfgSection } from './klipper-cfg.js';
 import { splitSlot, TOOLBOARD } from './motion.js';
 import { extraMcuNames } from './config-writer.js';
 import { zDriveLine, zDriveOf } from './z-drive.js';
+import { probeSteps } from './config-hardware.js';
 import type { ZDrive } from './library-parts.js';
 import { mmuKind, type AddonState } from './addons.js';
 import { guideName, guideOf, motorMapLabel, type MotorMap } from './wiring.js';
@@ -45,7 +46,7 @@ export interface BuildCheckState {
 
 const PROBES = /^(probe|bltouch|beacon|cartographer|scanner|smart_effector|dockable_probe|raven_dock_probe|probe_eddy_current\b.*)$/;
 const PROBE_PINS = ['pin', 'sensor_pin', 'control_pin'];
-const PROBE_OPTS = ['serial', 'canbus_uuid', 'x_offset', 'y_offset', 'z_offset'];
+const PROBE_OPTS = ['serial', 'canbus_uuid', 'x_offset', 'y_offset', 'z_offset', 'activate_gcode', 'deactivate_gcode'];
 const HEATER_PINS = ['heater_pin', 'sensor_pin'];
 const HEATER_OPTS = ['sensor_type', 'pullup_resistor', 'max_temp'];
 
@@ -291,6 +292,24 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
         }
       }
     }
+  }
+  // The picked probe's own steps (its cool-down, probing Z current, enable pin) must be what Klipper reads: a kept or
+  // merged [probe] without them probes hot, or leaves the Z motors at the low current.
+  const probeId = st.hw.heads[0]?.probe;
+  if (probeId && files[`configuration/z-probe/${probeId}.cfg`] !== undefined) {
+    const want = probeSteps(files, probeId);
+    const p = by.get('probe');
+    const lines = (v: string | undefined) => (v ?? '').split('\n').map((l) => l.trim()).filter(Boolean).join('\n');
+    if (want.enable) {
+      const o = by.get(`output_pin ${want.enable}`);
+      const start = o?.options.value?.trim() ?? '0';
+      probe.push(o?.options.pin ? `[output_pin ${want.enable}] pin ${pin(o.options.pin)} · value ${start}` : `[output_pin ${want.enable}] missing`);
+      if (!o?.options.pin) wrongP(`[output_pin ${want.enable}] (the probe’s enable pin) isn’t in the config Klipper will read.`);
+      else if (Number(start) !== 0) wrongP(`[output_pin ${want.enable}] starts at value ${start}: the probe would come out when Klipper starts and hit the bed or a clip in travel. Set value: 0 (or take it out).`);
+    }
+    for (const [k, steps] of [['activate_gcode', want.act], ['deactivate_gcode', want.deact]] as const)
+      if (steps.length && lines(p?.options[k]) !== steps.join('\n'))
+        wrongP(`[probe] ${k} isn’t the one this probe needs (${k === 'activate_gcode' ? 'cooling the nozzle, lowering the Z current or switching the probe on' : 'switching the probe off or putting the Z current back'}): a kept or merged [probe] changed it. Take that ${k} out of your config so the configurator’s applies.`);
   }
 
   const heaters: string[] = st.hw.heads.map((h, i) => `T${i} hotend: ${h.hotend ?? 'not picked'}${h.thermistor ? ` · thermistor ${h.thermistor}` : ''}`);
