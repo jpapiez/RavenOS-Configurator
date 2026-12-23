@@ -5,8 +5,8 @@ import { PRINTERS as LIB } from './library.js';
 import { allPrinters, shownPrinters } from '../src/our-library.js';
 
 describe('step 7 printer library (our library)', () => {
-  it('reads all 17 printers', () => {
-    expect(LIB).toHaveLength(17);
+  it('reads all 18 printers', () => {
+    expect(LIB).toHaveLength(18);
     const idex = LIB.find((p) => p.id === 'v-core-4-1-idex')!;
     expect(idex).toMatchObject({ brand: 'Rat Rig', family: 'V-Core 4.1', kinematics: 'hybrid-corexy-idex', drivers: 9 });
     expect(idex.sizes.map((s) => s.id)).toEqual(['300', '400', '500']);
@@ -22,7 +22,7 @@ describe('step 7 printer library (our library)', () => {
   });
 
   it('brands: most printers first', () => {
-    expect(brandsOf(LIB).map((b) => [b.name, b.count])).toEqual([['Voron', 2], ['Rat Rig', 13], ['Prusa', 2]]);
+    expect(brandsOf(LIB).map((b) => [b.name, b.count])).toEqual([['Voron', 2], ['Rat Rig', 13], ['Prusa', 2], ['PrintersForAnts', 1]]);
   });
 
   it('model lines', () => {
@@ -36,7 +36,8 @@ describe('step 7 printer library (our library)', () => {
     expect(searchLibrary(LIB, 'vor').brands.map((b) => b.name)).toEqual(['Voron']);
     expect(searchLibrary(LIB, '2.4').printers.map((p) => p.id)).toEqual(['voron-v24']);
     expect(searchLibrary(LIB, 'v-core 4.1 idex').printers.map((p) => p.id)).toEqual(['v-core-4-1-idex']);
-    expect(searchLibrary(LIB, '').brands).toHaveLength(3);
+    expect(searchLibrary(LIB, 'micron').printers.map((p) => p.id)).toEqual(['micron-plus']);
+    expect(searchLibrary(LIB, '').brands).toHaveLength(4);
   });
 
   it('detail line', () => {
@@ -49,7 +50,7 @@ describe('the picker list: our library + printers we can’t set up yet', () => 
   const ALL = allPrinters(LIB);
 
   it('keeps every brand of the agreed mock-up, in its order', () => {
-    expect(brandsOf(ALL).map((b) => b.name)).toEqual(['Voron', 'Creality', 'Rat Rig', 'Sovol', 'VzBot', 'Qidi', 'Elegoo', 'Prusa', 'Anycubic']);
+    expect(brandsOf(ALL).map((b) => b.name)).toEqual(['Voron', 'Creality', 'Rat Rig', 'Sovol', 'VzBot', 'Qidi', 'Elegoo', 'Prusa', 'Anycubic', 'PrintersForAnts']);
   });
 
   it('a library printer: its own data, our label; no doubles', () => {
@@ -58,8 +59,9 @@ describe('the picker list: our library + printers we can’t set up yet', () => 
     expect(v24[0]).toMatchObject({ name: 'V2.4', inLibrary: true, source: 'tested' });
     expect(ALL.find((p) => p.id === 'v-core-4-1-idex')).toMatchObject({ drivers: 9, source: 'tested', draw: 'idex' });
     expect(ALL.find((p) => p.id === 'v-chonk')).toMatchObject({ source: 'community', inLibrary: true });
-    expect(ALL).toHaveLength(17 + 16);
-    expect(ALL.filter((p) => p.inLibrary)).toHaveLength(17);
+    expect(ALL.find((p) => p.id === 'micron-plus')).toMatchObject({ brand: 'PrintersForAnts', drivers: 7, source: 'community', draw: 'cube', inLibrary: true });
+    expect(ALL).toHaveLength(18 + 16);
+    expect(ALL.filter((p) => p.inLibrary)).toHaveLength(18);
   });
 
   it('printers we can’t set up yet: community or locked, drawn', () => {
@@ -73,7 +75,7 @@ describe('the picker list: our library + printers we can’t set up yet', () => 
 
   it('the picker hides only the removed brands; VzBot stays', () => {
     const shown = shownPrinters(LIB);
-    expect(brandsOf(shown).map((b) => b.name)).toEqual(['Voron', 'Rat Rig', 'VzBot', 'Prusa']);
+    expect(brandsOf(shown).map((b) => b.name)).toEqual(['Voron', 'Rat Rig', 'VzBot', 'Prusa', 'PrintersForAnts']);
     expect(shown.filter((p) => p.brand === 'VzBot')).toHaveLength(2);
     expect(shown).toHaveLength(ALL.length - 10);
   });

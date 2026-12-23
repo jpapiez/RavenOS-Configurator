@@ -11,4 +11,4 @@ Used only to show which printer is meant. Before the open library ships, ask eac
 
 Still without a picture: Voron Legacy, Anycubic Kossel (no whole-printer cut-out found; Voron's docs only have photos with backgrounds).
 
-The 17 printers of `library/printers` have their own `photo.png` there (all from RatOS’s printer library, found 2026-12-19 by comparing the files; Q579 = kept for now).
+The 17 RatOS-derived printers of `library/printers` have their own `photo.png` there (from RatOS’s printer library, found 2026-12-19 by comparing the files; Q579 = kept for now). The Micron+’s `library/printers/micron-plus/photo.png` is the page 1 render of PrintersForAnts’ Micron R1 manual (`Documentation/Micron_R1_Manual_WIP.pdf` at https://github.com/PrintersForAnts/Micron/tree/1bfffd8193544d564dff9afdcc2073fcede038e4, GPL-3.0; the manual is written for the Micron+ 180 kit and the bed in the render reads “MICRON R1”), cropped to the printer and scaled to 300 px (2026-12-23).

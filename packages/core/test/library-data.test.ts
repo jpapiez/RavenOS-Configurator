@@ -127,10 +127,10 @@ describe('our library', () => {
       for (const f of [pictureFile('board', id, LIB), pictureFile('dfu', id, LIB), boardDocFile('manual', id, LIB), boardDocFile('wiring', id, LIB)])
         if (f) expect(existsSync(path.join(LIBRARY, f.replace('configuration/', ''))), f).toBe(true);
   });
-  it('the same 17 printers, each with its picture, motor directions and starting heater values', () => {
+  it('the same 18 printers, each with its picture, motor directions and starting heater values', () => {
     const { printers } = printersFromFiles(LIB);
     expect(printers.map((p) => p.id)).toEqual([
-      'prusa-mini', 'prusa-mk3s', 'v-chonk', 'v-chonk-3z', 'v-core-3', 'v-core-3-hybrid', 'v-core-3-idex', 'v-core-4', 'v-core-4-1', 'v-core-4-1-hybrid',
+      'micron-plus', 'prusa-mini', 'prusa-mk3s', 'v-chonk', 'v-chonk-3z', 'v-core-3', 'v-core-3-hybrid', 'v-core-3-idex', 'v-core-4', 'v-core-4-1', 'v-core-4-1-hybrid',
       'v-core-4-1-idex', 'v-core-4-hybrid', 'v-core-4-idex', 'v-core-pro', 'v-minion', 'voron-v01', 'voron-v24',
     ]);
     for (const { id } of printers) {
