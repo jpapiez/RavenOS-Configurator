@@ -1,0 +1,148 @@
+{
+ "name": "Spider v1.1",
+ "manufacturer": "Fysetc",
+ "id": "fysetc-spider",
+ "boardImageFileName": "photo.png",
+ "manualLink": "https://wiki.fysetc.com/docs/Spider",
+ "wireDiagramFileName": "wiring.jpg",
+ "firmwareBinaryName": "firmware-fysetc-spider.bin",
+ "compileScript": "compile.sh",
+ "flashScript": "flash.sh",
+ "flashInstructions": "The board needs Fysetc's own 32-bit bootloader. Spiders from V1.1 on come with it.",
+ "documentationLink": "https://github.com/FYSETC/FYSETC-SPIDER",
+ "driverCount": 8,
+ "driverVoltages": [
+  24
+ ],
+ "hasMcuTempSensor": true,
+ "stepperSPI": {
+  "software": {
+   "sclk": "PE12",
+   "mosi": "PE14",
+   "miso": "PE13"
+  }
+ },
+ "motorSlots": {
+  "MOTOR0": {
+   "title": "X-MOT",
+   "was": "X-MOT",
+   "enable_pin": "PE9",
+   "step_pin": "PE11",
+   "dir_pin": "PE10",
+   "uart_pin": "PE7",
+   "cs_pin": "PE7",
+   "diag_pin": "PB14",
+   "endstop_pin": "PB14",
+   "spi_software_mosi_pin": "PE14",
+   "spi_software_miso_pin": "PE13",
+   "spi_software_sclk_pin": "PE12"
+  },
+  "MOTOR1": {
+   "title": "Y-MOT",
+   "was": "Y-MOT",
+   "enable_pin": "PD9",
+   "step_pin": "PD8",
+   "dir_pin": "PB12",
+   "uart_pin": "PE15",
+   "cs_pin": "PE15",
+   "diag_pin": "PB13",
+   "endstop_pin": "PB13",
+   "spi_software_mosi_pin": "PE14",
+   "spi_software_miso_pin": "PE13",
+   "spi_software_sclk_pin": "PE12"
+  },
+  "MOTOR2": {
+   "title": "Z-MOT",
+   "was": "Z-MOT",
+   "enable_pin": "PD15",
+   "step_pin": "PD14",
+   "dir_pin": "PD13",
+   "uart_pin": "PD10",
+   "cs_pin": "PD10",
+   "diag_pin": "PA0",
+   "endstop_pin": "PA0",
+   "spi_software_mosi_pin": "PE14",
+   "spi_software_miso_pin": "PE13",
+   "spi_software_sclk_pin": "PE12"
+  },
+  "MOTOR3": {
+   "title": "E0-MOT",
+   "was": "E0-MOT",
+   "enable_pin": "PD4",
+   "step_pin": "PD5",
+   "dir_pin": "PD6",
+   "uart_pin": "PD7",
+   "cs_pin": "PD7",
+   "diag_pin": "PA1",
+   "endstop_pin": "PA1",
+   "spi_software_mosi_pin": "PE14",
+   "spi_software_miso_pin": "PE13",
+   "spi_software_sclk_pin": "PE12"
+  },
+  "MOTOR4": {
+   "title": "E1-MOT",
+   "was": "E1-MOT",
+   "enable_pin": "PE5",
+   "step_pin": "PE6",
+   "dir_pin": "PC13",
+   "uart_pin": "PC14",
+   "cs_pin": "PC14",
+   "diag_pin": "PA2",
+   "endstop_pin": "PA2",
+   "spi_software_mosi_pin": "PE14",
+   "spi_software_miso_pin": "PE13",
+   "spi_software_sclk_pin": "PE12"
+  },
+  "MOTOR5": {
+   "title": "E2-MOT",
+   "was": "E2-MOT",
+   "enable_pin": "PE3",
+   "step_pin": "PE2",
+   "dir_pin": "PE4",
+   "uart_pin": "PC15",
+   "cs_pin": "PC15",
+   "diag_pin": "PA3",
+   "endstop_pin": "PA3",
+   "spi_software_mosi_pin": "PE14",
+   "spi_software_miso_pin": "PE13",
+   "spi_software_sclk_pin": "PE12"
+  },
+  "MOTOR6": {
+   "title": "E3-MOT",
+   "was": "E3-MOT",
+   "enable_pin": "PE8",
+   "step_pin": "PD12",
+   "dir_pin": "PC4",
+   "uart_pin": "PA15",
+   "cs_pin": "PA15",
+   "spi_software_mosi_pin": "PE14",
+   "spi_software_miso_pin": "PE13",
+   "spi_software_sclk_pin": "PE12"
+  },
+  "MOTOR7": {
+   "title": "E4-MOT",
+   "was": "E4-MOT",
+   "enable_pin": "PC5",
+   "step_pin": "PE1",
+   "dir_pin": "PE0",
+   "uart_pin": "PD11",
+   "cs_pin": "PD11",
+   "spi_software_mosi_pin": "PE14",
+   "spi_software_miso_pin": "PE13",
+   "spi_software_sclk_pin": "PE12"
+  }
+ },
+ "ADXL345SPI": {
+  "cs_pin": "PA4",
+  "software": {
+   "sclk": "PA5",
+   "mosi": "PA7",
+   "miso": "PA6"
+  }
+ },
+ "raven": {
+  "library": true,
+  "source": "https://github.com/FYSETC/FYSETC-SPIDER",
+  "profiled": "2026-12-19"
+ }
+}

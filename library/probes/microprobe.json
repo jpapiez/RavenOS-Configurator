@@ -1,0 +1,34 @@
+{
+ "id": "microprobe",
+ "title": "BIGTREETECH MicroProbe",
+ "maker": "BIGTREETECH",
+ "link": "https://github.com/bigtreetech/MicroProbe",
+ "raven": {
+  "library": true,
+  "source": "https://github.com/bigtreetech/MicroProbe",
+  "profiled": "2026-12-18"
+ },
+ "type": "static-probe",
+ "sections": [
+  {
+   "name": "output_pin BTT_MICROPROBE_ENABLE",
+   "options": {
+    "pin": "bltouch_control_pin",
+    "value": "0"
+   }
+  },
+  {
+   "name": "probe",
+   "options": {
+    "pin": "^bltouch_sensor_pin",
+    "deactivate_on_each_sample": "False",
+    "speed": "7",
+    "samples": "2",
+    "activate_gcode": "BTT_MICROPROBE_DEPLOY\nG4 P500",
+    "deactivate_gcode": "BTT_MICROPROBE_STOW",
+    "x_offset": "-28",
+    "y_offset": "-13"
+   }
+  }
+ ]
+}

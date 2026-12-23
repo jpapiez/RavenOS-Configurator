@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-or-later · Copyright (C) 2026 ECOM Extensions Pty Ltd
+// Our library's MMU/MCU units (library/mmus/*.json), written by the Raven Profiler's "Add to our library". Regenerate, don't edit.
+import type { LibraryMmu } from './mmu-profiles.js';
+
+export const LIBRARY_MMUS: LibraryMmu[] = [
+  {"id":"bigtreetech-vivid","title":"BIGTREETECH ViViD","maker":"BIGTREETECH","name":"ViViD","link":"https://github.com/bigtreetech/BIGTREETECH_MMS","slots":[4],"boards":[{"board":"bigtreetech-vivid","mcu":"vivid"},{"board":"bigtreetech-vivid-buffer","mcu":"buffer"}],"addon":{"name":"BIGTREETECH_MMS","repo":"https://github.com/bigtreetech/BIGTREETECH_MMS","branch":"master","licence":"GPL-3.0","files":["klippy/extras/mms/"],"moonrakerFiles":["moonraker/components/mms_server.py"],"moonraker":"[mms_server]\nenable_file_preprocessor: True\nenable_toolchange_next_pos: True\n\n[update_manager BIGTREETECH_MMS]\ntype: git_repo\nchannel: dev\npath: ~/BIGTREETECH_MMS\norigin: https://github.com/bigtreetech/BIGTREETECH_MMS.git\nprimary_branch: master\nmanaged_services: klipper moonraker\n","configFolder":{"from":"config/bigtreetech-mms","to":"bigtreetech-mms"},"include":"[include bigtreetech-mms/mms/mms.cfg]","serialFile":"bigtreetech-mms/mms/mms.cfg"},"needs":["extruder","fan","virtual_sdcard","pause_resume","display_status"],"macros":["ravenos","maker"],"photo":"bigtreetech-vivid-set-photo.png","raven":{"library":true,"source":"https://github.com/bigtreetech/BIGTREETECH_MMS","profiled":"2026-12-09"}},
+];

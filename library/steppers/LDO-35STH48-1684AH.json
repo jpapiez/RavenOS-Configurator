@@ -1,0 +1,12 @@
+{
+ "id": "LDO-35STH48-1684AH",
+ "title": "LDO-35STH48-1684AH",
+ "maxPeakCurrent": 1.68,
+ "steps": 200,
+ "presets": [],
+ "raven": {
+  "library": true,
+  "source": "https://west3d.com/products/ldo-motors-ldo-35sth48-1684ahvrn-nema14-motor",
+  "profiled": "2026-12-19"
+ }
+}

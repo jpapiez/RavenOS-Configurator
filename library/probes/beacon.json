@@ -1,0 +1,29 @@
+{
+ "id": "beacon",
+ "title": "Beacon3D Beacon",
+ "maker": "Beacon3D",
+ "link": "https://docs.beacon3d.com/",
+ "raven": {
+  "library": true,
+  "source": "https://docs.beacon3d.com/",
+  "profiled": "2026-12-18"
+ },
+ "type": "static-probe",
+ "addon": "beacon",
+ "sections": [
+  {
+   "name": "beacon",
+   "options": {
+    "serial": "/dev/beacon",
+    "x_offset": "0",
+    "y_offset": "22.5",
+    "mesh_main_direction": "x",
+    "mesh_runs": "1",
+    "mesh_cluster_size": "0",
+    "speed": "15.",
+    "lift_speed": "80.",
+    "contact_max_hotend_temperature": "275"
+   }
+  }
+ ]
+}

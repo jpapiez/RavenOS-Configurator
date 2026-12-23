@@ -1,0 +1,30 @@
+{
+  "name": "@r3dtech/desktop",
+  "productName": "RavenOS",
+  "version": "0.1.0",
+  "license": "GPL-3.0-or-later",
+  "private": true,
+  "description": "RavenOS desktop app (Electron shell)",
+  "main": "src/main.cjs",
+  "scripts": {
+    "build": "node scripts/build-core.mjs && node scripts/copy-ui.mjs",
+    "test": "node --test test/*.test.cjs",
+    "start": "electron .",
+    "dist": "electron-builder --linux --publish never",
+    "dist:win": "electron-builder --win --publish never -c.npmRebuild=false"
+  },
+  "devDependencies": {
+    "electron": "45.6.1",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "ssh2": "^1.17.0",
+    "xz-decompress": "^0.2.3"
+  },
+  "homepage": "https://raven3dtech.com.au",
+  "author": {
+    "name": "ECOM Extensions Pty Ltd",
+    "email": "ravenos@raven3dtech.com"
+  },
+  "desktopName": "ravenos.desktop"
+}

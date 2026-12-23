@@ -1,0 +1,183 @@
+{
+ "name": "Kraken",
+ "manufacturer": "BIGTREETECH",
+ "id": "btt-kraken",
+ "boardImageFileName": "photo.png",
+ "manualLink": "https://github.com/bigtreetech/BIGTREETECH-Kraken/blob/master/BIGTREETECH%20Kraken%20V1.0%26V1.1%20User%20Manual.pdf",
+ "wireDiagramFileName": "wiring.png",
+ "firmwareBinaryName": "firmware-btt-kraken.bin",
+ "compileScript": "compile.sh",
+ "flashScript": "flash.sh",
+ "flashInstructions": "Take any SD card out of the Kraken first, or the flash fails.",
+ "documentationLink": "https://github.com/bigtreetech/BIGTREETECH-Kraken",
+ "driverCount": 8,
+ "driverVoltages": [
+  24,
+  36,
+  48,
+  56
+ ],
+ "fourPinFanConnectorCount": 2,
+ "hasMcuTempSensor": true,
+ "dfu": {
+  "flashDevice": "0483:df11",
+  "dfuBootImage": "boot.png",
+  "instructions": [
+   "Plug the board into the Pi with a USB cable.",
+   "Give the board power. USB power is enough with a jumper on the VBUS pins.",
+   "Hold the BOOT0 button down.",
+   "Press RESET once.",
+   "Let go of BOOT0."
+  ],
+  "hasBoot0Jumper": false
+ },
+ "stepperSPI": {
+  "software": {
+   "sclk": "PE12",
+   "mosi": "PE14",
+   "miso": "PE13"
+  }
+ },
+ "integratedDrivers": {
+  "MOTOR0": "BTT-KRAKEN-2160-PLUS",
+  "MOTOR1": "BTT-KRAKEN-2160-PLUS",
+  "MOTOR2": "BTT-KRAKEN-2160-PLUS",
+  "MOTOR3": "BTT-KRAKEN-2160-PLUS",
+  "MOTOR4": "BTT-KRAKEN-2160",
+  "MOTOR5": "BTT-KRAKEN-2160",
+  "MOTOR6": "BTT-KRAKEN-2160",
+  "MOTOR7": "BTT-KRAKEN-2160"
+ },
+ "motorSlots": {
+  "MOTOR0": {
+   "title": "MOTOR 0",
+   "label": "BTT-1",
+   "was": "MOTOR1",
+   "enable_pin": "PE6",
+   "step_pin": "PC14",
+   "dir_pin": "PC13",
+   "cs_pin": "PD6",
+   "diag_pin": "PC15",
+   "endstop_pin": "PC15",
+   "spi_software_mosi_pin": "PC8",
+   "spi_software_miso_pin": "PC7",
+   "spi_software_sclk_pin": "PC6"
+  },
+  "MOTOR1": {
+   "title": "MOTOR 1",
+   "label": "BTT-2",
+   "was": "MOTOR2",
+   "enable_pin": "PE3",
+   "step_pin": "PE5",
+   "dir_pin": "PE4",
+   "cs_pin": "PD5",
+   "diag_pin": "PF0",
+   "endstop_pin": "PF0",
+   "spi_software_mosi_pin": "PC8",
+   "spi_software_miso_pin": "PC7",
+   "spi_software_sclk_pin": "PC6"
+  },
+  "MOTOR2": {
+   "title": "MOTOR 2",
+   "label": "BTT-3",
+   "was": "MOTOR3",
+   "enable_pin": "PE0",
+   "step_pin": "PE2",
+   "dir_pin": "PE1",
+   "cs_pin": "PD4",
+   "diag_pin": "PF1",
+   "endstop_pin": "PF1",
+   "spi_software_mosi_pin": "PC8",
+   "spi_software_miso_pin": "PC7",
+   "spi_software_sclk_pin": "PC6"
+  },
+  "MOTOR3": {
+   "title": "MOTOR 3",
+   "label": "BTT-4",
+   "was": "MOTOR4",
+   "enable_pin": "PB7",
+   "step_pin": "PB9",
+   "dir_pin": "PB8",
+   "cs_pin": "PD3",
+   "diag_pin": "PF2",
+   "endstop_pin": "PF2",
+   "spi_software_mosi_pin": "PC8",
+   "spi_software_miso_pin": "PC7",
+   "spi_software_sclk_pin": "PC6"
+  },
+  "MOTOR4": {
+   "title": "MOTOR 4",
+   "label": "BTT-5",
+   "was": "MOTOR5",
+   "enable_pin": "PG13",
+   "step_pin": "PG9",
+   "dir_pin": "PG10",
+   "cs_pin": "PD2",
+   "diag_pin": "PF3",
+   "endstop_pin": "PF3",
+   "spi_software_mosi_pin": "PC8",
+   "spi_software_miso_pin": "PC7",
+   "spi_software_sclk_pin": "PC6"
+  },
+  "MOTOR5": {
+   "title": "MOTOR 5",
+   "label": "BTT-6",
+   "was": "MOTOR6",
+   "enable_pin": "PG12",
+   "step_pin": "PG11",
+   "dir_pin": "PD7",
+   "cs_pin": "PA15",
+   "diag_pin": "PF4",
+   "endstop_pin": "PF4",
+   "spi_software_mosi_pin": "PC8",
+   "spi_software_miso_pin": "PC7",
+   "spi_software_sclk_pin": "PC6"
+  },
+  "MOTOR6": {
+   "title": "MOTOR 6",
+   "label": "BTT-7",
+   "was": "MOTOR7",
+   "enable_pin": "PB5",
+   "step_pin": "PB4",
+   "dir_pin": "PB3",
+   "cs_pin": "PA9",
+   "diag_pin": "PF10",
+   "endstop_pin": "PF10",
+   "spi_software_mosi_pin": "PC8",
+   "spi_software_miso_pin": "PC7",
+   "spi_software_sclk_pin": "PC6"
+  },
+  "MOTOR7": {
+   "title": "MOTOR 7",
+   "label": "BTT-8",
+   "was": "MOTOR8",
+   "enable_pin": "PG14",
+   "step_pin": "PG15",
+   "dir_pin": "PB6",
+   "cs_pin": "PA10",
+   "diag_pin": "PC0",
+   "endstop_pin": "PC0",
+   "spi_software_mosi_pin": "PC8",
+   "spi_software_miso_pin": "PC7",
+   "spi_software_sclk_pin": "PC6"
+  }
+ },
+ "ADXL345SPI": {
+  "cs_pin": "PE10",
+  "software": {
+   "sclk": "PE12",
+   "mosi": "PE14",
+   "miso": "PE13"
+  }
+ },
+ "can": {
+  "pins": "PD0_PD1",
+  "source": "https://github.com/bigtreetech/BIGTREETECH-Kraken",
+  "reviewed": true
+ },
+ "raven": {
+  "library": true,
+  "source": "https://github.com/bigtreetech/BIGTREETECH-Kraken",
+  "profiled": "2026-12-19"
+ }
+}

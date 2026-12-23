@@ -1,0 +1,21 @@
+{
+ "id": "BTT-KRAKEN-2160",
+ "title": "BTT TMC2160",
+ "maker": "BTT",
+ "link": "https://global.bttwiki.com/Kraken.html",
+ "raven": {
+  "library": true,
+  "source": "https://global.bttwiki.com/Kraken.html",
+  "profiled": "2026-12-18"
+ },
+ "type": "TMC5160",
+ "voltages": [
+  24,
+  36,
+  48,
+  56,
+  60
+ ],
+ "maxCurrent": 3,
+ "senseResistor": 0.075
+}

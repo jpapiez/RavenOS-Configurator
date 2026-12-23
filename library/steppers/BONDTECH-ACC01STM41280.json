@@ -1,0 +1,180 @@
+{
+ "id": "BONDTECH-ACC01STM41280",
+ "title": "Bondtech LGX Lite Pro Stepper",
+ "maxPeakCurrent": 1,
+ "presets": [
+  {
+   "driver": "BTT-EZ2209",
+   "voltage": 24,
+   "current": 0.6,
+   "label": "Measured",
+   "registers": {
+    "tbl": 0,
+    "toff": 5,
+    "hend": 4,
+    "hstrt": 7
+   },
+   "source": "ratos"
+  },
+  {
+   "driver": "BTT-EZ2226",
+   "voltage": 24,
+   "current": 0.6,
+   "label": "Measured",
+   "registers": {
+    "tbl": 0,
+    "toff": 5,
+    "hend": 4,
+    "hstrt": 7
+   },
+   "source": "ratos"
+  },
+  {
+   "driver": "BTT-EZ5160-PRO",
+   "voltage": 24,
+   "current": 0.6,
+   "label": "Measured",
+   "registers": {
+    "tbl": 0,
+    "toff": 5,
+    "hend": 15,
+    "hstrt": 7
+   },
+   "source": "ratos"
+  },
+  {
+   "driver": "BTT-KRAKEN-2160",
+   "voltage": 24,
+   "current": 0.6,
+   "label": "Measured",
+   "registers": {
+    "tbl": 0,
+    "toff": 5,
+    "hend": 15,
+    "hstrt": 7
+   },
+   "source": "ratos"
+  },
+  {
+   "driver": "BTT-TMC2209-13",
+   "voltage": 24,
+   "current": 0.6,
+   "label": "Measured",
+   "registers": {
+    "tbl": 0,
+    "toff": 5,
+    "hend": 4,
+    "hstrt": 7
+   },
+   "source": "ratos"
+  },
+  {
+   "driver": "BTT-TMC2226-10",
+   "voltage": 24,
+   "current": 0.6,
+   "label": "Measured",
+   "registers": {
+    "tbl": 0,
+    "toff": 5,
+    "hend": 4,
+    "hstrt": 7
+   },
+   "source": "ratos"
+  },
+  {
+   "driver": "BTT-TMC2240-10",
+   "voltage": 24,
+   "current": 0.6,
+   "label": "Measured",
+   "registers": {
+    "tbl": 0,
+    "toff": 5,
+    "hend": 15,
+    "hstrt": 7
+   },
+   "source": "ratos"
+  },
+  {
+   "driver": "BTT-TMC5160-PRO-11",
+   "voltage": 24,
+   "current": 0.6,
+   "label": "Measured",
+   "registers": {
+    "tbl": 0,
+    "toff": 5,
+    "hend": 15,
+    "hstrt": 7
+   },
+   "source": "ratos"
+  },
+  {
+   "driver": "LDO-2240-UART",
+   "voltage": 24,
+   "current": 0.6,
+   "label": "Measured",
+   "registers": {
+    "tbl": 0,
+    "toff": 5,
+    "hend": 15,
+    "hstrt": 7
+   },
+   "source": "ratos"
+  },
+  {
+   "driver": "LDO-TMC2209",
+   "voltage": 24,
+   "current": 0.6,
+   "label": "Measured",
+   "registers": {
+    "tbl": 0,
+    "toff": 5,
+    "hend": 4,
+    "hstrt": 7
+   },
+   "source": "ratos"
+  },
+  {
+   "driver": "LDO-TMC5160-HV",
+   "voltage": 24,
+   "current": 0.6,
+   "label": "Measured",
+   "registers": {
+    "tbl": 0,
+    "toff": 5,
+    "hend": 15,
+    "hstrt": 7
+   },
+   "source": "ratos"
+  },
+  {
+   "driver": "MELLOW-FLY-TMC2209",
+   "voltage": 24,
+   "current": 0.6,
+   "label": "Measured",
+   "registers": {
+    "tbl": 0,
+    "toff": 5,
+    "hend": 4,
+    "hstrt": 7
+   },
+   "source": "ratos"
+  },
+  {
+   "driver": "PRUSA-BUDDY-TMC2209",
+   "voltage": 24,
+   "current": 0.6,
+   "label": "Measured",
+   "registers": {
+    "tbl": 0,
+    "toff": 5,
+    "hend": 4,
+    "hstrt": 7
+   },
+   "source": "ratos"
+  }
+ ],
+ "raven": {
+  "library": true,
+  "credit": "Driver values: RatOS (measured presets)"
+ }
+}

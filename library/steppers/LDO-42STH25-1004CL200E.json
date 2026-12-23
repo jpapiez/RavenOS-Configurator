@@ -1,0 +1,12 @@
+{
+ "id": "LDO-42STH25-1004CL200E",
+ "title": "LDO-42STH25-1004CL200E",
+ "maxPeakCurrent": 1,
+ "steps": 200,
+ "presets": [],
+ "raven": {
+  "library": true,
+  "source": "https://www.fabreeko.com/products/ldo-42sth25-1004cl200evrn-v0-1-z-motor",
+  "profiled": "2026-12-19"
+ }
+}

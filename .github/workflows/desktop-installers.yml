@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: GPL-3.0-or-later · Copyright (C) 2026 ECOM Extensions Pty Ltd
+# Builds the desktop installers (Linux AppImage + .deb, Windows setup .exe) and keeps them as downloadable files on the run.
+# Started by hand only, and it never makes a release (Q175: releases by hand).
+name: Desktop installers
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            dist: dist
+            files: |
+              apps/desktop/dist/*.AppImage
+              apps/desktop/dist/*.deb
+          - os: windows-latest
+            dist: dist:win
+            files: apps/desktop/dist/*-setup.exe
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      # eMMC (Q399 = 1): Raspberry Pi's rpiboot built from source and shipped in the Linux app
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libusb-1.0-0-dev pkg-config && apps/desktop/scripts/build-rpiboot.sh
+      - run: npm run ${{ matrix.dist }} -w @r3dtech/desktop
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installers-${{ matrix.os }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error
+          retention-days: 3

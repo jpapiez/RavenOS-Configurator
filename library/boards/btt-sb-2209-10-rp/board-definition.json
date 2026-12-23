@@ -1,0 +1,47 @@
+{
+ "name": "SB2209 v1.0 RP2040",
+ "manufacturer": "BIGTREETECH",
+ "id": "btt-sb-2209-10-rp",
+ "boardImageFileName": "photo.png",
+ "manualLink": "https://github.com/bigtreetech/EBB/blob/master/EBB%20SB2209%20CAN%20%28RP2040%29/Build%20Guide/EBB%20SB2209%20CAN%20V1.0%EF%BC%88RP2040%EF%BC%89Build%20Guide_20250508.pdf",
+ "wireDiagramFileName": "wiring.png",
+ "firmwareBinaryName": "firmware-btt-sb-2209-10-rp.uf2",
+ "compileScript": "compile.sh",
+ "flashScript": "flash.sh",
+ "documentationLink": "https://github.com/bigtreetech/EBB/tree/master/EBB%20SB2209%20CAN%20(RP2040)",
+ "driverCount": 1,
+ "driverVoltages": [
+  24
+ ],
+ "fourPinFanConnectorCount": 1,
+ "hasMcuTempSensor": false,
+ "isToolboard": true,
+ "dfu": {
+  "flashDevice": "2e8a:0003",
+  "dfuBootImage": "boot.png",
+  "instructions": [
+   "Plug the board into the Pi with a USB cable.",
+   "Give the board power. USB power is enough with a jumper on the VBUS pins.",
+   "Hold the BOOT button down.",
+   "Press RESET once.",
+   "Let go of BOOT."
+  ],
+  "hasBoot0Jumper": false
+ },
+ "integratedDrivers": {
+  "extruder": "BTT-TMC2209-13"
+ },
+ "ADXL345SPI": {
+  "cs_pin": "gpio1",
+  "software": {
+   "sclk": "gpio2",
+   "mosi": "gpio0",
+   "miso": "gpio3"
+  }
+ },
+ "raven": {
+  "library": true,
+  "source": "https://github.com/bigtreetech/EBB/tree/master/EBB%20SB2209%20CAN%20(RP2040)",
+  "profiled": "2026-12-19"
+ }
+}

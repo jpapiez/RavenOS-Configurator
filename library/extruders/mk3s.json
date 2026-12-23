@@ -1,0 +1,30 @@
+{
+ "id": "mk3s",
+ "title": "Prusa MK3S Extruder",
+ "maker": "Prusa",
+ "link": "https://help.prusa3d.com/guide/3b-mk3s-extruder-upgrade_186842",
+ "raven": {
+  "library": true,
+  "source": "https://help.prusa3d.com/guide/3b-mk3s-extruder-upgrade_186842",
+  "profiled": "2026-12-18"
+ },
+ "sections": [
+  {
+   "name": "extruder",
+   "options": {
+    "rotation_distance": "22.857",
+    "full_steps_per_rotation": "200",
+    "filament_diameter": "1.750",
+    "max_extrude_only_velocity": "60"
+   }
+  },
+  {
+   "name": "firmware_retraction",
+   "options": {
+    "retract_speed": "40",
+    "unretract_extra_length": "0",
+    "unretract_speed": "40"
+   }
+  }
+ ]
+}

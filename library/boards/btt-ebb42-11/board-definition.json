@@ -1,0 +1,50 @@
+{
+ "name": "EBB42 v1.1",
+ "manufacturer": "BIGTREETECH",
+ "id": "btt-ebb42-11",
+ "boardImageFileName": "photo.png",
+ "manualLink": "https://github.com/bigtreetech/EBB/blob/master/EBB%20CAN%20V1.1%20and%20V1.2%20%28STM32G0B1%29/EBB42%20CAN%20V1.1%20and%20V1.2/BIGTREETECH%20EBB42%20CAN%20V1.1%20User%20Manual.pdf",
+ "wireDiagramFileName": "wiring.png",
+ "firmwareBinaryName": "firmware-btt-ebb42-11.bin",
+ "compileScript": "compile.sh",
+ "flashScript": "flash.sh",
+ "documentationLink": "https://github.com/bigtreetech/EBB/tree/master/EBB%20CAN%20V1.1%20and%20V1.2%20(STM32G0B1)",
+ "driverCount": 1,
+ "hasMcuTempSensor": true,
+ "alternativePT1000Resistor": 2200,
+ "isToolboard": true,
+ "dfu": {
+  "flashDevice": "0483:df11",
+  "dfuBootImage": "boot.png",
+  "instructions": [
+   "Plug the board into the Pi with a USB cable.",
+   "Give the board power. USB power is enough with a jumper on the VBUS pins.",
+   "Hold the BOOT button down.",
+   "Press RESET once.",
+   "Let go of BOOT."
+  ],
+  "hasBoot0Jumper": false
+ },
+ "integratedDrivers": {
+  "extruder": "BTT-TMC2209-13"
+ },
+ "ADXL345SPI": {
+  "cs_pin": "PB12",
+  "software": {
+   "sclk": "PB10",
+   "mosi": "PB11",
+   "miso": "PB2"
+  }
+ },
+ "can": {
+  "pins": "PB0_PB1",
+  "katapultOffset": "2000",
+  "source": "https://github.com/bigtreetech/EBB/tree/master/EBB%20CAN%20V1.1%20and%20V1.2%20(STM32G0B1)",
+  "reviewed": true
+ },
+ "raven": {
+  "library": true,
+  "source": "https://github.com/bigtreetech/EBB/tree/master/EBB%20CAN%20V1.1%20and%20V1.2%20(STM32G0B1)",
+  "profiled": "2026-12-19"
+ }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "@r3dtech/pi-pages",
+  "version": "0.1.0",
+  "license": "GPL-3.0-or-later",
+  "private": true,
+  "type": "module",
+  "description": "RavenOS pages on the printer's Pi (Realtime Analysis, VAOC): static files served by nginx at /r3dtech/, built into the RavenOS Pi repo's pages/ folder.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && node scripts/copy-to-pi-repo.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@r3dtech/core": "*",
+    "uplot": "^1.6.32"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  }
+}

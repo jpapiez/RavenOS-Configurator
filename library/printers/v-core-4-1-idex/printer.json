@@ -1,0 +1,493 @@
+{
+ "id": "v-core-4-1-idex",
+ "name": "V-Core 4.1 IDEX",
+ "manufacturer": "Rat Rig",
+ "description": "Rat Rig's current large printer with two independent toolheads (IDEX).",
+ "releaseDate": "2042-05-25",
+ "documentationLink": "https://wiki.ratrig.com/en/products/v-core-4-1",
+ "wiringGuideLink": "https://wiki.ratrig.com/en/products/v-core-4-1/build-guide/wiring",
+ "image": "photo.png",
+ "kinematics": "hybrid-corexy-idex",
+ "driverCountRequired": 9,
+ "sizes": {
+  "300": {
+   "x": 300,
+   "y": 300,
+   "z": 300
+  },
+  "400": {
+   "x": 400,
+   "y": 400,
+   "z": 400
+  },
+  "500": {
+   "x": 500,
+   "y": 500,
+   "z": 500
+  }
+ },
+ "bedMargin": {
+  "x": [
+   60.6,
+   60.6
+  ],
+  "y": [
+   14.35,
+   33.65
+  ]
+ },
+ "speedLimits": {
+  "basic": {
+   "velocity": 300,
+   "accel": 3000,
+   "z_velocity": 30,
+   "z_accel": 50,
+   "travel_velocity": 300,
+   "travel_accel": 3000
+  },
+  "performance": {
+   "velocity": 800,
+   "accel": 10000,
+   "z_velocity": 50,
+   "z_accel": 600,
+   "travel_velocity": 600,
+   "travel_accel": 8000
+  }
+ },
+ "defaults": {
+  "toolheads": [
+   {
+    "axis": "x",
+    "extruder": "orbiter-2",
+    "toolboard": "ldo-orbitool-o2s",
+    "hotend": "rapido-plus-uhf",
+    "partFan": "4pin-dedicated-toolboard",
+    "hotendFan": "2pin-toolboard",
+    "probe": "beacon",
+    "xEndstop": "endstop-toolboard",
+    "yEndstop": "endstop",
+    "filamentSensor": {
+     "id": "orbiter-smart-sensor",
+     "connectedTo": "toolboard"
+    }
+   },
+   {
+    "axis": "dual_carriage",
+    "extruder": "orbiter-2",
+    "toolboard": "ldo-orbitool-o2s",
+    "hotend": "rapido-plus-uhf",
+    "partFan": "4pin-dedicated-toolboard",
+    "hotendFan": "2pin-toolboard",
+    "xEndstop": "endstop-toolboard",
+    "yEndstop": "endstop",
+    "filamentSensor": {
+     "id": "orbiter-smart-sensor",
+     "connectedTo": "toolboard"
+    }
+   }
+  ],
+  "rails": [
+   {
+    "axis": "x",
+    "axisDescription": "X of the left toolhead (T0), rear left",
+    "driver": "BTT-TMC2209-13",
+    "stepper": "LDO-42STH48-2504AC",
+    "current": 1.1,
+    "rotationDistance": 40,
+    "microstepping": 16,
+    "homingSpeed": 50,
+    "performanceMode": {
+     "current": 1.6
+    }
+   },
+   {
+    "axis": "dual_carriage",
+    "axisDescription": "X of the right toolhead (T1), rear right",
+    "driver": "BTT-TMC2209-13",
+    "stepper": "LDO-42STH48-2504AC",
+    "current": 1.1,
+    "rotationDistance": 40,
+    "microstepping": 16,
+    "homingSpeed": 50,
+    "performanceMode": {
+     "current": 1.6
+    }
+   },
+   {
+    "axis": "y",
+    "axisDescription": "Y, left side, at the rear",
+    "driver": "BTT-TMC2209-13",
+    "stepper": "LDO-42STH48-2504AC",
+    "current": 1.1,
+    "rotationDistance": 40,
+    "microstepping": 16,
+    "homingSpeed": 50,
+    "performanceMode": {
+     "current": 1.6
+    }
+   },
+   {
+    "axis": "y1",
+    "axisDescription": "Y, right side, at the rear",
+    "driver": "BTT-TMC2209-13",
+    "stepper": "LDO-42STH48-2504AC",
+    "current": 1.1,
+    "rotationDistance": 40,
+    "microstepping": 16,
+    "homingSpeed": 50,
+    "performanceMode": {
+     "current": 1.6
+    }
+   },
+   {
+    "axis": "z",
+    "axisDescription": "Bed, left",
+    "driver": "BTT-TMC2209-13",
+    "stepper": "LDO-42STH48-2504AC",
+    "current": 1.1,
+    "rotationDistance": 4,
+    "microstepping": 16,
+    "homingSpeed": 10,
+    "performanceMode": {
+     "current": 1.6
+    }
+   },
+   {
+    "axis": "z1",
+    "axisDescription": "Bed, rear",
+    "driver": "BTT-TMC2209-13",
+    "stepper": "LDO-42STH48-2504AC",
+    "current": 1.1,
+    "rotationDistance": 4,
+    "microstepping": 16,
+    "performanceMode": {
+     "current": 1.6
+    }
+   },
+   {
+    "axis": "z2",
+    "axisDescription": "Bed, right",
+    "driver": "BTT-TMC2209-13",
+    "stepper": "LDO-42STH48-2504AC",
+    "current": 1.1,
+    "rotationDistance": 4,
+    "microstepping": 16,
+    "performanceMode": {
+     "current": 1.6
+    }
+   },
+   {
+    "axis": "extruder",
+    "axisDescription": "Extruder of the left toolhead (T0)",
+    "driver": "BTT-TMC2209-13",
+    "stepper": "LDO-36STH20-1004AHG",
+    "current": 0.707,
+    "rotationDistance": 0
+   },
+   {
+    "axis": "extruder1",
+    "axisDescription": "Extruder of the right toolhead (T1)",
+    "driver": "BTT-TMC2209-13",
+    "stepper": "LDO-36STH20-1004AHG",
+    "current": 0.707,
+    "rotationDistance": 0
+   }
+  ],
+  "board": "btt-octopus-11",
+  "chamberLighting": {
+   "id": "dayspring",
+   "connectedTo": "controlboard"
+  },
+  "toolheadAlignmentSystem": {
+   "id": "rat-rig-vaoc",
+   "connectedTo": "controlboard"
+  }
+ },
+ "frame": {
+  "sections": [
+   {
+    "name": "bed_mesh",
+    "options": {
+     "split_delta_z": "0.001"
+    }
+   },
+   {
+    "name": "heater_bed",
+    "options": {
+     "heater_pin": "heater_bed_heating_pin",
+     "sensor_pin": "heater_bed_sensor_pin",
+     "sensor_type": "Generic 3950",
+     "min_temp": "0",
+     "max_temp": "140",
+     "pwm_cycle_time": "0.103"
+    }
+   },
+   {
+    "name": "printer",
+    "options": {
+     "kinematics": "ratos_hybrid_corexy",
+     "max_velocity": "300",
+     "max_accel": "1500",
+     "minimum_cruise_ratio": "0.5",
+     "max_z_velocity": "15",
+     "max_z_accel": "20"
+    }
+   },
+   {
+    "name": "ratos_hybrid_corexy",
+    "options": {
+     "inverted": "true"
+    }
+   },
+   {
+    "name": "dual_carriage",
+    "options": {
+     "axis": "x",
+     "safe_distance": "61.85"
+    }
+   }
+  ],
+  "sizes": {
+   "300": [
+    {
+     "name": "stepper_x",
+     "options": {
+      "position_max": "300",
+      "position_endstop": "-60.6",
+      "position_min": "-60.6"
+     }
+    },
+    {
+     "name": "dual_carriage",
+     "options": {
+      "position_max": "360.6",
+      "position_endstop": "360.6",
+      "position_min": "0"
+     }
+    },
+    {
+     "name": "stepper_y",
+     "options": {
+      "position_max": "333.65",
+      "position_min": "-14.35",
+      "position_endstop": "-14.35"
+     }
+    },
+    {
+     "name": "stepper_z",
+     "options": {
+      "position_max": "300",
+      "position_min": "-7"
+     }
+    },
+    {
+     "name": "bed_mesh",
+     "options": {
+      "horizontal_move_z": "2",
+      "mesh_min": "30,32.5",
+      "mesh_max": "270,262.5",
+      "probe_count": "20,20",
+      "mesh_pps": "2,2",
+      "algorithm": "bicubic",
+      "bicubic_tension": ".2"
+     }
+    },
+    {
+     "name": "z_tilt",
+     "options": {
+      "z_positions": "0,0\n150,300\n300,0",
+      "points": "20, 10\n280, 130\n20, 250",
+      "horizontal_move_z": "20",
+      "retries": "10",
+      "retry_tolerance": "0.02"
+     }
+    }
+   ],
+   "400": [
+    {
+     "name": "stepper_x",
+     "options": {
+      "position_max": "400",
+      "position_endstop": "-60.6",
+      "position_min": "-60.6"
+     }
+    },
+    {
+     "name": "dual_carriage",
+     "options": {
+      "position_max": "460.6",
+      "position_endstop": "460.6",
+      "position_min": "0"
+     }
+    },
+    {
+     "name": "stepper_y",
+     "options": {
+      "position_max": "433.65",
+      "position_min": "-14.35",
+      "position_endstop": "-14.35"
+     }
+    },
+    {
+     "name": "stepper_z",
+     "options": {
+      "position_max": "400",
+      "position_min": "-7"
+     }
+    },
+    {
+     "name": "bed_mesh",
+     "options": {
+      "horizontal_move_z": "2",
+      "mesh_min": "30,32.5",
+      "mesh_max": "370,362.5",
+      "probe_count": "30,30",
+      "mesh_pps": "2,2",
+      "algorithm": "bicubic",
+      "bicubic_tension": ".2"
+     }
+    },
+    {
+     "name": "z_tilt",
+     "options": {
+      "z_positions": "0,0\n200,400\n400,0",
+      "points": "20, 10\n380, 180\n20, 350",
+      "horizontal_move_z": "20",
+      "retries": "10",
+      "retry_tolerance": "0.02"
+     }
+    }
+   ],
+   "500": [
+    {
+     "name": "stepper_x",
+     "options": {
+      "position_max": "500",
+      "position_endstop": "-60.6",
+      "position_min": "-60.6"
+     }
+    },
+    {
+     "name": "dual_carriage",
+     "options": {
+      "position_max": "560.6",
+      "position_endstop": "560.6",
+      "position_min": "0"
+     }
+    },
+    {
+     "name": "stepper_y",
+     "options": {
+      "position_max": "534",
+      "position_min": "-14.35",
+      "position_endstop": "-14.35"
+     }
+    },
+    {
+     "name": "stepper_z",
+     "options": {
+      "position_max": "500",
+      "position_min": "-7"
+     }
+    },
+    {
+     "name": "bed_mesh",
+     "options": {
+      "horizontal_move_z": "2",
+      "mesh_min": "30,32.5",
+      "mesh_max": "470,462.5",
+      "probe_count": "40,40",
+      "mesh_pps": "2,2",
+      "algorithm": "bicubic",
+      "bicubic_tension": ".2"
+     }
+    },
+    {
+     "name": "z_tilt",
+     "options": {
+      "z_positions": "0,0\n250,500\n500,0",
+      "points": "20, 10\n480, 230\n20, 450",
+      "horizontal_move_z": "20",
+      "retries": "10",
+      "retry_tolerance": "0.02"
+     }
+    }
+   ]
+  }
+ },
+ "facts": {
+  "axes": {
+   "x": {
+    "inverted": false,
+    "limits": {
+     "min": "margin",
+     "max": "size",
+     "endstop": "min"
+    }
+   },
+   "dual_carriage": {
+    "inverted": false,
+    "limits": {
+     "min": 0,
+     "max": "size+margin",
+     "endstop": "max"
+    }
+   },
+   "y": {
+    "inverted": true,
+    "limits": {
+     "min": "margin",
+     "max": "size+margin",
+     "endstop": "min"
+    }
+   },
+   "y1": {
+    "inverted": false
+   },
+   "z": {
+    "inverted": true,
+    "limits": {
+     "min": -7,
+     "max": "size"
+    }
+   },
+   "z1": {
+    "inverted": true
+   },
+   "z2": {
+    "inverted": true
+   },
+   "extruder": {
+    "inverted": false
+   },
+   "extruder1": {
+    "inverted": false
+   }
+  },
+  "heaters": {
+   "bed": [
+    22.2,
+    1.08,
+    114
+   ],
+   "extruder": [
+    28.413,
+    1.334,
+    151.3
+   ]
+  },
+  "homeYFirst": true,
+  "oozeguard": true,
+  "safeDistance": 55,
+  "vaocCamera": {
+   "x": -37.5,
+   "y": 30.5,
+   "z": 10
+  }
+ },
+ "raven": {
+  "library": true,
+  "source": "https://wiki.ratrig.com/en/products/v-core-4-1",
+  "profiled": "2026-12-19"
+ }
+}

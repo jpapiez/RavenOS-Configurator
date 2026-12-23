@@ -1,0 +1,79 @@
+# SPDX-License-Identifier: GPL-3.0-or-later · Copyright (C) 2026 ECOM Extensions Pty Ltd
+# Installers for the desktop app (DESIGN.md: Linux AppImage + .deb, Windows installer). Build: npm run dist -w @r3dtech/desktop
+# (Linux), npm run dist:win (on Windows, or the "Desktop installers" GitHub workflow). Output: apps/desktop/dist/.
+appId: au.com.raven3dtech.tools
+productName: RavenOS
+copyright: Copyright (C) 2026 ECOM Extensions Pty Ltd · GPL-3.0-or-later
+directories:
+  output: dist
+  buildResources: build
+# No asar: the unxz worker, the Windows write helper (started with admin rights), fs.cp of the Pi theme and the icon in
+# Linux's link file all need real files on disk.
+asar: false
+files:
+  - package.json
+  - src/**
+  - lib/**
+  - renderer/**
+  - pi/**
+  - assets/**
+  # Linux: rpiboot + mass-storage-gadget64 for writing a Compute Module's eMMC (scripts/build-rpiboot.sh)
+  - rpiboot/**
+  - "!**/*.map"
+extraResources:
+  - from: ../../LICENSE
+    to: LICENSE
+  - from: ../../THIRD-PARTY.md
+    to: THIRD-PARTY.md
+# r3dtech:// links from Mainsail open the app (main.cjs registerLinkScheme does the same at start)
+protocols:
+  - name: RavenOS link
+    schemes: [r3dtech]
+
+linux:
+  target: [AppImage, deb]
+  icon: build/icons
+  category: Utility
+  executableName: ravenos
+  syncDesktopName: true
+  artifactName: ravenos-${version}-${arch}.${ext}
+  synopsis: Sets up RavenOS printer hosts
+  description: RavenOS prepares, writes, configures and backs up Raspberry Pi hosts for 3D printers running RavenOS.
+  maintainer: ECOM Extensions Pty Ltd <ravenos@raven3dtech.com>
+  vendor: ECOM Extensions Pty Ltd
+deb:
+  # Electron's own needs (old and new Debian/Ubuntu names) plus what Build & write uses: mtools + debugfs (A/B drives)
+  depends:
+    - libgtk-3-0t64 | libgtk-3-0
+    - libnotify4
+    - libnss3
+    - libxss1
+    - libxtst6
+    - xdg-utils
+    - libatspi2.0-0t64 | libatspi2.0-0
+    - libuuid1
+    - libsecret-1-0
+    - mtools
+    - e2fsprogs
+    - libusb-1.0-0 # rpiboot (eMMC)
+appImage:
+  artifactName: ravenos-${version}-${arch}.${ext}
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: build/icon.ico
+  artifactName: ravenos-${version}-setup.${ext}
+  # ssh2's native extras (cpu-features, sshcrypto) are optional: ssh2 falls back to plain JavaScript. Left out on Windows so
+  # the installer can also be built on Linux (dist:win skips the native rebuild).
+  files:
+    - "!**/node_modules/cpu-features/**"
+    - "!**/node_modules/ssh2/lib/protocol/crypto/build/**"
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  shortcutName: RavenOS
+  license: ../../LICENSE

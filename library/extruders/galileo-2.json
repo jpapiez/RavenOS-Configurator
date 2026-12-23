@@ -1,0 +1,33 @@
+{
+ "id": "galileo-2",
+ "title": "JaredC01 Galileo 2",
+ "maker": "JaredC01",
+ "link": "https://github.com/JaredC01/Galileo2",
+ "raven": {
+  "library": true,
+  "source": "https://github.com/JaredC01/Galileo2",
+  "profiled": "2026-12-18"
+ },
+ "stepper": "LDO-36STH20-1004AHG",
+ "current": 0.707,
+ "sections": [
+  {
+   "name": "extruder",
+   "options": {
+    "rotation_distance": "47.088",
+    "gear_ratio": "9:1",
+    "full_steps_per_rotation": "200",
+    "filament_diameter": "1.750",
+    "max_extrude_only_velocity": "60"
+   }
+  },
+  {
+   "name": "firmware_retraction",
+   "options": {
+    "retract_speed": "40",
+    "unretract_extra_length": "0",
+    "unretract_speed": "40"
+   }
+  }
+ ]
+}

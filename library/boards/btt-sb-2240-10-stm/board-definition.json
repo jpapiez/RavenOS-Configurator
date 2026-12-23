@@ -1,0 +1,61 @@
+{
+ "name": "SB2240 v1.0 STM32",
+ "manufacturer": "BIGTREETECH",
+ "id": "btt-sb-2240-10-stm",
+ "boardImageFileName": "photo.png",
+ "manualLink": "https://github.com/bigtreetech/EBB/blob/master/EBB%20SB2240_2209%20CAN/Build%20Guide/EBB%20SB2240%202209%20CAN%20V1.0%20build%20guide_20240219.pdf",
+ "wireDiagramFileName": "wiring.png",
+ "firmwareBinaryName": "firmware-btt-sb-2240-10-stm.bin",
+ "compileScript": "compile.sh",
+ "flashScript": "flash.sh",
+ "documentationLink": "https://github.com/bigtreetech/EBB/tree/master/EBB%20SB2240_2209%20CAN",
+ "driverCount": 1,
+ "driverVoltages": [
+  24
+ ],
+ "fourPinFanConnectorCount": 1,
+ "hasMcuTempSensor": false,
+ "isToolboard": true,
+ "dfu": {
+  "flashDevice": "0483:df11",
+  "dfuBootImage": "boot.png",
+  "instructions": [
+   "Plug the board into the Pi with a USB cable.",
+   "Give the board power. USB power is enough with a jumper on the VBUS pins.",
+   "Hold the BOOT button down.",
+   "Press RESET once.",
+   "Let go of BOOT."
+  ],
+  "hasBoot0Jumper": false
+ },
+ "stepperSPI": {
+  "software": {
+   "sclk": "PB10",
+   "mosi": "PB11",
+   "miso": "PB2"
+  }
+ },
+ "integratedDrivers": {
+  "extruder": "BTT-TMC2240-10"
+ },
+ "ADXL345SPI": {
+  "cs_pin": "PB12",
+  "software": {
+   "sclk": "PB10",
+   "mosi": "PB11",
+   "miso": "PB2"
+  }
+ },
+ "can": {
+  "pins": "PB0_PB1",
+  "katapultOffset": "2000",
+  "katapultLed": "PA13",
+  "source": "https://github.com/bigtreetech/EBB/tree/master/EBB%20SB2240_2209%20CAN",
+  "reviewed": true
+ },
+ "raven": {
+  "library": true,
+  "source": "https://github.com/bigtreetech/EBB/tree/master/EBB%20SB2240_2209%20CAN",
+  "profiled": "2026-12-19"
+ }
+}

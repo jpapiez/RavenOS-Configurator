@@ -1,0 +1,35 @@
+{
+ "id": "sherpa-mini",
+ "title": "Annex Engineering Sherpa Mini",
+ "maker": "Annex Engineering",
+ "link": "https://github.com/Annex-Engineering/Sherpa_Mini-Extruder",
+ "raven": {
+  "library": true,
+  "source": "https://github.com/Annex-Engineering/Sherpa_Mini-Extruder",
+  "profiled": "2026-12-18"
+ },
+ "stepper": "LDO-36STH17-1004AHG",
+ "current": 0.35,
+ "sections": [
+  {
+   "name": "extruder",
+   "options": {
+    "rotation_distance": "22.67895",
+    "gear_ratio": "50:8",
+    "microsteps": "16",
+    "max_extrude_only_distance": "1400.0",
+    "max_extrude_only_velocity": "75.0",
+    "max_extrude_only_accel": "1500",
+    "filament_diameter": "1.750"
+   }
+  },
+  {
+   "name": "firmware_retraction",
+   "options": {
+    "retract_speed": "60",
+    "unretract_extra_length": "0",
+    "unretract_speed": "60"
+   }
+  }
+ ]
+}

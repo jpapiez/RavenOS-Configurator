@@ -1,0 +1,19 @@
+{
+ "id": "BTT-EZ5160-PRO",
+ "title": "BTT EZ5160 Pro",
+ "maker": "BTT",
+ "link": "https://neo.bttwiki.com/en/docs/accessories-docs/ez-series/ez-5160/ez-5160-intro/",
+ "raven": {
+  "library": true,
+  "source": "https://neo.bttwiki.com/en/docs/accessories-docs/ez-series/ez-5160/ez-5160-intro/",
+  "profiled": "2026-12-18"
+ },
+ "type": "TMC5160",
+ "voltages": [
+  24,
+  36,
+  48
+ ],
+ "maxCurrent": 2.5,
+ "senseResistor": 0.075
+}

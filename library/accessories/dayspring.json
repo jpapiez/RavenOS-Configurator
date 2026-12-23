@@ -1,0 +1,24 @@
+{
+ "id": "dayspring",
+ "title": "Vector3D Rat Rig Dayspring",
+ "maker": "Vector3D",
+ "link": "https://www.vector3d.shop/products/dayspring-led",
+ "raven": {
+  "library": true,
+  "source": "https://www.vector3d.shop/products/dayspring-led",
+  "profiled": "2026-12-18"
+ },
+ "category": "chamber-lighting",
+ "pins": [
+  "chamber_lighting_pin"
+ ],
+ "sections": [
+  {
+   "name": "output_pin chamber_light",
+   "options": {
+    "pin": "chamber_lighting_pin",
+    "value": "1"
+   }
+  }
+ ]
+}

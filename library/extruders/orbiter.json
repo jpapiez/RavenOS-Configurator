@@ -1,0 +1,32 @@
+{
+ "id": "orbiter",
+ "title": "LDO Orbiter 1.0",
+ "maker": "LDO",
+ "link": "https://www.orbiterprojects.com/orbiter-v1-0/",
+ "raven": {
+  "library": true,
+  "source": "https://www.orbiterprojects.com/orbiter-v1-0/",
+  "profiled": "2026-12-18"
+ },
+ "stepper": "LDO-36STH17-1004AHG",
+ "current": 0.35,
+ "sections": [
+  {
+   "name": "extruder",
+   "options": {
+    "rotation_distance": "4.63",
+    "full_steps_per_rotation": "200",
+    "filament_diameter": "1.750",
+    "max_extrude_only_velocity": "60"
+   }
+  },
+  {
+   "name": "firmware_retraction",
+   "options": {
+    "retract_speed": "60",
+    "unretract_extra_length": "0",
+    "unretract_speed": "60"
+   }
+  }
+ ]
+}

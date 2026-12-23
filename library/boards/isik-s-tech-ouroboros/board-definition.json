@@ -1,0 +1,62 @@
+{
+ "name": "Ouroboros",
+ "manufacturer": "Isik’s Tech",
+ "id": "isik-s-tech-ouroboros",
+ "boardImageFileName": "photo.png",
+ "manualLink": "https://docs.isiks.tech/ouroboros/",
+ "wireDiagramFileName": "wiring.png",
+ "firmwareBinaryName": "firmware-isik-s-tech-ouroboros.bin",
+ "compileScript": "compile.sh",
+ "documentationLink": "https://store.isiks.tech/products/ouroboros",
+ "driverCount": 2,
+ "driverVoltages": [
+  24,
+  36,
+  48
+ ],
+ "hasMcuTempSensor": true,
+ "dfu": {
+  "flashDevice": "0483:df11",
+  "dfuBootImage": "boot.png",
+  "instructions": [
+   "Set the MCU_PWR switch to USB only if the board has no power on VIN (normally BUCK).",
+   "Press and hold BOOT, press and release RESET, then release BOOT.",
+   "The board shows up as a DFU device (0483:df11)."
+  ],
+  "hasBoot0Jumper": false
+ },
+ "stepperSPI": {
+  "hardware": {
+   "bus": "spi2"
+  }
+ },
+ "integratedDrivers": {
+  "MOTOR0": "TMC4671",
+  "MOTOR1": "TMC4671"
+ },
+ "motorSlots": {
+  "MOTOR0": {
+   "title": "DRIVER 0",
+   "enable_pin": "PD6",
+   "step_pin": "PD4",
+   "dir_pin": "PD3",
+   "cs_pin": "PD0",
+   "diag_pin": "PE2",
+   "endstop_pin": "PE2"
+  },
+  "MOTOR1": {
+   "title": "DRIVER 1",
+   "enable_pin": "PD1",
+   "step_pin": "PC12",
+   "dir_pin": "PC11",
+   "cs_pin": "PD2",
+   "diag_pin": "PA2",
+   "endstop_pin": "PA2"
+  }
+ },
+ "raven": {
+  "library": true,
+  "source": "https://store.isiks.tech/products/ouroboros",
+  "profiled": "2026-12-19"
+ }
+}

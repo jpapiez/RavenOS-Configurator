@@ -1,0 +1,30 @@
+{
+ "id": "titan",
+ "title": "E3D Titan",
+ "maker": "E3D",
+ "link": "https://e3d-online.com/products/titan-extruder",
+ "raven": {
+  "library": true,
+  "source": "https://e3d-online.com/products/titan-extruder",
+  "profiled": "2026-12-18"
+ },
+ "sections": [
+  {
+   "name": "extruder",
+   "options": {
+    "rotation_distance": "7.64",
+    "full_steps_per_rotation": "400",
+    "filament_diameter": "1.750",
+    "max_extrude_only_velocity": "60"
+   }
+  },
+  {
+   "name": "firmware_retraction",
+   "options": {
+    "retract_speed": "40",
+    "unretract_extra_length": "0",
+    "unretract_speed": "40"
+   }
+  }
+ ]
+}

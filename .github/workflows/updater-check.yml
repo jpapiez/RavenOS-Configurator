@@ -1,0 +1,84 @@
+# SPDX-License-Identifier: GPL-3.0-or-later · Copyright (C) 2026 ECOM Extensions Pty Ltd
+# Updater check (L6): builds the app twice (0.1.0 and a made-up 0.1.1), installs the old one and lets it update itself, as
+# .deb and as Windows setup. The "release" is a small server on the same machine. Started by hand only, never makes a release.
+name: Updater check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deb:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      R3DTECH_UPDATE_FEED: http://127.0.0.1:8765/
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci && npm run build
+      - working-directory: apps/desktop
+        run: for v in 0.1.0 0.1.1; do npx electron-builder --linux deb --publish never -c.extraMetadata.version=$v -c.directories.output=$PWD/rel/$v; done
+      - run: sudo apt-get update && sudo apt-get install -y xvfb ./apps/desktop/rel/0.1.0/*.deb
+      - working-directory: apps/desktop
+        run: |
+          mkdir -p shots
+          node test/update-check.cjs feed rel/0.1.1 0.1.1 & sleep 3
+          xvfb-run -a -s '-screen 0 1440x940x24' bash -c '/opt/RavenOS/ravenos --remote-debugging-port=9335 & sleep 600' > app.log 2>&1 &
+          node test/update-check.cjs press 9335 shots/deb.png || { tail -30 app.log; exit 1; }
+          sleep 10
+          test "$(dpkg-query -W -f='${Version}' ravenos)" = 0.1.1
+          pgrep -f '^/opt/RavenOS/ravenos' > /dev/null && echo "OK: 0.1.1 installed and started again"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: updater-deb, path: apps/desktop/shots/, retention-days: 14 }
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      R3DTECH_UPDATE_FEED: http://127.0.0.1:8765/
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - working-directory: apps/desktop
+        run: |
+          foreach ($v in '0.1.0', '0.1.1') {
+            npx electron-builder --win --publish never "-c.npmRebuild=false" "-c.extraMetadata.version=$v" "-c.directories.output=$PWD/rel/$v"
+            if ($LASTEXITCODE) { throw "build $v failed" }
+          }
+      - name: Install 0.1.0, let it update itself
+        working-directory: apps/desktop
+        run: |
+          New-Item -ItemType Directory -Force shots | Out-Null
+          Start-Process (Get-ChildItem rel/0.1.0/*-setup.exe).FullName -ArgumentList '/S' -Wait
+          $exe = (Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter 'RavenOS.exe' | Select-Object -First 1).FullName
+          $pkg = Join-Path (Split-Path $exe) 'resources\app\package.json'
+          "Installed: $exe, version $((Get-Content $pkg | ConvertFrom-Json).version)"
+          Start-Process node -ArgumentList 'test/update-check.cjs', 'feed', 'rel/0.1.1', '0.1.1' -NoNewWindow
+          Start-Sleep 5
+          Start-Process $exe -ArgumentList '--remote-debugging-port=9335'
+          node test/update-check.cjs press 9335 shots/windows.png
+          if ($LASTEXITCODE) { throw 'update failed' }
+          for ($i = 0; $i -lt 60; $i++) {
+            Start-Sleep 3
+            $v = if (Test-Path $pkg) { (Get-Content $pkg | ConvertFrom-Json).version }
+            if ($v -eq '0.1.1' -and (Get-Process RavenOS -ErrorAction SilentlyContinue)) { break }
+          }
+          "Now: version $v, running: $([bool](Get-Process RavenOS -ErrorAction SilentlyContinue))"
+          if ($v -ne '0.1.1') { throw 'still the old version' }
+          if (-not (Get-Process RavenOS -ErrorAction SilentlyContinue)) { throw 'the new version did not start by itself' }
+          'OK: 0.1.1 installed and started again'
+          Get-Process RavenOS, node -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne $PID } | Stop-Process -Force -ErrorAction SilentlyContinue
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: updater-windows, path: apps/desktop/shots/, retention-days: 14 }

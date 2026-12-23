@@ -1,0 +1,27 @@
+{
+ "id": "euclid",
+ "title": "Euclid Probe",
+ "maker": "Euclid",
+ "link": "https://euclidprobe.github.io/",
+ "raven": {
+  "library": true,
+  "source": "https://euclidprobe.github.io/",
+  "profiled": "2026-12-18"
+ },
+ "type": "stowable-probe",
+ "zHop": 25,
+ "sections": [
+  {
+   "name": "probe",
+   "options": {
+    "pin": "^probe_pin",
+    "x_offset": "-27.942",
+    "y_offset": "-16.75",
+    "speed": "15",
+    "lift_speed": "15",
+    "samples": "1",
+    "sample_retract_dist": "1.0"
+   }
+  }
+ ]
+}

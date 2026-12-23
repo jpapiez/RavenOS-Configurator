@@ -1,0 +1,102 @@
+{
+ "id": "LDO-36STH20-1004AHG",
+ "title": "LDO-36STH20-1004AHG",
+ "maxPeakCurrent": 1,
+ "presets": [
+  {
+   "driver": "BTT-EZ2209",
+   "voltage": 24,
+   "current": 0.707,
+   "label": "Measured",
+   "registers": {
+    "tbl": 0,
+    "toff": 4,
+    "hend": 6,
+    "hstrt": 7
+   },
+   "source": "ratos"
+  },
+  {
+   "driver": "BTT-EZ2226",
+   "voltage": 24,
+   "current": 0.707,
+   "label": "Measured",
+   "registers": {
+    "tbl": 0,
+    "toff": 4,
+    "hend": 6,
+    "hstrt": 7
+   },
+   "source": "ratos"
+  },
+  {
+   "driver": "BTT-TMC2209-13",
+   "voltage": 24,
+   "current": 0.707,
+   "label": "Measured",
+   "registers": {
+    "tbl": 0,
+    "toff": 4,
+    "hend": 6,
+    "hstrt": 7
+   },
+   "source": "ratos"
+  },
+  {
+   "driver": "BTT-TMC2226-10",
+   "voltage": 24,
+   "current": 0.707,
+   "label": "Measured",
+   "registers": {
+    "tbl": 0,
+    "toff": 4,
+    "hend": 6,
+    "hstrt": 7
+   },
+   "source": "ratos"
+  },
+  {
+   "driver": "LDO-TMC2209",
+   "voltage": 24,
+   "current": 0.707,
+   "label": "Measured",
+   "registers": {
+    "tbl": 0,
+    "toff": 4,
+    "hend": 6,
+    "hstrt": 7
+   },
+   "source": "ratos"
+  },
+  {
+   "driver": "MELLOW-FLY-TMC2209",
+   "voltage": 24,
+   "current": 0.707,
+   "label": "Measured",
+   "registers": {
+    "tbl": 0,
+    "toff": 4,
+    "hend": 6,
+    "hstrt": 7
+   },
+   "source": "ratos"
+  },
+  {
+   "driver": "PRUSA-BUDDY-TMC2209",
+   "voltage": 24,
+   "current": 0.707,
+   "label": "Measured",
+   "registers": {
+    "tbl": 0,
+    "toff": 4,
+    "hend": 6,
+    "hstrt": 7
+   },
+   "source": "ratos"
+  }
+ ],
+ "raven": {
+  "library": true,
+  "credit": "Driver values: RatOS (measured presets)"
+ }
+}

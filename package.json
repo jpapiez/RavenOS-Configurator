@@ -1,0 +1,25 @@
+{
+  "name": "ravenos-configurator",
+  "private": true,
+  "version": "0.1.0",
+  "license": "GPL-3.0-or-later",
+  "description": "Raven 3D Tech Tools: prepare, write, pair, configure and back up Raspberry Pi printer hosts",
+  "workspaces": [
+    "packages/core",
+    "packages/ui",
+    "apps/pi-pages",
+    "apps/desktop"
+  ],
+  "scripts": {
+    "test": "npm run test -w @r3dtech/core && npm run test -w @r3dtech/pi-pages && npm run test -w @r3dtech/desktop",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "dev:web": "npm run dev -w @r3dtech/ui",
+    "build": "npm run build -w @r3dtech/core && npm run build -w @r3dtech/ui && npm run build -w @r3dtech/desktop && npm run build -w @r3dtech/pi-pages",
+    "desktop": "npm run build && npm run start -w @r3dtech/desktop",
+    "dist": "npm run build && npm run dist -w @r3dtech/desktop",
+    "dist:win": "npm run build && npm run dist:win -w @r3dtech/desktop"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

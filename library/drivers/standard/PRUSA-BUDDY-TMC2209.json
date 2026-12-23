@@ -1,0 +1,17 @@
+{
+ "id": "PRUSA-BUDDY-TMC2209",
+ "title": "Prusa Buddy TMC2209",
+ "maker": "Prusa",
+ "link": "https://github.com/prusa3d/Prusa-Firmware-Buddy",
+ "raven": {
+  "library": true,
+  "source": "https://github.com/prusa3d/Prusa-Firmware-Buddy",
+  "profiled": "2026-12-18"
+ },
+ "type": "TMC2209",
+ "voltages": [
+  24
+ ],
+ "maxCurrent": 2,
+ "senseResistor": 0.22
+}

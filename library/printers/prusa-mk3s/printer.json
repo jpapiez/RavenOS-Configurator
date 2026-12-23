@@ -1,0 +1,199 @@
+{
+ "id": "prusa-mk3s",
+ "name": "MK3S",
+ "manufacturer": "Prusa",
+ "description": "Prusa's i3 bed slinger, MK3S.",
+ "documentationLink": "https://help.prusa3d.com/product/mk3s-2",
+ "image": "photo.png",
+ "kinematics": "cartesian",
+ "driverCountRequired": 4,
+ "sizes": {
+  "255": {
+   "x": 250,
+   "y": 210,
+   "z": 210
+  }
+ },
+ "bedMargin": {
+  "x": [
+   0,
+   5
+  ],
+  "y": [
+   4,
+   2.5
+  ]
+ },
+ "speedLimits": {
+  "basic": {
+   "velocity": 240,
+   "accel": 4000,
+   "z_velocity": 15,
+   "z_accel": 200
+  }
+ },
+ "defaults": {
+  "toolheads": [
+   {
+    "axis": "x",
+    "extruder": "mk3s",
+    "hotend": "v6",
+    "partFan": "4pin-dedicated",
+    "hotendFan": "4pin-dedicated",
+    "probe": "superpinda",
+    "xEndstop": "sensorless",
+    "yEndstop": "sensorless"
+   }
+  ],
+  "rails": [
+   {
+    "axis": "x",
+    "axisDescription": "Toolhead left and right",
+    "driver": "PRUSA-EINSY-RAMBO-TMC2130",
+    "stepper": "LDO-42STH40-1684AC",
+    "current": 0.4,
+    "rotationDistance": 32,
+    "microstepping": 16,
+    "homingSpeed": 25
+   },
+   {
+    "axis": "y",
+    "axisDescription": "Bed forward and back",
+    "driver": "PRUSA-EINSY-RAMBO-TMC2130",
+    "stepper": "LDO-42STH40-1684AC",
+    "current": 0.4,
+    "rotationDistance": 32,
+    "microstepping": 16,
+    "homingSpeed": 25
+   },
+   {
+    "axis": "z",
+    "axisDescription": "Toolhead up and down",
+    "driver": "PRUSA-EINSY-RAMBO-TMC2130",
+    "stepper": "LDO-42STH40-1684AC",
+    "current": 0.4,
+    "rotationDistance": 8,
+    "microstepping": 16
+   },
+   {
+    "axis": "extruder",
+    "axisDescription": "Extruder",
+    "driver": "PRUSA-EINSY-RAMBO-TMC2130",
+    "stepper": "LDO-42STH40-1684AC",
+    "current": 0.52,
+    "rotationDistance": 0,
+    "microstepping": 16
+   }
+  ],
+  "board": "prusa-einsy",
+  "controllerFan": "none"
+ },
+ "frame": {
+  "sections": [
+   {
+    "name": "heater_bed",
+    "options": {
+     "heater_pin": "heater_bed_heating_pin",
+     "sensor_type": "EPCOS 100K B57560G104F",
+     "sensor_pin": "heater_bed_sensor_pin",
+     "min_temp": "10",
+     "max_temp": "120"
+    }
+   },
+   {
+    "name": "printer",
+    "options": {
+     "kinematics": "cartesian"
+    }
+   },
+   {
+    "name": "screws_tilt_adjust",
+    "options": {
+     "screw1": "101, 100",
+     "screw1_name": "Central Screw",
+     "screw2": "13, 13.4",
+     "screw2_name": "Front left screw",
+     "screw3": "101, 13.4",
+     "screw3_name": "Front Central Screw",
+     "screw4": "221, 13.4",
+     "screw4_name": "Front right Screw",
+     "screw5": "221, 100",
+     "screw5_name": "Central right Screw",
+     "screw6": "13, 101",
+     "screw6_name": "Central left Screw",
+     "screw7": "13, 205.4",
+     "screw7_name": "Rear left Screw",
+     "screw8": "101, 205.4",
+     "screw8_name": "Rear central Screw",
+     "screw9": "221, 205.4",
+     "screw9_name": "Rear right Screw",
+     "horizontal_move_z": "10",
+     "speed": "100",
+     "screw_thread": "CCW-M3"
+    }
+   }
+  ],
+  "sizes": {
+   "255": [
+    {
+     "name": "bed_mesh",
+     "options": {
+      "speed": "165",
+      "horizontal_move_z": "5",
+      "mesh_min": "24, 6",
+      "mesh_max": "228, 210",
+      "probe_count": "3, 3",
+      "algorithm": "lagrange"
+     }
+    }
+   ]
+  }
+ },
+ "facts": {
+  "axes": {
+   "x": {
+    "inverted": true,
+    "limits": {
+     "min": "margin",
+     "max": "size+margin",
+     "endstop": "max"
+    }
+   },
+   "y": {
+    "inverted": false,
+    "limits": {
+     "min": "margin",
+     "max": "size+margin",
+     "endstop": "min"
+    }
+   },
+   "z": {
+    "inverted": true,
+    "limits": {
+     "min": 0,
+     "max": "sizeY"
+    }
+   },
+   "extruder": {
+    "inverted": false
+   }
+  },
+  "heaters": {
+   "bed": [
+    126.13,
+    4.3,
+    924.76
+   ],
+   "extruder": [
+    16.13,
+    1.1625,
+    56.23
+   ]
+  }
+ },
+ "raven": {
+  "library": true,
+  "source": "https://help.prusa3d.com/product/mk3s-2",
+  "profiled": "2026-12-19"
+ }
+}

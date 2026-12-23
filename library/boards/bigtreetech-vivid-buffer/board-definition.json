@@ -1,0 +1,25 @@
+{
+ "name": "ViViD buffer",
+ "manufacturer": "BIGTREETECH",
+ "id": "bigtreetech-vivid-buffer",
+ "boardImageFileName": "photo.png",
+ "manualLink": "https://github.com/bigtreetech/BIGTREETECH_ViViD/blob/master/BIGTREETECH_ViViD_User_Manual_V1.0.2.pdf",
+ "firmwareBinaryName": "firmware-bigtreetech-vivid-buffer.bin",
+ "compileScript": "compile.sh",
+ "flashScript": "flash.sh",
+ "flashInstructions": "Flashed over USB through the Katapult bootloader BTT ships on the board. Every buffer keeps its own name.",
+ "documentationLink": "https://github.com/bigtreetech/BIGTREETECH_MMS",
+ "driverCount": 0,
+ "driverVoltages": [
+  24
+ ],
+ "hasMcuTempSensor": true,
+ "isAddonBoard": true,
+ "usbName": "buffer",
+ "motorSlots": {},
+ "raven": {
+  "library": true,
+  "source": "https://github.com/bigtreetech/BIGTREETECH_MMS",
+  "profiled": "2026-12-09"
+ }
+}

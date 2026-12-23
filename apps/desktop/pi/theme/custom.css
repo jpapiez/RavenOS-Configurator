@@ -1,0 +1,226 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later · Copyright (C) 2026 ECOM Extensions Pty Ltd */
+/**
+ * Raven 3D Tech theme for Mainsail
+ * Raven 3D Tech branding (dark theme, green #72b41a accents, glassmorphism) over stock Mainsail
+ */
+
+:root {
+  --primary: #72b41a;
+  --primary-light: #86cc2a;
+  --primary-dark: #5a8f14;
+  
+  --secondary: #1a1d27;
+  
+  --background-main: #0d0f14;
+  --background-panel: #1a1d27;
+  
+  --text-main: #ffffff;
+  --text-muted: #a1a1aa;
+}
+
+/* Custom Webkit Scrollbars to match Raven 3D Tech */
+::-webkit-scrollbar {
+  width: 8px !important;
+  height: 8px !important;
+}
+::-webkit-scrollbar-track {
+  background: var(--background-main) !important;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1) !important;
+  border-radius: 4px !important;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.2) !important;
+}
+
+/* Background */
+.theme--dark.v-application {
+  background-color: var(--background-main) !important;
+  color: var(--text-main) !important;
+}
+
+/* Panels & Glassmorphism */
+.theme--dark.v-card, .theme--dark.v-sheet, .theme--dark.v-list, .theme--dark.v-navigation-drawer, .theme--dark.v-app-bar {
+  background-color: var(--background-panel) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.05) !important;
+  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5) !important;
+  border-radius: 12px !important;
+}
+
+/* Fix sidebar borders */
+.v-navigation-drawer {
+  border-right: 1px solid rgba(255, 255, 255, 0.05) !important;
+  border-radius: 0 !important;
+}
+.v-app-bar {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+  border-radius: 0 !important;
+}
+
+/* Buttons and accents */
+.v-btn.primary, .primary {
+  background-color: var(--primary) !important;
+  border-color: var(--primary) !important;
+  color: #fff !important;
+}
+
+/* Interactive elements */
+.theme--dark.v-btn:hover::before {
+  opacity: 0.15;
+}
+
+/* Text Highlights */
+.text-primary, .primary--text {
+  color: var(--primary) !important;
+  caret-color: var(--primary) !important;
+}
+
+/* Sidebar logo: Mainsail loads .theme/sidebar-logo.png on its own */
+
+/* Active sidebar item */
+.theme--dark.v-list-item--active:before, .theme--dark.v-list-item--active:hover:before {
+  opacity: 0.12 !important;
+  background-color: var(--primary) !important;
+}
+.theme--dark.v-list-item--active .v-list-item__icon, .theme--dark.v-list-item--active .v-list-item__title {
+  color: var(--primary-light) !important;
+}
+
+/* Inputs / Fields */
+.theme--dark.v-text-field--solo > .v-input__control > .v-input__slot {
+  background: rgba(0,0,0,0.2) !important;
+  border: 1px solid rgba(255,255,255,0.05) !important;
+}
+
+/* Sidebar: our low-poly pattern fills the whole menu side; the menu list sits on it, clear */
+.v-navigation-drawer {
+  background: #0f1115 url("sidebar-background.svg") center / cover no-repeat !important;
+}
+.v-navigation-drawer__image { display: none !important; }
+.v-navigation-drawer .theme--dark.v-sheet,
+.v-navigation-drawer .theme--dark.v-list {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Mainsail's orange (Vuetify "warning": home buttons, tool tabs, macro buttons, badges) → our green */
+:root { --v-warning-base: #72b41a !important; }
+.warning { background-color: #72b41a !important; border-color: #72b41a !important; }
+.warning--text { color: #86cc2a !important; caret-color: #86cc2a !important; }
+svg .home_button, svg .warning, svg .warning circle, svg .warning text, svg .warning path,
+svg [fill="#fb8c00"], svg [style*="251, 140, 0"] { fill: #72b41a !important; }
+/* tool buttons (T0/T1) get the orange as an inline style */
+[style*="background-color: rgb(251, 140, 0)"] { background-color: #72b41a !important; }
+.v-btn.warning, .v-btn.warning .v-icon { color: #fff !important; }
+/* Only headings green (user 2026-12-12): the body text of a green (warning) message stays white — notification
+   texts under the bell and the text of warning boxes. Their titles keep the green. The red G-code error boxes
+   further down (:has(pre)) are more specific and stay red. */
+.notification-menu-entry__description { color: rgba(255, 255, 255, 0.87) !important; }
+.v-alert--text.warning--text .v-alert__content { color: rgba(255, 255, 255, 0.87) !important; }
+.v-alert--text.warning--text .v-alert__content :is(strong, b, h1, h2, h3, h4, h5, h6, .notification-menu-entry__headline) {
+  color: #86cc2a !important;
+}
+
+/* Mainsail's grey (#1e1e1e) inside panels: tables (Temperatures, G-code list), Standby tabs → our panel */
+.v-card .theme--dark.v-data-table,
+.v-card .theme--dark.v-tabs-bar,
+.v-card .theme--dark.v-window,
+.v-card .theme--dark.v-tabs-items {
+  background-color: transparent !important;
+}
+/* unselected buttons (T1 tab, Z-offset steps, …) #272727 → our lighter panel; coloured ones keep their colour */
+.v-application .theme--dark.v-btn.v-btn--has-bg {
+  background-color: #22252f;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+/* Toolhead jog control (XY circle + Z column): grey rings → our navy, lighter towards the centre */
+:root { --color-warning: #72b41a; }
+svg a.step.outer { fill: #22252f !important; }
+svg a.step.outer-mid { fill: #2a2e3a !important; }
+svg a.step.inner-mid { fill: #333846 !important; }
+svg a.step.inner { fill: #3d4353 !important; }
+svg a.step:hover { fill: #4a5163 !important; }
+svg a.step:active { fill: #5a8f14 !important; }
+svg a.disabled .home_button path, svg a.disabled circle { fill: #3d4353 !important; }
+/* Home buttons: grey until that axis is homed, then green per axis (X, Y, Z corners;
+   centre "home all" once everything is homed). Mainsail adds .homed per axis (user, 2026-12-07) */
+svg g#home_buttons g.home_button, svg g#home_buttons g.home_button path,
+svg g#home_buttons a#home_all_center, svg g#home_buttons a#home_all_center circle { fill: #4a5163 !important; }
+/* letters + home icons: bold green on grey (not homed), black once the button is green (Q374 = 2, 2026-12-13) */
+svg g#home_buttons text, svg g#home_buttons .home_icon, svg g#home_buttons .home_icon path,
+svg g#home_buttons .home-icon, svg g#home_buttons .home-icon path {
+  fill: #72b41a !important; stroke: none !important; paint-order: normal !important;
+}
+svg g#home_buttons .homed text, svg g#home_buttons .homed .home_icon, svg g#home_buttons .homed .home_icon path,
+svg g#home_buttons .homed .home-icon, svg g#home_buttons .homed .home-icon path { fill: #000 !important; }
+svg g#home_buttons text { font-weight: 700 !important; font-family: Roboto, sans-serif !important; }
+svg g#home_buttons a.homed g.home_button, svg g#home_buttons a.homed g.home_button path,
+svg g#home_buttons .homed a#home_all_center, svg g#home_buttons .homed a#home_all_center circle,
+svg g#home_buttons a#home_all_center.homed, svg g#home_buttons a#home_all_center.homed circle { fill: #72b41a !important; }
+/* Z tilt / QGL button: grey until it has run since the last restart, then green, like the home buttons (user,
+   2026-12-12). Mainsail gives it .warning (our green) while not applied and .primary once applied. */
+svg a#tilt_adjust.warning, svg a#tilt_adjust.warning circle { fill: #4a5163 !important; }
+svg a#tilt_adjust.warning path, svg a#tilt_adjust.warning text { fill: #72b41a !important; } /* Q374 = 2 */
+svg a#tilt_adjust.primary, svg a#tilt_adjust.primary circle { fill: #72b41a !important; }
+svg a#tilt_adjust.primary path, svg a#tilt_adjust.primary text { fill: #000 !important; }
+/* no dark outline round the tilt button, its icon or text, same as the home buttons (user 2026-12-13) */
+svg a#tilt_adjust circle, svg a#tilt_adjust path, svg a#tilt_adjust text { stroke: none !important; }
+/* jog rings of an axis that isn't homed yet: greyed out (Mainsail already blocks the clicks) */
+svg .disabled a.step { opacity: 0.35; }
+svg g#stepsXY.disabled text, svg g#stepsZ.disabled text { fill: rgba(255, 255, 255, 0.3) !important; }
+
+/* Tooltips */
+.theme--dark.v-tooltip__content {
+  background-color: rgba(26, 29, 39, 0.9) !important;
+  border: 1px solid rgba(255,255,255,0.1) !important;
+  color: #fff !important;
+}
+
+/* Q43: "Configurator" opens the desktop app (Windows/Linux), so phones and tablets don't show it.
+   Touchscreen laptops keep it: their main pointer is the mouse. */
+@media (hover: none), (pointer: coarse) {
+  a[href^="/r3dtech/open"] { display: none !important; }
+}
+
+/* Mainsail marks the first custom sidebar link (Configurator) as active on every page.
+   Only the real current page (active-nav-item) stays green. */
+.v-navigation-drawer a.v-list-item--active:not(.active-nav-item) *{color:inherit !important;caret-color:inherit !important}
+.v-navigation-drawer a.v-list-item--active:not(.active-nav-item){color:inherit !important}
+.v-navigation-drawer a.v-list-item--active:not(.active-nav-item)::before{opacity:0 !important}
+.v-navigation-drawer a.v-list-item--active:not(.active-nav-item):hover::before{opacity:.08 !important}
+
+/* Klipper state panel (SHUTDOWN / ERROR, the alert with Klipper's message in a <pre>): red text on our
+   panel, not the green-tinted "warning" look our green warning colour gives it (user, 2026-12-07) */
+.v-alert--text.warning--text:has(pre), .v-alert--text.error--text:has(pre) {
+  background-color: var(--background-panel) !important;
+  color: #ff5252 !important; caret-color: #ff5252 !important;
+  border: 1px solid rgba(255, 82, 82, 0.35) !important;
+}
+.v-alert--text.warning--text:has(pre)::before, .v-alert--text.error--text:has(pre)::before { opacity: 0 !important; }
+.v-alert--text.warning--text:has(pre) .v-alert__border, .v-alert--text.error--text:has(pre) .v-alert__border {
+  border-color: #ff5252 !important; color: #ff5252 !important; opacity: 1 !important;
+}
+.v-alert--text.warning--text:has(pre) .v-icon, .v-alert--text.warning--text:has(pre) .warning--text,
+.v-alert--text.error--text:has(pre) .v-icon { color: #ff5252 !important; caret-color: #ff5252 !important; }
+.v-alert--text.warning--text:has(pre) hr { border-color: rgba(255, 82, 82, 0.35) !important; }
+.v-alert--text.warning--text:has(pre) p, .v-alert--text.error--text:has(pre) p { color: #ff5252 !important; }
+
+/* Q84: a hint under the Update Manager heading (Machine page). Mainsail only loads our CSS, no scripts,
+   so the line is CSS text. Nothing is blocked or asked; backing up stays the user's choice. */
+.machine-update-panel .update-manager-list::before {
+  content: "Backup before updating Klipper is recommended.";
+  display: block;
+  padding: 10px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  color: #f0b429;
+  font-size: 0.875rem;
+  font-weight: 500;
+}

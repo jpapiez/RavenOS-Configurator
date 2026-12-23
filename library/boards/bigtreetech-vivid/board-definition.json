@@ -1,0 +1,44 @@
+{
+ "name": "ViViD",
+ "manufacturer": "BIGTREETECH",
+ "id": "bigtreetech-vivid",
+ "boardImageFileName": "photo.png",
+ "manualLink": "https://github.com/bigtreetech/BIGTREETECH_ViViD/blob/master/BIGTREETECH_ViViD_User_Manual_V1.0.2.pdf",
+ "firmwareBinaryName": "firmware-bigtreetech-vivid.bin",
+ "compileScript": "compile.sh",
+ "flashScript": "flash.sh",
+ "flashInstructions": "Flashed over USB through the Katapult bootloader BTT ships on the board. Every ViViD keeps its own name.",
+ "documentationLink": "https://github.com/bigtreetech/BIGTREETECH_MMS",
+ "driverCount": 2,
+ "driverVoltages": [
+  24
+ ],
+ "hasMcuTempSensor": true,
+ "isAddonBoard": true,
+ "usbName": "vivid",
+ "integratedDrivers": {
+  "MOTOR0": "TMC2209",
+  "MOTOR1": "TMC2209"
+ },
+ "motorSlots": {
+  "MOTOR0": {
+   "title": "SELECTOR",
+   "enable_pin": "PB4",
+   "step_pin": "PD3",
+   "dir_pin": "PD2",
+   "uart_pin": "PB3"
+  },
+  "MOTOR1": {
+   "title": "DRIVE",
+   "enable_pin": "PB8",
+   "step_pin": "PB6",
+   "dir_pin": "PB5",
+   "uart_pin": "PB7"
+  }
+ },
+ "raven": {
+  "library": true,
+  "source": "https://github.com/bigtreetech/BIGTREETECH_MMS",
+  "profiled": "2026-12-09"
+ }
+}

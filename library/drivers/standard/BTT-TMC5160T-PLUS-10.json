@@ -1,0 +1,22 @@
+{
+ "id": "BTT-TMC5160T-PLUS-10",
+ "title": "BTT TMC5160T Plus v1.0",
+ "maker": "BTT",
+ "link": "https://neo.bttwiki.com/en/docs/accessories-docs/tmc-driver/tmc-5160-t-plus/",
+ "raven": {
+  "library": true,
+  "source": "https://neo.bttwiki.com/en/docs/accessories-docs/tmc-driver/tmc-5160-t-plus/",
+  "profiled": "2026-12-18"
+ },
+ "type": "TMC5160",
+ "voltages": [
+  24,
+  36,
+  48,
+  56,
+  60
+ ],
+ "maxCurrent": 10.6,
+ "senseResistor": 0.022,
+ "external": true
+}

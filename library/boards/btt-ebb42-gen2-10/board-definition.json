@@ -1,0 +1,51 @@
+{
+ "name": "EBB42 Gen2 v1.0",
+ "manufacturer": "BIGTREETECH",
+ "id": "btt-ebb42-gen2-10",
+ "boardImageFileName": "photo.png",
+ "manualLink": "https://global.bttwiki.com/EBB42_GEN2.html",
+ "wireDiagramFileName": "wiring.png",
+ "firmwareBinaryName": "firmware-btt-ebb42-gen2-10.bin",
+ "compileScript": "compile.sh",
+ "flashScript": "flash.sh",
+ "documentationLink": "https://github.com/bigtreetech/EBB/tree/master/EBB_GEN2",
+ "driverCount": 1,
+ "hasMcuTempSensor": true,
+ "alternativePT1000Resistor": 2200,
+ "isToolboard": true,
+ "dfu": {
+  "flashDevice": "0483:df11",
+  "dfuBootImage": "boot.png",
+  "instructions": [
+   "Plug the board into the Pi with a USB cable.",
+   "Power the board from its 24 V input.",
+   "Hold the BOOT button down.",
+   "Press RESET once.",
+   "Let go of BOOT.",
+   "When the flash is done, fit only the fan voltage jumpers marked green and take any others off."
+  ],
+  "hasBoot0Jumper": false
+ },
+ "integratedDrivers": {
+  "extruder": "BTT-TMC2209-13"
+ },
+ "LIS2DW": {
+  "cs_pin": "PB1",
+  "software": {
+   "sclk": "PB10",
+   "mosi": "PB11",
+   "miso": "PB2"
+  }
+ },
+ "can": {
+  "pins": "PB12_PB13",
+  "katapultOffset": "2000",
+  "source": "https://github.com/bigtreetech/EBB/tree/master/EBB_GEN2",
+  "reviewed": true
+ },
+ "raven": {
+  "library": true,
+  "source": "https://github.com/bigtreetech/EBB/tree/master/EBB_GEN2",
+  "profiled": "2026-12-19"
+ }
+}

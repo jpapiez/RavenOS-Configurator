@@ -1,0 +1,402 @@
+{
+ "id": "v-core-3",
+ "name": "V-Core 3",
+ "manufacturer": "Rat Rig",
+ "description": "CoreXY in 4 sizes, the model before the V-Core 4.",
+ "documentationLink": "https://wiki.ratrig.com/en/build-guides/v-core-31",
+ "wiringGuideLink": "https://wiki.ratrig.com/en/build-guides/v-core-31-wiring-firmware-ratos",
+ "image": "photo.png",
+ "kinematics": "corexy",
+ "driverCountRequired": 6,
+ "sizes": {
+  "200": {
+   "x": 200,
+   "y": 200,
+   "z": 200
+  },
+  "300": {
+   "x": 300,
+   "y": 300,
+   "z": 300
+  },
+  "400": {
+   "x": 400,
+   "y": 400,
+   "z": 400
+  },
+  "500": {
+   "x": 500,
+   "y": 500,
+   "z": 500
+  }
+ },
+ "speedLimits": {
+  "basic": {
+   "velocity": 300,
+   "accel": 3000,
+   "z_velocity": 30,
+   "z_accel": 50,
+   "travel_velocity": 300,
+   "travel_accel": 3000
+  },
+  "performance": {
+   "velocity": 800,
+   "accel": 10000,
+   "z_velocity": 50,
+   "z_accel": 600,
+   "travel_velocity": 600,
+   "travel_accel": 8000
+  }
+ },
+ "defaults": {
+  "toolheads": [
+   {
+    "axis": "x",
+    "extruder": "lgx-lite",
+    "hotend": "rapido",
+    "partFan": "4pin",
+    "hotendFan": "2pin",
+    "probe": "superpinda",
+    "xEndstop": "endstop",
+    "yEndstop": "endstop"
+   }
+  ],
+  "rails": [
+   {
+    "axis": "x",
+    "axisDescription": "A motor, rear left",
+    "driver": "BTT-TMC2209-13",
+    "stepper": "LDO-42STH48-2504AC",
+    "current": 1.1,
+    "rotationDistance": 40,
+    "homingSpeed": 50,
+    "performanceMode": {
+     "current": 1.6
+    }
+   },
+   {
+    "axis": "y",
+    "axisDescription": "B motor, rear right",
+    "driver": "BTT-TMC2209-13",
+    "stepper": "LDO-42STH48-2504AC",
+    "current": 1.1,
+    "rotationDistance": 40,
+    "homingSpeed": 50,
+    "performanceMode": {
+     "current": 1.6
+    }
+   },
+   {
+    "axis": "z",
+    "axisDescription": "Bed, left",
+    "driver": "BTT-TMC2209-13",
+    "stepper": "LDO-42STH48-2504AC",
+    "current": 1.1,
+    "rotationDistance": 4,
+    "homingSpeed": 10,
+    "performanceMode": {
+     "current": 1.6
+    }
+   },
+   {
+    "axis": "z1",
+    "axisDescription": "Bed, rear",
+    "driver": "BTT-TMC2209-13",
+    "stepper": "LDO-42STH48-2504AC",
+    "current": 1.1,
+    "rotationDistance": 4,
+    "performanceMode": {
+     "current": 1.6
+    }
+   },
+   {
+    "axis": "z2",
+    "axisDescription": "Bed, right",
+    "driver": "BTT-TMC2209-13",
+    "stepper": "LDO-42STH48-2504AC",
+    "current": 1.1,
+    "rotationDistance": 4,
+    "performanceMode": {
+     "current": 1.6
+    }
+   },
+   {
+    "axis": "extruder",
+    "axisDescription": "Extruder",
+    "driver": "BTT-TMC2209-13",
+    "stepper": "LDO-36STH20-1004AHG",
+    "current": 0.707,
+    "rotationDistance": 0
+   }
+  ],
+  "board": "btt-octopus-11"
+ },
+ "frame": {
+  "sections": [
+   {
+    "name": "heater_bed",
+    "options": {
+     "heater_pin": "heater_bed_heating_pin",
+     "sensor_pin": "heater_bed_sensor_pin",
+     "sensor_type": "Generic 3950",
+     "min_temp": "0",
+     "max_temp": "140",
+     "pwm_cycle_time": "0.103"
+    }
+   },
+   {
+    "name": "printer",
+    "options": {
+     "kinematics": "corexy",
+     "max_velocity": "300",
+     "max_accel": "1500",
+     "minimum_cruise_ratio": "0.5",
+     "max_z_velocity": "15",
+     "max_z_accel": "20"
+    }
+   }
+  ],
+  "sizes": {
+   "200": [
+    {
+     "name": "stepper_x",
+     "options": {
+      "position_max": "200",
+      "position_endstop": "0"
+     }
+    },
+    {
+     "name": "stepper_y",
+     "options": {
+      "position_max": "200",
+      "position_endstop": "200"
+     }
+    },
+    {
+     "name": "stepper_z",
+     "options": {
+      "position_max": "200"
+     }
+    },
+    {
+     "name": "bed_mesh",
+     "options": {
+      "horizontal_move_z": "5",
+      "mesh_min": "20,20",
+      "mesh_max": "165,160",
+      "probe_count": "7,7",
+      "fade_start": "1.0",
+      "fade_end": "10.0",
+      "mesh_pps": "2,2",
+      "algorithm": "bicubic",
+      "bicubic_tension": ".2"
+     }
+    },
+    {
+     "name": "z_tilt",
+     "options": {
+      "z_positions": "0,0\n100,200\n200,0",
+      "points": "60,60\n135,170\n190,60",
+      "horizontal_move_z": "20",
+      "retries": "10",
+      "retry_tolerance": "0.02"
+     }
+    }
+   ],
+   "300": [
+    {
+     "name": "stepper_x",
+     "options": {
+      "position_max": "300",
+      "position_endstop": "0"
+     }
+    },
+    {
+     "name": "stepper_y",
+     "options": {
+      "position_max": "300",
+      "position_endstop": "300"
+     }
+    },
+    {
+     "name": "stepper_z",
+     "options": {
+      "position_max": "300"
+     }
+    },
+    {
+     "name": "bed_mesh",
+     "options": {
+      "horizontal_move_z": "5",
+      "mesh_min": "20,20",
+      "mesh_max": "265,260",
+      "probe_count": "7,7",
+      "fade_start": "1.0",
+      "fade_end": "10.0",
+      "mesh_pps": "2,2",
+      "algorithm": "bicubic",
+      "bicubic_tension": ".2"
+     }
+    },
+    {
+     "name": "z_tilt",
+     "options": {
+      "z_positions": "0,0\n150,300\n300,0",
+      "points": "60,60\n185,270\n260,60",
+      "horizontal_move_z": "20",
+      "retries": "10",
+      "retry_tolerance": "0.02"
+     }
+    }
+   ],
+   "400": [
+    {
+     "name": "stepper_x",
+     "options": {
+      "position_max": "400",
+      "position_endstop": "0"
+     }
+    },
+    {
+     "name": "stepper_y",
+     "options": {
+      "position_max": "400",
+      "position_endstop": "400"
+     }
+    },
+    {
+     "name": "stepper_z",
+     "options": {
+      "position_max": "400"
+     }
+    },
+    {
+     "name": "bed_mesh",
+     "options": {
+      "horizontal_move_z": "5",
+      "mesh_min": "20,20",
+      "mesh_max": "365,360",
+      "probe_count": "7,7",
+      "fade_start": "1.0",
+      "fade_end": "10.0",
+      "mesh_pps": "2,2",
+      "algorithm": "bicubic",
+      "bicubic_tension": ".2"
+     }
+    },
+    {
+     "name": "z_tilt",
+     "options": {
+      "z_positions": "0,0\n200,400\n400,0",
+      "points": "60,60\n235,370\n360,60",
+      "horizontal_move_z": "20",
+      "retries": "10",
+      "retry_tolerance": "0.02"
+     }
+    }
+   ],
+   "500": [
+    {
+     "name": "stepper_x",
+     "options": {
+      "position_max": "500",
+      "position_endstop": "0"
+     }
+    },
+    {
+     "name": "stepper_y",
+     "options": {
+      "position_max": "500",
+      "position_endstop": "500"
+     }
+    },
+    {
+     "name": "stepper_z",
+     "options": {
+      "position_max": "500"
+     }
+    },
+    {
+     "name": "bed_mesh",
+     "options": {
+      "horizontal_move_z": "5",
+      "mesh_min": "20,20",
+      "mesh_max": "465,460",
+      "probe_count": "7,7",
+      "fade_start": "1.0",
+      "fade_end": "10.0",
+      "mesh_pps": "2,2",
+      "algorithm": "bicubic",
+      "bicubic_tension": ".2"
+     }
+    },
+    {
+     "name": "z_tilt",
+     "options": {
+      "z_positions": "0,0\n250,500\n500,0",
+      "points": "60,60\n285,470\n460,60",
+      "horizontal_move_z": "20",
+      "retries": "10",
+      "retry_tolerance": "0.02"
+     }
+    }
+   ]
+  }
+ },
+ "facts": {
+  "axes": {
+   "x": {
+    "inverted": false,
+    "limits": {
+     "min": "margin",
+     "max": "size+margin",
+     "endstop": "min"
+    }
+   },
+   "y": {
+    "inverted": false,
+    "limits": {
+     "min": "margin",
+     "max": "size+margin",
+     "endstop": "max"
+    }
+   },
+   "z": {
+    "inverted": true,
+    "limits": {
+     "min": -5,
+     "max": "size"
+    }
+   },
+   "z1": {
+    "inverted": true
+   },
+   "z2": {
+    "inverted": true
+   },
+   "extruder": {
+    "inverted": true
+   },
+   "extruder1": {
+    "inverted": true
+   }
+  },
+  "heaters": {
+   "bed": [
+    22.2,
+    1.08,
+    114
+   ],
+   "extruder": [
+    28.413,
+    1.334,
+    151.3
+   ]
+  }
+ },
+ "raven": {
+  "library": true,
+  "source": "https://wiki.ratrig.com/en/build-guides/v-core-31",
+  "profiled": "2026-12-19"
+ }
+}

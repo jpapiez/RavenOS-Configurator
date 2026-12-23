@@ -1,0 +1,208 @@
+{
+ "id": "prusa-mini",
+ "name": "Mini",
+ "manufacturer": "Prusa",
+ "description": "Small bed slinger with a single-sided X arm.",
+ "documentationLink": "https://help.prusa3d.com/product/mini",
+ "image": "photo.png",
+ "kinematics": "cartesian",
+ "driverCountRequired": 4,
+ "sizes": {
+  "180": {
+   "x": 180,
+   "y": 180,
+   "z": 180
+  }
+ },
+ "bedMargin": {
+  "x": [
+   2,
+   0.4
+  ],
+  "y": [
+   3,
+   0
+  ]
+ },
+ "speedLimits": {
+  "basic": {
+   "velocity": 165,
+   "accel": 3000,
+   "z_velocity": 15,
+   "z_accel": 200
+  },
+  "performance": {
+   "velocity": 400,
+   "accel": 15000,
+   "z_velocity": 15,
+   "z_accel": 600
+  }
+ },
+ "defaults": {
+  "toolheads": [
+   {
+    "axis": "x",
+    "partFan": "4pin-dedicated",
+    "hotendFan": "4pin-dedicated",
+    "extruder": "prusa-mini",
+    "hotend": "v6",
+    "probe": "superpinda",
+    "xEndstop": "endstop",
+    "yEndstop": "endstop"
+   }
+  ],
+  "rails": [
+   {
+    "axis": "x",
+    "axisDescription": "Toolhead left and right",
+    "driver": "PRUSA-BUDDY-TMC2209",
+    "stepper": "LDO-42STH40-1684AC",
+    "current": 0.4,
+    "rotationDistance": 32,
+    "performanceMode": {
+     "current": 1.188
+    }
+   },
+   {
+    "axis": "y",
+    "axisDescription": "Bed forward and back",
+    "driver": "PRUSA-BUDDY-TMC2209",
+    "stepper": "LDO-42STH40-1684AC",
+    "current": 0.4,
+    "rotationDistance": 32,
+    "performanceMode": {
+     "current": 1.188
+    }
+   },
+   {
+    "axis": "z",
+    "axisDescription": "Toolhead up and down",
+    "driver": "PRUSA-BUDDY-TMC2209",
+    "stepper": "LDO-42STH40-1684AC",
+    "current": 0.4,
+    "rotationDistance": 4,
+    "performanceMode": {
+     "current": 1.188
+    }
+   },
+   {
+    "axis": "extruder",
+    "axisDescription": "Extruder",
+    "driver": "PRUSA-BUDDY-TMC2209",
+    "stepper": "generic",
+    "current": 0.5,
+    "rotationDistance": 0
+   }
+  ],
+  "board": "prusa-buddy",
+  "controllerFan": "none"
+ },
+ "frame": {
+  "sections": [
+   {
+    "name": "heater_bed",
+    "options": {
+     "heater_pin": "heater_bed_heating_pin",
+     "sensor_type": "EPCOS 100K B57560G104F",
+     "sensor_pin": "heater_bed_sensor_pin",
+     "min_temp": "10",
+     "max_temp": "110"
+    }
+   },
+   {
+    "name": "printer",
+    "options": {
+     "kinematics": "cartesian"
+    }
+   },
+   {
+    "name": "screws_tilt_adjust",
+    "options": {
+     "screw1": "104, 93",
+     "screw1_name": "Central Screw",
+     "screw2": "44, 24",
+     "screw2_name": "Front left screw",
+     "screw3": "104, 24",
+     "screw3_name": "Front Central Screw",
+     "screw4": "176, 24",
+     "screw4_name": "Front right Screw",
+     "screw5": "176, 93",
+     "screw5_name": "Central right Screw",
+     "screw6": "44, 103",
+     "screw6_name": "Central left Screw",
+     "screw7": "44, 168",
+     "screw7_name": "Rear left Screw",
+     "screw8": "104, 168",
+     "screw8_name": "Rear central Screw",
+     "screw9": "176, 168",
+     "screw9_name": "Rear right Screw",
+     "horizontal_move_z": "10",
+     "speed": "200",
+     "screw_thread": "CCW-M3"
+    }
+   }
+  ],
+  "sizes": {
+   "180": [
+    {
+     "name": "bed_mesh",
+     "options": {
+      "speed": "165",
+      "horizontal_move_z": "5",
+      "mesh_min": "10, 10",
+      "mesh_max": "141, 167",
+      "probe_count": "4, 4",
+      "algorithm": "lagrange"
+     }
+    }
+   ]
+  }
+ },
+ "facts": {
+  "axes": {
+   "x": {
+    "inverted": false,
+    "limits": {
+     "min": "margin",
+     "max": "size+margin",
+     "endstop": "max"
+    }
+   },
+   "y": {
+    "inverted": false,
+    "limits": {
+     "min": "margin",
+     "max": "size+margin",
+     "endstop": "min"
+    }
+   },
+   "z": {
+    "inverted": true,
+    "limits": {
+     "min": -5,
+     "max": "size"
+    }
+   },
+   "extruder": {
+    "inverted": false
+   }
+  },
+  "heaters": {
+   "bed": [
+    63.567,
+    1.084,
+    932.049
+   ],
+   "extruder": [
+    20.184,
+    0.836,
+    121.862
+   ]
+  }
+ },
+ "raven": {
+  "library": true,
+  "source": "https://help.prusa3d.com/product/mini",
+  "profiled": "2026-12-19"
+ }
+}

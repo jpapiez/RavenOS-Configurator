@@ -1,0 +1,17 @@
+{
+ "id": "MELLOW-FLY-TMC2209",
+ "title": "Mellow FLY TMC2209",
+ "maker": "Mellow",
+ "link": "https://mellow.klipper.cn/en/docs/ProductDoc/ModuleDrive/tmc2209",
+ "raven": {
+  "library": true,
+  "source": "https://mellow.klipper.cn/en/docs/ProductDoc/ModuleDrive/tmc2209",
+  "profiled": "2026-12-18"
+ },
+ "type": "TMC2209",
+ "voltages": [
+  24
+ ],
+ "maxCurrent": 2,
+ "senseResistor": 0.11
+}

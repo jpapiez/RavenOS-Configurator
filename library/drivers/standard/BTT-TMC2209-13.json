@@ -1,0 +1,17 @@
+{
+ "id": "BTT-TMC2209-13",
+ "title": "BTT TMC2209 v1.3",
+ "maker": "BTT",
+ "link": "https://github.com/bigtreetech/BIGTREETECH-TMC2209-V1.2",
+ "raven": {
+  "library": true,
+  "source": "https://github.com/bigtreetech/BIGTREETECH-TMC2209-V1.2",
+  "profiled": "2026-12-18"
+ },
+ "type": "TMC2209",
+ "voltages": [
+  24
+ ],
+ "maxCurrent": 2,
+ "senseResistor": 0.11
+}

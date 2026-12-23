@@ -1,0 +1,86 @@
+{
+ "name": "SKR Mini E3 V3.0",
+ "manufacturer": "BIGTREETECH",
+ "id": "btt-skr-mini-e3-30",
+ "boardImageFileName": "photo.png",
+ "manualLink": "https://github.com/bigtreetech/BIGTREETECH-SKR-mini-E3/blob/master/hardware/BTT%20SKR%20MINI%20E3%20V3.0/Hardware/BTT%20SKR%20MINI%20E3%20V3.0%20user%20manual.pdf",
+ "wireDiagramFileName": "wiring.png",
+ "firmwareBinaryName": "firmware-btt-skr-mini-e3-30.bin",
+ "compileScript": "compile.sh",
+ "flashScript": "flash.sh",
+ "documentationLink": "https://github.com/bigtreetech/BIGTREETECH-SKR-mini-E3",
+ "driverCount": 4,
+ "driverVoltages": [
+  24
+ ],
+ "hasMcuTempSensor": false,
+ "integratedDrivers": {
+  "MOTOR0": "BTT-TMC2209-13",
+  "MOTOR1": "BTT-TMC2209-13",
+  "MOTOR2": "BTT-TMC2209-13",
+  "MOTOR3": "BTT-TMC2209-13"
+ },
+ "motorSlots": {
+  "MOTOR0": {
+   "title": "X",
+   "was": "X",
+   "enable_pin": "PB14",
+   "step_pin": "PB13",
+   "dir_pin": "PB12",
+   "uart_pin": "PC11",
+   "uart_address": "0",
+   "tx_pin": "PC10",
+   "diag_pin": "PC0",
+   "endstop_pin": "PC0"
+  },
+  "MOTOR1": {
+   "title": "Y",
+   "was": "Y",
+   "enable_pin": "PB11",
+   "step_pin": "PB10",
+   "dir_pin": "PB2",
+   "uart_pin": "PC11",
+   "uart_address": "2",
+   "tx_pin": "PC10",
+   "diag_pin": "PC1",
+   "endstop_pin": "PC1"
+  },
+  "MOTOR2": {
+   "title": "Z",
+   "was": "Z",
+   "enable_pin": "PB1",
+   "step_pin": "PB0",
+   "dir_pin": "PC5",
+   "uart_pin": "PC11",
+   "uart_address": "1",
+   "tx_pin": "PC10",
+   "diag_pin": "PC2",
+   "endstop_pin": "PC2"
+  },
+  "MOTOR3": {
+   "title": "E0",
+   "was": "E0",
+   "enable_pin": "PD1",
+   "step_pin": "PB3",
+   "dir_pin": "PB4",
+   "uart_pin": "PC11",
+   "uart_address": "3",
+   "tx_pin": "PC10",
+   "diag_pin": "PC15",
+   "endstop_pin": "PC15"
+  }
+ },
+ "ADXL345SPI": {
+  "cs_pin": "PD0",
+  "software": {
+   "sclk": "PD2",
+   "mosi": "PD3",
+   "miso": "PD4"
+  }
+ },
+ "raven": {
+  "library": true,
+  "source": "https://github.com/bigtreetech/BIGTREETECH-SKR-mini-E3",
+  "profiled": "2026-12-19"
+ }
+}

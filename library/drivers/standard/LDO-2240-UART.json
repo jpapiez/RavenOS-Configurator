@@ -1,0 +1,17 @@
+{
+ "id": "LDO-2240-UART",
+ "title": "LDO TMC2240 UART",
+ "maker": "LDO",
+ "link": "https://www.orbiterprojects.com/orbitools/",
+ "raven": {
+  "library": true,
+  "source": "https://www.orbiterprojects.com/orbitools/",
+  "profiled": "2026-12-18"
+ },
+ "type": "TMC2240",
+ "voltages": [
+  24,
+  36
+ ],
+ "maxCurrent": 2.1
+}

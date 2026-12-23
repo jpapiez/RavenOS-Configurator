@@ -1,0 +1,219 @@
+{
+ "id": "v-minion",
+ "name": "V-Minion",
+ "manufacturer": "Rat Rig",
+ "description": "Small bed slinger, 180 × 180 × 180 mm.",
+ "documentationLink": "https://wiki.ratrig.com/en/build-guides/v-minion",
+ "wiringGuideLink": "https://wiki.ratrig.com/en/build-guides/v-minion-wiring-and-firmware",
+ "image": "photo.png",
+ "kinematics": "cartesian",
+ "driverCountRequired": 4,
+ "sizes": {
+  "180": {
+   "x": 180,
+   "y": 180,
+   "z": 180
+  }
+ },
+ "speedLimits": {
+  "basic": {
+   "velocity": 200,
+   "accel": 3000,
+   "z_velocity": 15,
+   "z_accel": 200,
+   "travel_velocity": 200,
+   "travel_accel": 3000
+  },
+  "performance": {
+   "velocity": 600,
+   "accel": 15000,
+   "z_velocity": 15,
+   "z_accel": 600,
+   "travel_velocity": 600,
+   "travel_accel": 8000
+  }
+ },
+ "defaults": {
+  "toolheads": [
+   {
+    "axis": "x",
+    "extruder": "lgx-lite",
+    "hotend": "dragonfly",
+    "partFan": "4pin",
+    "hotendFan": "2pin",
+    "probe": "probe",
+    "xEndstop": "endstop",
+    "yEndstop": "endstop"
+   }
+  ],
+  "rails": [
+   {
+    "axis": "x",
+    "axisDescription": "Toolhead left and right",
+    "driver": "BTT-TMC2209-13",
+    "stepper": "LDO-42STH40-1684AC",
+    "current": 0.8,
+    "rotationDistance": 40,
+    "homingSpeed": 50,
+    "performanceMode": {
+     "current": 1.188
+    }
+   },
+   {
+    "axis": "y",
+    "axisDescription": "Bed forward and back",
+    "driver": "BTT-TMC2209-13",
+    "stepper": "LDO-42STH40-1684AC",
+    "current": 0.8,
+    "rotationDistance": 40,
+    "homingSpeed": 50,
+    "performanceMode": {
+     "current": 1.188
+    }
+   },
+   {
+    "axis": "z",
+    "axisDescription": "Toolhead up and down",
+    "driver": "BTT-TMC2209-13",
+    "stepper": "LDO-42STH40-1684AC",
+    "current": 0.8,
+    "rotationDistance": 4,
+    "performanceMode": {
+     "current": 1.188
+    }
+   },
+   {
+    "axis": "extruder",
+    "axisDescription": "Extruder",
+    "driver": "BTT-TMC2209-13",
+    "stepper": "LDO-36STH20-1004AHG",
+    "current": 0.707,
+    "rotationDistance": 0
+   }
+  ],
+  "board": "btt-skrat-10"
+ },
+ "frame": {
+  "sections": [
+   {
+    "name": "heater_bed",
+    "options": {
+     "heater_pin": "heater_bed_heating_pin",
+     "sensor_pin": "heater_bed_sensor_pin",
+     "sensor_type": "EPCOS 100K B57560G104F",
+     "min_temp": "0",
+     "max_temp": "130"
+    }
+   },
+   {
+    "name": "printer",
+    "options": {
+     "kinematics": "cartesian"
+    }
+   },
+   {
+    "name": "screws_tilt_adjust",
+    "options": {
+     "screw1": "80, 108",
+     "screw1_name": "Left Screw",
+     "screw2": "155, 72",
+     "screw2_name": "Front Right Screw",
+     "screw3": "155, 147",
+     "screw3_name": "Rear Right Screw",
+     "horizontal_move_z": "10",
+     "speed": "200",
+     "screw_thread": "CCW-M4"
+    }
+   }
+  ],
+  "sizes": {
+   "180": [
+    {
+     "name": "bed_mesh",
+     "options": {
+      "speed": "200",
+      "horizontal_move_z": "5",
+      "mesh_min": "15,15",
+      "mesh_max": "150,160",
+      "probe_count": "5,5",
+      "fade_start": "1.0",
+      "fade_end": "10.0",
+      "mesh_pps": "2,2",
+      "algorithm": "bicubic",
+      "bicubic_tension": ".2"
+     }
+    },
+    {
+     "name": "stepper_x",
+     "options": {
+      "position_endstop": "0",
+      "position_min": "0",
+      "position_max": "180"
+     }
+    },
+    {
+     "name": "stepper_y",
+     "options": {
+      "position_endstop": "0",
+      "position_min": "0",
+      "position_max": "180"
+     }
+    },
+    {
+     "name": "stepper_z",
+     "options": {
+      "position_min": "-5",
+      "position_max": "180"
+     }
+    }
+   ]
+  }
+ },
+ "facts": {
+  "axes": {
+   "x": {
+    "inverted": true,
+    "limits": {
+     "min": "margin",
+     "max": "size+margin",
+     "endstop": "min"
+    }
+   },
+   "y": {
+    "inverted": true,
+    "limits": {
+     "min": "margin",
+     "max": "size+margin",
+     "endstop": "min"
+    }
+   },
+   "z": {
+    "inverted": true,
+    "limits": {
+     "min": -5,
+     "max": "size"
+    }
+   },
+   "extruder": {
+    "inverted": true
+   }
+  },
+  "heaters": {
+   "bed": [
+    68.203,
+    2.842,
+    409.216
+   ],
+   "extruder": [
+    21.673,
+    1.338,
+    87.776
+   ]
+  }
+ },
+ "raven": {
+  "library": true,
+  "source": "https://wiki.ratrig.com/en/build-guides/v-minion",
+  "profiled": "2026-12-19"
+ }
+}

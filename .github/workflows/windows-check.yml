@@ -1,0 +1,73 @@
+# SPDX-License-Identifier: GPL-3.0-or-later · Copyright (C) 2026 ECOM Extensions Pty Ltd
+# Windows check (Q294): on GitHub's Windows machine, build the setup, install it silently, start the INSTALLED app and take
+# a screenshot, then let the installed app's own writer write a test image to a virtual drive and read it back.
+# A real USB stick on a real PC is still the user's short hand test. Started by hand only, never makes a release (Q175).
+name: Windows check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run dist:win -w @r3dtech/desktop
+
+      - name: Install the setup silently
+        run: |
+          $setup = Get-ChildItem apps/desktop/dist/*-setup.exe | Select-Object -First 1
+          Start-Process $setup.FullName -ArgumentList '/S' -Wait
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter 'RavenOS.exe' | Select-Object -First 1
+          if (-not $exe) { throw 'installed app not found' }
+          "Installed: $($exe.FullName)"
+          "APP_EXE=$($exe.FullName)" >> $env:GITHUB_ENV
+          "APP_DIR=$(Join-Path $exe.DirectoryName 'resources\app')" >> $env:GITHUB_ENV
+          Get-ChildItem (Join-Path $exe.DirectoryName 'resources\app') | Select-Object Name
+
+      - name: Start the installed app, check the first screen
+        run: |
+          New-Item -ItemType Directory -Force shots | Out-Null
+          $p = Start-Process $env:APP_EXE -ArgumentList '--remote-debugging-port=9335' -PassThru
+          try { node apps/desktop/test/win-check.cjs ui 9335 shots/app-start.png; if ($LASTEXITCODE) { throw 'ui check failed' } }
+          finally { Get-Process | Where-Object { $_.Path -eq $env:APP_EXE } | Stop-Process -Force -ErrorAction SilentlyContinue }
+
+      - name: Make a 1 GB virtual drive
+        run: |
+          $vhd = "$env:RUNNER_TEMP\check.vhdx"
+          "create vdisk file=`"$vhd`" maximum=1024 type=expandable`nattach vdisk" | Set-Content "$env:RUNNER_TEMP\dp.txt"
+          diskpart /s "$env:RUNNER_TEMP\dp.txt"
+          $n = (Get-DiskImage -ImagePath $vhd | Get-Disk).Number
+          "Virtual drive: disk $n"
+          "DISK_NO=$n" >> $env:GITHUB_ENV
+
+      - name: Write the virtual drive with the installed app's writer, read it back
+        run: |
+          # the app is a window program: PowerShell doesn't wait for it with "&", so Start-Process -Wait and its exit code
+          $env:ELECTRON_RUN_AS_NODE = '1'
+          $out = "$env:RUNNER_TEMP\write-out.txt"; $err = "$env:RUNNER_TEMP\write-err.txt"
+          $a = @('apps/desktop/test/win-check.cjs', 'write', "`"$env:APP_DIR`"", $env:DISK_NO, "`"$env:RUNNER_TEMP\work`"")
+          $p = Start-Process -FilePath $env:APP_EXE -ArgumentList $a -NoNewWindow -Wait -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
+          Get-Content $out; Get-Content $err
+          if ($p.ExitCode -ne 0) { throw "write check failed (exit $($p.ExitCode))" }
+          if (-not (Select-String -Path $out -Pattern 'OK: the app wrote the drive' -Quiet)) { throw 'write check gave no OK line' }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-check-shots
+          path: shots/
+          retention-days: 14

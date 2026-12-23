@@ -1,0 +1,38 @@
+{
+ "id": "LDO-42STH60-3004AH",
+ "title": "LDO-42STH60-3004AH (Kraken V2)",
+ "maxPeakCurrent": 3,
+ "constants": {
+  "resistance": 1,
+  "inductance": 0.0016,
+  "holdingTorque": 0.8,
+  "maxCurrent": 3,
+  "steps": 200
+ },
+ "presets": [
+  {
+   "driver": "BTT-TMC5160-PRO-11",
+   "voltage": 48,
+   "current": 1.06,
+   "label": "Quiet"
+  },
+  {
+   "driver": "BTT-TMC5160-PRO-11",
+   "voltage": 48,
+   "current": 1.48,
+   "label": "Normal"
+  },
+  {
+   "driver": "BTT-TMC5160-PRO-11",
+   "voltage": 48,
+   "current": 1.8,
+   "label": "Strong"
+  }
+ ],
+ "photo": "LDO-42STH60-3004AH-photo.png",
+ "raven": {
+  "library": true,
+  "source": "https://github.com/D3vil-Design/Kraken-Stepper/blob/main/Data%20Sheet/Kraken%20V2%20Datasheet.pdf",
+  "profiled": "2026-12-09"
+ }
+}

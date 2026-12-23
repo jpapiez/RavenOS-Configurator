@@ -1,0 +1,17 @@
+{
+ "id": "BTT-EZ2226",
+ "title": "BTT EZ2226",
+ "maker": "BTT",
+ "link": "https://neo.bttwiki.com/en/docs/accessories-docs/ez-series/ez-2226/",
+ "raven": {
+  "library": true,
+  "source": "https://neo.bttwiki.com/en/docs/accessories-docs/ez-series/ez-2226/",
+  "profiled": "2026-12-18"
+ },
+ "type": "TMC2209",
+ "voltages": [
+  24
+ ],
+ "maxCurrent": 2,
+ "senseResistor": 0.11
+}

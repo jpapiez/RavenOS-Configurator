@@ -1,0 +1,199 @@
+{
+ "name": "Octopus Max EZ V1.0",
+ "manufacturer": "BIGTREETECH",
+ "id": "btt-octopus-max-ez",
+ "boardImageFileName": "photo.png",
+ "manualLink": "https://github.com/bigtreetech/Octopus-Max-EZ/blob/master/BIGTREETECH%20Octopus%20MAX%20EZ%20V1.0%20User%20Manual.pdf",
+ "wireDiagramFileName": "wiring.png",
+ "firmwareBinaryName": "firmware-btt-octopus-max-ez.bin",
+ "compileScript": "compile.sh",
+ "flashScript": "flash.sh",
+ "flashInstructions": "Take any SD card out of the Octopus first, or the flash fails.",
+ "documentationLink": "https://github.com/bigtreetech/Octopus-Max-EZ",
+ "driverCount": 10,
+ "driverVoltages": [
+  24,
+  36,
+  48,
+  56
+ ],
+ "fourPinFanConnectorCount": 3,
+ "hasMcuTempSensor": true,
+ "alternativePT1000Resistor": 2200,
+ "dfu": {
+  "flashDevice": "0483:df11",
+  "dfuBootImage": "boot.png",
+  "instructions": [
+   "Plug the board into the Pi with a USB cable.",
+   "Give the board power. USB power is enough with a jumper on the VBUS pins.",
+   "Hold the BOOT0 button down.",
+   "Press RESET once.",
+   "Let go of BOOT0."
+  ],
+  "hasBoot0Jumper": false
+ },
+ "stepperSPI": {
+  "software": {
+   "sclk": "PE12",
+   "mosi": "PE14",
+   "miso": "PE13"
+  }
+ },
+ "motorSlots": {
+  "MOTOR0": {
+   "title": "MOTOR 0",
+   "label": "BTT-1",
+   "was": "MOTOR1",
+   "enable_pin": "PE6",
+   "step_pin": "PC13",
+   "dir_pin": "PC14",
+   "uart_pin": "PG14",
+   "cs_pin": "PG14",
+   "diag_pin": "PF0",
+   "endstop_pin": "PF0",
+   "spi_software_mosi_pin": "PE14",
+   "spi_software_miso_pin": "PE13",
+   "spi_software_sclk_pin": "PE12"
+  },
+  "MOTOR1": {
+   "title": "MOTOR 1",
+   "label": "BTT-2",
+   "was": "MOTOR2",
+   "enable_pin": "PE3",
+   "step_pin": "PE4",
+   "dir_pin": "PE5",
+   "uart_pin": "PG13",
+   "cs_pin": "PG13",
+   "diag_pin": "PF2",
+   "endstop_pin": "PF2",
+   "spi_software_mosi_pin": "PE14",
+   "spi_software_miso_pin": "PE13",
+   "spi_software_sclk_pin": "PE12"
+  },
+  "MOTOR2": {
+   "title": "MOTOR 2",
+   "label": "BTT-3",
+   "was": "MOTOR3",
+   "enable_pin": "PE2",
+   "step_pin": "PE1",
+   "dir_pin": "PE0",
+   "uart_pin": "PG12",
+   "cs_pin": "PG12",
+   "diag_pin": "PF4",
+   "endstop_pin": "PF4",
+   "spi_software_mosi_pin": "PE14",
+   "spi_software_miso_pin": "PE13",
+   "spi_software_sclk_pin": "PE12"
+  },
+  "MOTOR3": {
+   "title": "MOTOR 3",
+   "label": "BTT-4",
+   "was": "MOTOR4",
+   "enable_pin": "PB7",
+   "step_pin": "PB8",
+   "dir_pin": "PB9",
+   "uart_pin": "PG11",
+   "cs_pin": "PG11",
+   "diag_pin": "PF3",
+   "endstop_pin": "PF3",
+   "spi_software_mosi_pin": "PE14",
+   "spi_software_miso_pin": "PE13",
+   "spi_software_sclk_pin": "PE12"
+  },
+  "MOTOR4": {
+   "title": "MOTOR 4",
+   "label": "BTT-5",
+   "was": "MOTOR5",
+   "enable_pin": "PB6",
+   "step_pin": "PB5",
+   "dir_pin": "PB4",
+   "uart_pin": "PG10",
+   "cs_pin": "PG10",
+   "diag_pin": "PF1",
+   "endstop_pin": "PF1",
+   "spi_software_mosi_pin": "PE14",
+   "spi_software_miso_pin": "PE13",
+   "spi_software_sclk_pin": "PE12"
+  },
+  "MOTOR5": {
+   "title": "MOTOR 5",
+   "label": "BTT-6",
+   "was": "MOTOR6",
+   "enable_pin": "PD5",
+   "step_pin": "PG15",
+   "dir_pin": "PB3",
+   "uart_pin": "PG9",
+   "cs_pin": "PG9",
+   "diag_pin": "PC15",
+   "endstop_pin": "PC15",
+   "spi_software_mosi_pin": "PE14",
+   "spi_software_miso_pin": "PE13",
+   "spi_software_sclk_pin": "PE12"
+  },
+  "MOTOR6": {
+   "title": "MOTOR 6",
+   "label": "BTT-7",
+   "was": "MOTOR7",
+   "enable_pin": "PD4",
+   "step_pin": "PD3",
+   "dir_pin": "PD2",
+   "uart_pin": "PD7",
+   "cs_pin": "PD7",
+   "spi_software_mosi_pin": "PE14",
+   "spi_software_miso_pin": "PE13",
+   "spi_software_sclk_pin": "PE12"
+  },
+  "MOTOR7": {
+   "title": "MOTOR 7",
+   "label": "BTT-8",
+   "was": "MOTOR8",
+   "enable_pin": "PA15",
+   "step_pin": "PA10",
+   "dir_pin": "PA9",
+   "uart_pin": "PD6",
+   "cs_pin": "PD6",
+   "spi_software_mosi_pin": "PE14",
+   "spi_software_miso_pin": "PE13",
+   "spi_software_sclk_pin": "PE12"
+  },
+  "MOTOR8": {
+   "title": "MOTOR 8",
+   "label": "BTT-9",
+   "was": "MOTOR9",
+   "enable_pin": "PC9",
+   "step_pin": "PA8",
+   "dir_pin": "PC7",
+   "uart_pin": "PG8",
+   "cs_pin": "PG8",
+   "spi_software_mosi_pin": "PE14",
+   "spi_software_miso_pin": "PE13",
+   "spi_software_sclk_pin": "PE12"
+  },
+  "MOTOR9": {
+   "title": "MOTOR 9",
+   "label": "BTT-10",
+   "was": "MOTOR10",
+   "enable_pin": "PC8",
+   "step_pin": "PG6",
+   "dir_pin": "PC6",
+   "uart_pin": "PG7",
+   "cs_pin": "PG7",
+   "spi_software_mosi_pin": "PE14",
+   "spi_software_miso_pin": "PE13",
+   "spi_software_sclk_pin": "PE12"
+  }
+ },
+ "ADXL345SPI": {
+  "cs_pin": "PF14",
+  "software": {
+   "sclk": "PE12",
+   "mosi": "PE14",
+   "miso": "PE13"
+  }
+ },
+ "raven": {
+  "library": true,
+  "source": "https://github.com/bigtreetech/Octopus-Max-EZ",
+  "profiled": "2026-12-19"
+ }
+}

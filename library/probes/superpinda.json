@@ -1,0 +1,29 @@
+{
+ "id": "superpinda",
+ "title": "Prusa SuperPINDA",
+ "maker": "Prusa",
+ "link": "https://www.prusa3d.com/product/superpinda/",
+ "raven": {
+  "library": true,
+  "source": "https://www.prusa3d.com/product/superpinda/",
+  "profiled": "2026-12-18"
+ },
+ "type": "static-probe",
+ "sections": [
+  {
+   "name": "probe",
+   "options": {
+    "pin": "^probe_pin",
+    "x_offset": "-27.8",
+    "y_offset": "-12",
+    "speed": "15",
+    "samples": "1",
+    "sample_retract_dist": "2",
+    "lift_speed": "50",
+    "samples_result": "median",
+    "samples_tolerance": "0.02",
+    "samples_tolerance_retries": "5"
+   }
+  }
+ ]
+}

@@ -1,0 +1,12 @@
+{
+ "id": "generic",
+ "title": "Generic Stepper",
+ "maxPeakCurrent": 2.8,
+ "steps": 200,
+ "presets": [],
+ "raven": {
+  "library": true,
+  "source": "https://www.klipper3d.org/Config_Reference.html#stepper",
+  "profiled": "2026-12-19"
+ }
+}

@@ -1,0 +1,17 @@
+{
+ "id": "PRUSA-EINSY-RAMBO-TMC2130",
+ "title": "Prusa Einsy Rambo TMC2130",
+ "maker": "Prusa",
+ "link": "https://github.com/prusa3d/Prusa-Firmware",
+ "raven": {
+  "library": true,
+  "source": "https://github.com/prusa3d/Prusa-Firmware",
+  "profiled": "2026-12-18"
+ },
+ "type": "TMC2130",
+ "voltages": [
+  24
+ ],
+ "maxCurrent": 2,
+ "senseResistor": 0.22
+}

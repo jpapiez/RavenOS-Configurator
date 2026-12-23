@@ -1,0 +1,321 @@
+{
+ "mode": "expert",
+ "macrogroups": {
+  "80a09b03-74ed-4256-a255-4075dfd7e92b": {
+   "name": "Chamber",
+   "color": "custom",
+   "colorCustom": "#84cc16",
+   "showInStandby": false,
+   "showInPause": false,
+   "showInPrinting": false,
+   "macros": [
+    {
+     "pos": 1,
+     "name": "CHAMBER_FILTER_ON",
+     "color": "group",
+     "showInStandby": true,
+     "showInPrinting": true,
+     "showInPause": true
+    },
+    {
+     "pos": 2,
+     "name": "CHAMBER_FILTER_OFF",
+     "color": "group",
+     "showInStandby": true,
+     "showInPrinting": true,
+     "showInPause": true
+    },
+    {
+     "pos": 3,
+     "name": "CHAMBER_HEATER_ON",
+     "color": "group",
+     "showInStandby": true,
+     "showInPrinting": true,
+     "showInPause": true
+    },
+    {
+     "pos": 4,
+     "name": "CHAMBER_HEATER_ON",
+     "color": "group",
+     "showInStandby": true,
+     "showInPrinting": true,
+     "showInPause": true
+    }
+   ]
+  },
+  "5752c70d-d04e-4d3b-a775-c7536704806b": {
+   "name": "Filament",
+   "color": "primary",
+   "colorCustom": "#0ea5e9",
+   "showInStandby": true,
+   "showInPause": true,
+   "showInPrinting": true,
+   "macros": [
+    {
+     "pos": 1,
+     "name": "LOAD_FILAMENT",
+     "color": "group",
+     "showInStandby": true,
+     "showInPrinting": true,
+     "showInPause": true
+    },
+    {
+     "pos": 2,
+     "name": "UNLOAD_FILAMENT",
+     "color": "group",
+     "showInStandby": true,
+     "showInPrinting": true,
+     "showInPause": true
+    },
+    {
+     "pos": 3,
+     "name": "JOIN_SPOOLS",
+     "color": "group",
+     "showInStandby": true,
+     "showInPrinting": true,
+     "showInPause": true
+    },
+    {
+     "pos": 4,
+     "name": "COLD_PULL",
+     "color": "group",
+     "showInStandby": true,
+     "showInPrinting": false,
+     "showInPause": true
+    },
+    {
+     "pos": 5,
+     "name": "M600",
+     "color": "group",
+     "showInStandby": true,
+     "showInPrinting": false,
+     "showInPause": true
+    },
+    {
+     "pos": 6,
+     "name": "USE_NO_HEATSOAK",
+     "color": "group",
+     "showInStandby": true,
+     "showInPrinting": true,
+     "showInPause": true
+    }
+   ]
+  },
+  "301c19bd-632e-41d1-a8ea-3b131eccbfa0": {
+   "name": "Debug",
+   "color": "warning",
+   "colorCustom": "#ef4444",
+   "showInStandby": true,
+   "showInPause": true,
+   "showInPrinting": true,
+   "macros": [
+    {
+     "pos": 1,
+     "name": "ENABLE_DEBUG",
+     "color": "group",
+     "showInStandby": true,
+     "showInPrinting": true,
+     "showInPause": true
+    },
+    {
+     "pos": 2,
+     "name": "DISABLE_DEBUG",
+     "color": "group",
+     "showInStandby": true,
+     "showInPrinting": true,
+     "showInPause": true
+    },
+    {
+     "pos": 3,
+     "name": "SET_CENTER_KINEMATIC_POSITION",
+     "color": "group",
+     "showInStandby": true,
+     "showInPrinting": false,
+     "showInPause": false
+    }
+   ]
+  },
+  "900d9140-9b24-4c9e-a022-f75c68f287f2": {
+   "name": "Calibration",
+   "color": "custom",
+   "colorCustom": "#0284c7",
+   "showInStandby": true,
+   "showInPause": false,
+   "showInPrinting": true,
+   "macros": [
+    {
+     "pos": 1,
+     "name": "PID_CALIBRATE_HOTEND",
+     "color": "group",
+     "showInStandby": true,
+     "showInPrinting": false,
+     "showInPause": false
+    },
+    {
+     "pos": 2,
+     "name": "PID_CALIBRATE_BED",
+     "color": "group",
+     "showInStandby": true,
+     "showInPrinting": false,
+     "showInPause": false
+    },
+    {
+     "pos": 3,
+     "name": "PID_CALIBRATE_CHAMBER_HEATER",
+     "color": "group",
+     "showInStandby": true,
+     "showInPrinting": false,
+     "showInPause": false
+    },
+    {
+     "pos": 4,
+     "name": "MEASURE_COREXY_BELT_TENSION",
+     "color": "group",
+     "showInStandby": true,
+     "showInPrinting": false,
+     "showInPause": false
+    },
+    {
+     "pos": 5,
+     "name": "GENERATE_SHAPER_GRAPHS",
+     "color": "group",
+     "showInStandby": true,
+     "showInPrinting": false,
+     "showInPause": false
+    },
+    {
+     "pos": 6,
+     "name": "BEACON_RATOS_CALIBRATE",
+     "color": "group",
+     "showInStandby": true,
+     "showInPrinting": false,
+     "showInPause": false
+    },
+    {
+     "pos": 7,
+     "name": "INITIALIZE_PA_TUNING",
+     "color": "group",
+     "showInStandby": true,
+     "showInPrinting": true,
+     "showInPause": true
+    }
+   ]
+  },
+  "e948fe60-88b9-4f8b-9ccd-c28fa357926b": {
+   "name": "IDEX",
+   "color": "primary",
+   "colorCustom": "#fff",
+   "showInStandby": true,
+   "showInPause": true,
+   "showInPrinting": true,
+   "macros": [
+    {
+     "pos": 1,
+     "name": "IDEX_SINGLE",
+     "color": "group",
+     "showInStandby": true,
+     "showInPrinting": true,
+     "showInPause": true
+    },
+    {
+     "pos": 2,
+     "name": "IDEX_COPY",
+     "color": "group",
+     "showInStandby": true,
+     "showInPrinting": true,
+     "showInPause": true
+    },
+    {
+     "pos": 3,
+     "name": "IDEX_MIRROR",
+     "color": "group",
+     "showInStandby": true,
+     "showInPrinting": true,
+     "showInPause": true
+    },
+    {
+     "pos": 4,
+     "name": "IDEX_PARK",
+     "color": "group",
+     "showInStandby": true,
+     "showInPrinting": true,
+     "showInPause": true
+    },
+    {
+     "pos": 5,
+     "name": "TOOLSHIFT_CONFIG",
+     "color": "group",
+     "showInStandby": true,
+     "showInPrinting": true,
+     "showInPause": true
+    },
+    {
+     "pos": 6,
+     "name": "REMAP_TOOLHEADS",
+     "color": "group",
+     "showInStandby": true,
+     "showInPrinting": true,
+     "showInPause": true
+    }
+   ]
+  },
+  "8f3980be-07cf-496c-bdf6-6f6a224ceb1d": {
+   "name": "",
+   "color": "primary",
+   "colorCustom": "#fff",
+   "showInStandby": true,
+   "showInPause": true,
+   "showInPrinting": true
+  },
+  "f247a308-f379-4751-81f2-d11868232772": {
+   "name": "Printer",
+   "color": "primary",
+   "colorCustom": "#fff",
+   "showInStandby": true,
+   "showInPause": true,
+   "showInPrinting": true,
+   "macros": [
+    {
+     "pos": 1,
+     "name": "USE_NO_HEATSOAK",
+     "color": "group",
+     "showInStandby": true,
+     "showInPrinting": true,
+     "showInPause": true
+    },
+    {
+     "pos": 2,
+     "name": "USE_FIXED_HEATSOAK",
+     "color": "group",
+     "showInStandby": true,
+     "showInPrinting": true,
+     "showInPause": true
+    },
+    {
+     "pos": 3,
+     "name": "USE_ADAPTIVE_HEATSOAK",
+     "color": "group",
+     "showInStandby": true,
+     "showInPrinting": true,
+     "showInPause": true
+    },
+    {
+     "pos": 4,
+     "name": "NOZZLE_SCRUB",
+     "color": "group",
+     "showInStandby": true,
+     "showInPrinting": true,
+     "showInPause": true
+    }
+   ]
+  },
+  "89bb1aaf-9026-4340-b343-228f90fa98bd": {
+   "name": "",
+   "color": "primary",
+   "colorCustom": "#fff",
+   "showInStandby": true,
+   "showInPause": true,
+   "showInPrinting": true
+  }
+ }
+}

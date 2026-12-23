@@ -1,0 +1,223 @@
+{
+ "id": "voron-v01",
+ "name": "V0.1",
+ "manufacturer": "Voron Design",
+ "description": "Very small CoreXY, 120 mm bed.",
+ "documentationLink": "https://github.com/VoronDesign/Voron-0",
+ "image": "photo.png",
+ "kinematics": "corexy",
+ "driverCountRequired": 4,
+ "sizes": {
+  "120": {
+   "x": 120,
+   "y": 120,
+   "z": 120
+  }
+ },
+ "speedLimits": {
+  "basic": {
+   "velocity": 200,
+   "accel": 2000,
+   "z_velocity": 15,
+   "z_accel": 45,
+   "travel_velocity": 200,
+   "travel_accel": 2000
+  },
+  "performance": {
+   "velocity": 600,
+   "accel": 12000,
+   "z_velocity": 15,
+   "z_accel": 45,
+   "travel_velocity": 600,
+   "travel_accel": 8000,
+   "square_corner_velocity": 6
+  }
+ },
+ "defaults": {
+  "toolheads": [
+   {
+    "axis": "x",
+    "extruder": "mini-afterburner",
+    "hotend": "dragonfly",
+    "partFan": "4pin",
+    "hotendFan": "2pin",
+    "xEndstop": "endstop",
+    "yEndstop": "endstop"
+   }
+  ],
+  "rails": [
+   {
+    "axis": "x",
+    "axisDescription": "A motor",
+    "driver": "BTT-TMC2209-13",
+    "stepper": "LDO-35STH48-1684AH",
+    "current": 0.5,
+    "rotationDistance": 40,
+    "microstepping": 128,
+    "homingSpeed": 50,
+    "performanceMode": {
+     "current": 1
+    }
+   },
+   {
+    "axis": "y",
+    "axisDescription": "B motor",
+    "driver": "BTT-TMC2209-13",
+    "stepper": "LDO-35STH48-1684AH",
+    "current": 0.5,
+    "rotationDistance": 40,
+    "microstepping": 128,
+    "homingSpeed": 50,
+    "performanceMode": {
+     "current": 1
+    }
+   },
+   {
+    "axis": "z",
+    "axisDescription": "Bed up and down",
+    "driver": "BTT-TMC2209-13",
+    "stepper": "LDO-42STH25-1004CL200E",
+    "current": 0.707,
+    "rotationDistance": 8,
+    "microstepping": 128,
+    "homingSpeed": 10,
+    "performanceMode": {
+     "current": 0.707
+    }
+   },
+   {
+    "axis": "extruder",
+    "axisDescription": "Extruder",
+    "driver": "BTT-TMC2209-13",
+    "stepper": "LDO-36STH17-1004AHG",
+    "current": 0.35,
+    "rotationDistance": 0,
+    "microstepping": 128
+   }
+  ],
+  "board": "btt-skr-mini-e3-30"
+ },
+ "frame": {
+  "sections": [
+   {
+    "name": "heater_bed",
+    "options": {
+     "heater_pin": "heater_bed_heating_pin",
+     "sensor_pin": "heater_bed_sensor_pin",
+     "sensor_type": "NTC 100K MGB18-104F39050L32",
+     "min_temp": "0",
+     "max_temp": "120"
+    }
+   },
+   {
+    "name": "printer",
+    "options": {
+     "kinematics": "corexy"
+    }
+   },
+   {
+    "name": "screws_tilt_adjust",
+    "options": {
+     "screw1": "100,115",
+     "screw1_name": "back right",
+     "screw2": "0,115",
+     "screw2_name": "back left",
+     "screw3": "60,5",
+     "screw3_name": "front screw",
+     "horizontal_move_z": "20",
+     "speed": "100",
+     "screw_thread": "CW-M3"
+    }
+   }
+  ],
+  "sizes": {
+   "120": [
+    {
+     "name": "stepper_x",
+     "options": {
+      "position_max": "120"
+     }
+    },
+    {
+     "name": "stepper_y",
+     "options": {
+      "position_max": "120"
+     }
+    },
+    {
+     "name": "stepper_z",
+     "options": {
+      "position_endstop": "-0.10",
+      "position_max": "120",
+      "second_homing_speed": "3.0",
+      "homing_retract_dist": "3.0"
+     }
+    },
+    {
+     "name": "bed_mesh",
+     "options": {
+      "mesh_min": "15,15",
+      "mesh_max": "105,105",
+      "speed": "100",
+      "horizontal_move_z": "20",
+      "probe_count": "5,5",
+      "move_check_distance": "3",
+      "algorithm": "lagrange",
+      "fade_start": "1",
+      "fade_end": "10",
+      "fade_target": "0",
+      "split_delta_z": "0.0125",
+      "mesh_pps": "2,2"
+     }
+    }
+   ]
+  }
+ },
+ "facts": {
+  "axes": {
+   "x": {
+    "inverted": false,
+    "limits": {
+     "min": "margin",
+     "max": "size+margin",
+     "endstop": "max"
+    }
+   },
+   "y": {
+    "inverted": false,
+    "limits": {
+     "min": "margin",
+     "max": "size+margin",
+     "endstop": "max"
+    }
+   },
+   "z": {
+    "inverted": true,
+    "limits": {
+     "min": -1.5,
+     "max": "size"
+    }
+   },
+   "extruder": {
+    "inverted": true
+   }
+  },
+  "heaters": {
+   "bed": [
+    68.203,
+    2.842,
+    409.216
+   ],
+   "extruder": [
+    21.673,
+    1.338,
+    87.776
+   ]
+  }
+ },
+ "raven": {
+  "library": true,
+  "source": "https://github.com/VoronDesign/Voron-0",
+  "profiled": "2026-12-19"
+ }
+}

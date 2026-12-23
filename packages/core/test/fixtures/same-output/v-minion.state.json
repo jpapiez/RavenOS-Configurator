@@ -1,0 +1,144 @@
+{
+ "printer": {
+  "id": "v-minion",
+  "size": "180"
+ },
+ "hw": {
+  "heads": [
+   {
+    "hotend": "dragonfly",
+    "thermistor": "Generic 3950",
+    "nozzleType": "Regular",
+    "nozzle": 0.4,
+    "extruder": "lgx-lite",
+    "probe": "probe",
+    "filamentSensor": null,
+    "xEndstop": "endstop",
+    "yEndstop": "endstop",
+    "partFan": "4pin",
+    "hotendFan": "2pin",
+    "xAccelerometer": null,
+    "yAccelerometer": null
+   }
+  ],
+  "performanceMode": false,
+  "stealthchop": false,
+  "standstillStealth": false,
+  "chamberLighting": null,
+  "chamberAirFilter": null,
+  "toolheadAlignmentSystem": null,
+  "picked": [],
+  "moved": []
+ },
+ "motors": [
+  {
+   "axis": "x",
+   "title": "X",
+   "where": "The X axis motor moves the print head left and right.",
+   "place": "",
+   "slot": "MOTOR0",
+   "driver": "BTT-TMC2209-13",
+   "stepper": "LDO-42STH40-1684AC",
+   "voltage": 24,
+   "current": 0.8,
+   "def": {
+    "driver": "BTT-TMC2209-13",
+    "stepper": "LDO-42STH40-1684AC",
+    "voltage": 24,
+    "current": 0.8,
+    "perf": {
+     "current": 1.188,
+     "voltage": 24
+    }
+   },
+   "base": {
+    "axis": "x",
+    "axisDescription": "The X axis motor moves the print head left and right.",
+    "homingSpeed": 50,
+    "rotationDistance": 40
+   }
+  },
+  {
+   "axis": "y",
+   "title": "Y",
+   "where": "The Y axis motor moves the print bed forward and backward.",
+   "place": "",
+   "slot": "MOTOR1",
+   "driver": "BTT-TMC2209-13",
+   "stepper": "LDO-42STH40-1684AC",
+   "voltage": 24,
+   "current": 0.8,
+   "def": {
+    "driver": "BTT-TMC2209-13",
+    "stepper": "LDO-42STH40-1684AC",
+    "voltage": 24,
+    "current": 0.8,
+    "perf": {
+     "current": 1.188,
+     "voltage": 24
+    }
+   },
+   "base": {
+    "axis": "y",
+    "axisDescription": "The Y axis motor moves the print bed forward and backward.",
+    "homingSpeed": 50,
+    "rotationDistance": 40
+   }
+  },
+  {
+   "axis": "z",
+   "title": "Z",
+   "where": "The Z axis motor moves the print head up and down.",
+   "place": "",
+   "slot": "MOTOR2",
+   "driver": "BTT-TMC2209-13",
+   "stepper": "LDO-42STH40-1684AC",
+   "voltage": 24,
+   "current": 0.8,
+   "def": {
+    "driver": "BTT-TMC2209-13",
+    "stepper": "LDO-42STH40-1684AC",
+    "voltage": 24,
+    "current": 0.8,
+    "perf": {
+     "current": 1.188,
+     "voltage": 24
+    }
+   },
+   "base": {
+    "axis": "z",
+    "axisDescription": "The Z axis motor moves the print head up and down.",
+    "rotationDistance": 4
+   }
+  },
+  {
+   "axis": "extruder",
+   "title": "Extruder T0",
+   "where": "The extruder motor used for your toolhead",
+   "place": "",
+   "slot": "MOTOR4",
+   "driver": "BTT-TMC2209-13",
+   "stepper": "LDO-36STH20-1004AHG",
+   "voltage": 24,
+   "current": 0.707,
+   "def": {
+    "driver": "BTT-TMC2209-13",
+    "stepper": "LDO-36STH20-1004AHG",
+    "voltage": 24,
+    "current": 0.707
+   },
+   "base": {
+    "axis": "extruder",
+    "axisDescription": "The extruder motor used for your toolhead",
+    "rotationDistance": 0
+   }
+  }
+ ],
+ "main": {
+  "id": "btt-skrat-10"
+ },
+ "toolboards": [
+  null
+ ],
+ "ownIncludes": []
+}

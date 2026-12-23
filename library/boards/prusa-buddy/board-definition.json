@@ -1,0 +1,74 @@
+{
+ "name": "Buddy",
+ "manufacturer": "Prusa",
+ "id": "prusa-buddy",
+ "boardImageFileName": "photo.png",
+ "manualLink": "https://help.prusa3d.com/article/buddy-electronics-wiring-mini_128025",
+ "firmwareBinaryName": "firmware-prusa-buddy.bin",
+ "compileScript": "compile.sh",
+ "flashScript": "flash.sh",
+ "documentationLink": "https://github.com/prusa3d/Buddy-board-MINI-PCB",
+ "driverCount": 4,
+ "driverVoltages": [
+  24
+ ],
+ "fourPinFanConnectorCount": 2,
+ "hasMcuTempSensor": false,
+ "integratedDrivers": {
+  "MOTOR0": "PRUSA-BUDDY-TMC2209",
+  "MOTOR1": "PRUSA-BUDDY-TMC2209",
+  "MOTOR2": "PRUSA-BUDDY-TMC2209",
+  "MOTOR3": "PRUSA-BUDDY-TMC2209"
+ },
+ "motorSlots": {
+  "MOTOR0": {
+   "title": "X",
+   "was": "X",
+   "enable_pin": "PD3",
+   "step_pin": "PD1",
+   "dir_pin": "PD0",
+   "uart_pin": "PD5",
+   "uart_address": "1",
+   "diag_pin": "PE2",
+   "endstop_pin": "PE2"
+  },
+  "MOTOR1": {
+   "title": "Y",
+   "was": "Y",
+   "enable_pin": "PD14",
+   "step_pin": "PD13",
+   "dir_pin": "PD12",
+   "uart_pin": "PD5",
+   "uart_address": "3",
+   "diag_pin": "PE1",
+   "endstop_pin": "PE1"
+  },
+  "MOTOR2": {
+   "title": "Z",
+   "was": "Z",
+   "enable_pin": "PD2",
+   "step_pin": "PD4",
+   "dir_pin": "PD15",
+   "uart_pin": "PD5",
+   "uart_address": "0",
+   "diag_pin": "PE3",
+   "endstop_pin": "PE3"
+  },
+  "MOTOR3": {
+   "title": "E0",
+   "was": "E0",
+   "enable_pin": "PD10",
+   "step_pin": "PD9",
+   "dir_pin": "PD8",
+   "uart_pin": "PD5",
+   "uart_address": "2",
+   "diag_pin": "PA15",
+   "endstop_pin": "PA15"
+  }
+ },
+ "raven": {
+  "library": true,
+  "source": "https://github.com/prusa3d/Buddy-board-MINI-PCB",
+  "profiled": "2026-12-18"
+ }
+}

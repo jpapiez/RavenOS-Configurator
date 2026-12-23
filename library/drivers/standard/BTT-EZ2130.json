@@ -1,0 +1,17 @@
+{
+ "id": "BTT-EZ2130",
+ "title": "BTT EZ2130",
+ "maker": "BTT",
+ "link": "https://neo.bttwiki.com/en/docs/accessories-docs/ez-series/ez-2130/",
+ "raven": {
+  "library": true,
+  "source": "https://neo.bttwiki.com/en/docs/accessories-docs/ez-series/ez-2130/",
+  "profiled": "2026-12-18"
+ },
+ "type": "TMC2130",
+ "voltages": [
+  24
+ ],
+ "maxCurrent": 1.2,
+ "senseResistor": 0.11
+}

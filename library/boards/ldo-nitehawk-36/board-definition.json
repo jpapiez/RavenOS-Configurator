@@ -1,0 +1,44 @@
+{
+ "name": "Nitehawk 36",
+ "manufacturer": "LDO",
+ "id": "ldo-nitehawk-36",
+ "boardImageFileName": "photo.png",
+ "manualLink": "https://docs.ldomotors.com/en/Toolboard/nitehawk-36",
+ "wireDiagramFileName": "wiring.png",
+ "firmwareBinaryName": "firmware-ldo-nitehawk-36.bin",
+ "compileScript": "compile.sh",
+ "flashScript": "flash.sh",
+ "documentationLink": "https://docs.ldomotors.com/en/Toolboard/nitehawk-36",
+ "driverCount": 1,
+ "hasMcuTempSensor": true,
+ "thermistorPullup": 2200,
+ "isToolboard": true,
+ "dfu": {
+  "flashDevice": "2e8a:0003",
+  "dfuBootImage": "boot.png",
+  "instructions": [
+   "Plug the board's USB cable into the Pi.",
+   "Connect both cables to the USB adapter and switch the power on.",
+   "Hold the BOOT button down.",
+   "Press RESET once.",
+   "Let go of BOOT."
+  ],
+  "hasBoot0Jumper": false
+ },
+ "integratedDrivers": {
+  "extruder": "LDO-NITEHAWK-TMC2209"
+ },
+ "ADXL345SPI": {
+  "cs_pin": "gpio27",
+  "software": {
+   "sclk": "gpio18",
+   "mosi": "gpio20",
+   "miso": "gpio19"
+  }
+ },
+ "raven": {
+  "library": true,
+  "source": "https://docs.ldomotors.com/en/Toolboard/nitehawk-36",
+  "profiled": "2026-12-19"
+ }
+}

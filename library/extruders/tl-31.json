@@ -1,0 +1,30 @@
+{
+ "id": "tl-31",
+ "title": "Trianglelab 3:1 Ratio Extruder",
+ "maker": "Trianglelab",
+ "link": "https://trianglelab.net/products/ddb-extruder",
+ "raven": {
+  "library": true,
+  "source": "https://trianglelab.net/products/ddb-extruder",
+  "profiled": "2026-12-18"
+ },
+ "sections": [
+  {
+   "name": "extruder",
+   "options": {
+    "rotation_distance": "7.619",
+    "full_steps_per_rotation": "200",
+    "filament_diameter": "1.750",
+    "max_extrude_only_velocity": "60"
+   }
+  },
+  {
+   "name": "firmware_retraction",
+   "options": {
+    "retract_speed": "40",
+    "unretract_extra_length": "0",
+    "unretract_speed": "40"
+   }
+  }
+ ]
+}

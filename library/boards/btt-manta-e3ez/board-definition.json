@@ -1,0 +1,113 @@
+{
+ "name": "Manta E3EZ",
+ "manufacturer": "BIGTREETECH",
+ "id": "btt-manta-e3ez",
+ "boardImageFileName": "photo.png",
+ "manualLink": "https://github.com/bigtreetech/Manta-E3EZ/blob/master/BIGTREETECH%20Manta%20E3EZ%20V1.0%20User%20Manual.pdf",
+ "wireDiagramFileName": "wiring.png",
+ "firmwareBinaryName": "firmware-btt-manta-e3ez.bin",
+ "compileScript": "compile.sh",
+ "flashScript": "flash.sh",
+ "flashInstructions": "Take any SD card out of the Manta first, or the flash fails.",
+ "documentationLink": "https://github.com/bigtreetech/Manta-E3EZ",
+ "driverCount": 5,
+ "driverVoltages": [
+  24,
+  36,
+  48,
+  56
+ ],
+ "hasMcuTempSensor": true,
+ "stepperSPI": {
+  "software": {
+   "sclk": "PC10",
+   "mosi": "PC12",
+   "miso": "PC11"
+  }
+ },
+ "motorSlots": {
+  "MOTOR0": {
+   "title": "X",
+   "was": "X",
+   "enable_pin": "PA13",
+   "step_pin": "PA14",
+   "dir_pin": "PA10",
+   "uart_pin": "PB8",
+   "cs_pin": "PB8",
+   "diag_pin": "PC4",
+   "endstop_pin": "PC4",
+   "spi_software_mosi_pin": "PC12",
+   "spi_software_miso_pin": "PC11",
+   "spi_software_sclk_pin": "PC10"
+  },
+  "MOTOR1": {
+   "title": "Y",
+   "was": "Y",
+   "enable_pin": "PC14",
+   "step_pin": "PC8",
+   "dir_pin": "PA15",
+   "uart_pin": "PC9",
+   "cs_pin": "PC9",
+   "diag_pin": "PB0",
+   "endstop_pin": "PB0",
+   "spi_software_mosi_pin": "PC12",
+   "spi_software_miso_pin": "PC11",
+   "spi_software_sclk_pin": "PC10"
+  },
+  "MOTOR2": {
+   "title": "Z",
+   "was": "Z",
+   "enable_pin": "PD3",
+   "step_pin": "PD2",
+   "dir_pin": "PD4",
+   "uart_pin": "PD0",
+   "cs_pin": "PD0",
+   "diag_pin": "PC6",
+   "endstop_pin": "PC6",
+   "spi_software_mosi_pin": "PC12",
+   "spi_software_miso_pin": "PC11",
+   "spi_software_sclk_pin": "PC10"
+  },
+  "MOTOR3": {
+   "title": "E0",
+   "was": "E0",
+   "enable_pin": "PB3",
+   "step_pin": "PD5",
+   "dir_pin": "PD6",
+   "uart_pin": "PD1",
+   "cs_pin": "PD1",
+   "diag_pin": "PB1",
+   "endstop_pin": "PB1",
+   "spi_software_mosi_pin": "PC12",
+   "spi_software_miso_pin": "PC11",
+   "spi_software_sclk_pin": "PC10"
+  },
+  "MOTOR4": {
+   "title": "E1",
+   "was": "E1",
+   "enable_pin": "PB4",
+   "step_pin": "PB7",
+   "dir_pin": "PB6",
+   "uart_pin": "PB5",
+   "cs_pin": "PB5",
+   "diag_pin": "PC5",
+   "endstop_pin": "PC5",
+   "spi_software_mosi_pin": "PC12",
+   "spi_software_miso_pin": "PC11",
+   "spi_software_sclk_pin": "PC10"
+  }
+ },
+ "ADXL345SPI": {
+  "cs_pin": "PC15",
+  "software": {
+   "sclk": "PC10",
+   "mosi": "PC12",
+   "miso": "PC11"
+  }
+ },
+ "raven": {
+  "library": true,
+  "source": "https://github.com/bigtreetech/Manta-E3EZ",
+  "profiled": "2026-12-19"
+ }
+}

@@ -1,0 +1,76 @@
+{
+ "name": "Einsy",
+ "manufacturer": "Prusa",
+ "id": "prusa-einsy",
+ "boardImageFileName": "photo.png",
+ "manualLink": "https://help.prusa3d.com/article/einsy-rambo-electronics-wiring-mk3-mk3s-mk3s_2107",
+ "firmwareBinaryName": "firmware-prusa-einsy.elf.hex",
+ "compileScript": "compile.sh",
+ "flashScript": "flash.sh",
+ "flashInstructions": "Einsy boards sold by Prusa have USB-serial firmware Klipper can’t use: flash the fixed one first (github.com/PrusaOwners/mk3-32u2-firmware).",
+ "documentationLink": "https://github.com/ultimachine/Einsy-Rambo",
+ "driverCount": 4,
+ "driverVoltages": [
+  24
+ ],
+ "fourPinFanConnectorCount": 2,
+ "hasMcuTempSensor": false,
+ "stepperSPI": {
+  "hardware": {
+   "bus": "spi"
+  }
+ },
+ "integratedDrivers": {
+  "MOTOR0": "PRUSA-EINSY-RAMBO-TMC2130",
+  "MOTOR1": "PRUSA-EINSY-RAMBO-TMC2130",
+  "MOTOR2": "PRUSA-EINSY-RAMBO-TMC2130",
+  "MOTOR3": "PRUSA-EINSY-RAMBO-TMC2130"
+ },
+ "motorSlots": {
+  "MOTOR0": {
+   "title": "X",
+   "was": "X",
+   "enable_pin": "PA7",
+   "step_pin": "PC0",
+   "dir_pin": "PL0",
+   "cs_pin": "PG0",
+   "diag_pin": "PK2",
+   "endstop_pin": "PB6"
+  },
+  "MOTOR1": {
+   "title": "Y",
+   "was": "Y",
+   "enable_pin": "PA6",
+   "step_pin": "PC1",
+   "dir_pin": "PL1",
+   "cs_pin": "PG2",
+   "diag_pin": "PK7",
+   "endstop_pin": "PB5"
+  },
+  "MOTOR2": {
+   "title": "Z",
+   "was": "Z",
+   "enable_pin": "PA5",
+   "step_pin": "PC2",
+   "dir_pin": "PL2",
+   "cs_pin": "PK5",
+   "diag_pin": "PK6",
+   "endstop_pin": "PB4"
+  },
+  "MOTOR3": {
+   "title": "E0",
+   "was": "E0",
+   "enable_pin": "PA4",
+   "step_pin": "PC3",
+   "dir_pin": "PL6",
+   "cs_pin": "PK4",
+   "diag_pin": "PK3",
+   "endstop_pin": "PK3"
+  }
+ },
+ "raven": {
+  "library": true,
+  "source": "https://github.com/ultimachine/Einsy-Rambo",
+  "profiled": "2026-12-18"
+ }
+}

@@ -1,0 +1,146 @@
+{
+ "name": "Leviathan v1.2",
+ "manufacturer": "LDO",
+ "id": "ldo-leviathan-12",
+ "boardImageFileName": "photo.png",
+ "manualLink": "https://github.com/MotorDynamicsLab/Leviathan/blob/master/Manual/Leviathan_V1.2_Manual.pdf",
+ "wireDiagramFileName": "wiring.png",
+ "firmwareBinaryName": "firmware-ldo-leviathan-12.bin",
+ "compileScript": "compile.sh",
+ "flashScript": "flash.sh",
+ "documentationLink": "https://github.com/MotorDynamicsLab/Leviathan",
+ "driverCount": 7,
+ "driverVoltages": [
+  24,
+  36,
+  48,
+  56
+ ],
+ "hasMcuTempSensor": true,
+ "thermistorPullup": 2200,
+ "dfu": {
+  "flashDevice": "0483:df11",
+  "dfuBootImage": "boot.png",
+  "instructions": [
+   "Check that the board has power.",
+   "Hold the BOOT0 button down.",
+   "Press RESET once.",
+   "Let go of BOOT."
+  ],
+  "hasBoot0Jumper": false
+ },
+ "stepperSPI": {
+  "software": {
+   "sclk": "PE12",
+   "mosi": "PE14",
+   "miso": "PE13"
+  }
+ },
+ "integratedDrivers": {
+  "MOTOR0": "LDO-TMC5160-HV",
+  "MOTOR1": "LDO-TMC5160-HV",
+  "MOTOR2": "LDO-TMC2209",
+  "MOTOR3": "LDO-TMC2209",
+  "MOTOR4": "LDO-TMC2209",
+  "MOTOR5": "LDO-TMC2209",
+  "MOTOR6": "LDO-TMC2209"
+ },
+ "motorSlots": {
+  "MOTOR0": {
+   "title": "MOTOR X",
+   "was": "HV-STEPPER-0",
+   "enable_pin": "PG0",
+   "step_pin": "PB10",
+   "dir_pin": "PB11",
+   "uart_pin": "PE15",
+   "cs_pin": "PE15",
+   "diag_pin": "PG1",
+   "endstop_pin": "PC1",
+   "spi_software_mosi_pin": "PE14",
+   "spi_software_miso_pin": "PE13",
+   "spi_software_sclk_pin": "PE12"
+  },
+  "MOTOR1": {
+   "title": "MOTOR Y",
+   "was": "HV-STEPPER-1",
+   "enable_pin": "PE9",
+   "step_pin": "PF15",
+   "dir_pin": "PF14",
+   "uart_pin": "PE11",
+   "cs_pin": "PE11",
+   "diag_pin": "PE10",
+   "endstop_pin": "PC2",
+   "spi_software_mosi_pin": "PE14",
+   "spi_software_miso_pin": "PE13",
+   "spi_software_sclk_pin": "PE12"
+  },
+  "MOTOR2": {
+   "title": "MOTOR Z",
+   "was": "STEPPER-0",
+   "enable_pin": "PD7",
+   "step_pin": "PD4",
+   "dir_pin": "PD3",
+   "uart_pin": "PD5",
+   "diag_pin": "PD6",
+   "endstop_pin": "PC3"
+  },
+  "MOTOR3": {
+   "title": "MOTOR Z 1",
+   "was": "STEPPER-1",
+   "enable_pin": "PD2",
+   "step_pin": "PC12",
+   "dir_pin": "PC11",
+   "uart_pin": "PD0",
+   "diag_pin": "PD1",
+   "endstop_pin": "PD1"
+  },
+  "MOTOR4": {
+   "title": "MOTOR Z 2",
+   "was": "STEPPER-2",
+   "enable_pin": "PC10",
+   "step_pin": "PC9",
+   "dir_pin": "PC8",
+   "uart_pin": "PA8",
+   "diag_pin": "PA15",
+   "endstop_pin": "PA15"
+  },
+  "MOTOR5": {
+   "title": "MOTOR Z 3",
+   "was": "STEPPER-3",
+   "enable_pin": "PC7",
+   "step_pin": "PG7",
+   "dir_pin": "PG6",
+   "uart_pin": "PG8",
+   "diag_pin": "PC6",
+   "endstop_pin": "PC6"
+  },
+  "MOTOR6": {
+   "title": "MOTOR EXTRUDER",
+   "was": "STEPPER-4",
+   "enable_pin": "PD13",
+   "step_pin": "PD10",
+   "dir_pin": "PD9",
+   "uart_pin": "PD11",
+   "endstop_pin": "PC0"
+  }
+ },
+ "ADXL345SPI": {
+  "cs_pin": "PB12",
+  "software": {
+   "sclk": "PB13",
+   "mosi": "PB15",
+   "miso": "PB14"
+  }
+ },
+ "can": {
+  "pins": "PB12_PB13",
+  "bridge": true,
+  "source": "https://github.com/MotorDynamicsLab/Leviathan",
+  "reviewed": true
+ },
+ "raven": {
+  "library": true,
+  "source": "https://github.com/MotorDynamicsLab/Leviathan",
+  "profiled": "2026-12-19"
+ }
+}

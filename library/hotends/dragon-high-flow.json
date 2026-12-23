@@ -1,0 +1,35 @@
+{
+ "id": "dragon-high-flow",
+ "title": "Phaetus Dragon HF",
+ "maker": "Phaetus",
+ "link": "https://www.phaetus.com/en-us/products/dragon-hotend-hf",
+ "raven": {
+  "library": true,
+  "source": "https://www.phaetus.com/en-us/products/dragon-hotend-hf",
+  "profiled": "2026-12-18"
+ },
+ "thermistor": "ATC Semitec 104GT-2",
+ "flowType": "hf",
+ "sections": [
+  {
+   "name": "extruder",
+   "options": {
+    "max_extrude_only_distance": "200",
+    "nozzle_diameter": "0.4",
+    "heater_pin": "e_heater_pin",
+    "sensor_type": "ATC Semitec 104GT-2",
+    "sensor_pin": "e_sensor_pin",
+    "min_extrude_temp": "170",
+    "min_temp": "0",
+    "max_temp": "285",
+    "pressure_advance": "0.03"
+   }
+  },
+  {
+   "name": "firmware_retraction",
+   "options": {
+    "retract_length": "0.5"
+   }
+  }
+ ]
+}

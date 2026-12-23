@@ -1,0 +1,27 @@
+{
+ "id": "klicky",
+ "title": "Klicky Probe",
+ "maker": "Klicky",
+ "link": "https://github.com/jlas1/Klicky-Probe",
+ "raven": {
+  "library": true,
+  "source": "https://github.com/jlas1/Klicky-Probe",
+  "profiled": "2026-12-18"
+ },
+ "type": "stowable-probe",
+ "zHop": 25,
+ "sections": [
+  {
+   "name": "probe",
+   "options": {
+    "pin": "^probe_pin",
+    "x_offset": "-32.05",
+    "y_offset": "-25.46",
+    "speed": "5",
+    "lift_speed": "15",
+    "samples": "4",
+    "sample_retract_dist": "1.0"
+   }
+  }
+ ]
+}

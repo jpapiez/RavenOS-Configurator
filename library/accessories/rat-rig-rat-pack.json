@@ -1,0 +1,25 @@
+{
+ "id": "rat-rig-rat-pack",
+ "title": "Rat Rig Rat Pack",
+ "maker": "Rat Rig",
+ "link": "https://ratrig.com/rat-rig-rat-pack.html",
+ "raven": {
+  "library": true,
+  "source": "https://ratrig.com/rat-rig-rat-pack.html",
+  "profiled": "2026-12-18"
+ },
+ "category": "chamber-air-filters",
+ "pins": [
+  "chamber_filter_4p_fan_pin",
+  "chamber_filter_4p_fan_enable_pin"
+ ],
+ "sections": [
+  {
+   "name": "fan_generic filter",
+   "options": {
+    "pin": "!chamber_filter_4p_fan_pin",
+    "enable_pin": "chamber_filter_4p_fan_enable_pin"
+   }
+  }
+ ]
+}

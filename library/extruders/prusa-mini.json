@@ -1,0 +1,31 @@
+{
+ "id": "prusa-mini",
+ "title": "Prusa Mini Extruder",
+ "maker": "Prusa",
+ "link": "https://www.prusa3d.com/category/mini-spare-parts/",
+ "raven": {
+  "library": true,
+  "source": "https://www.prusa3d.com/category/mini-spare-parts/",
+  "profiled": "2026-12-18"
+ },
+ "current": 0.4,
+ "sections": [
+  {
+   "name": "extruder",
+   "options": {
+    "rotation_distance": "7.71",
+    "full_steps_per_rotation": "200",
+    "filament_diameter": "1.750",
+    "max_extrude_only_velocity": "60"
+   }
+  },
+  {
+   "name": "firmware_retraction",
+   "options": {
+    "retract_speed": "40",
+    "unretract_extra_length": "0",
+    "unretract_speed": "40"
+   }
+  }
+ ]
+}

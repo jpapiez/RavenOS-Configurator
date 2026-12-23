@@ -1,0 +1,200 @@
+{
+ "printer": {
+  "id": "v-core-4",
+  "size": "300"
+ },
+ "hw": {
+  "heads": [
+   {
+    "hotend": "rapido-plus-uhf",
+    "thermistor": "PT1000",
+    "nozzleType": "Regular",
+    "nozzle": 0.4,
+    "extruder": "orbiter-2",
+    "probe": "beacon",
+    "filamentSensor": null,
+    "xEndstop": "endstop-toolboard",
+    "yEndstop": "endstop",
+    "partFan": "4pin-toolboard",
+    "hotendFan": "2pin-toolboard",
+    "xAccelerometer": null,
+    "yAccelerometer": null
+   }
+  ],
+  "performanceMode": false,
+  "stealthchop": false,
+  "standstillStealth": false,
+  "chamberLighting": null,
+  "chamberAirFilter": null,
+  "toolheadAlignmentSystem": null,
+  "picked": [],
+  "moved": []
+ },
+ "motors": [
+  {
+   "axis": "x",
+   "title": "X",
+   "where": "The A motor in the CoreXY system, located at the rear left of the printer",
+   "place": "rear left",
+   "slot": "MOTOR0",
+   "driver": "BTT-TMC2209-13",
+   "stepper": "LDO-42STH48-2504AC",
+   "voltage": 24,
+   "current": 1.1,
+   "def": {
+    "driver": "BTT-TMC2209-13",
+    "stepper": "LDO-42STH48-2504AC",
+    "voltage": 24,
+    "current": 1.1,
+    "perf": {
+     "current": 1.6,
+     "voltage": 24
+    }
+   },
+   "base": {
+    "axis": "x",
+    "axisDescription": "The A motor in the CoreXY system, located at the rear left of the printer",
+    "rotationDistance": 40,
+    "homingSpeed": 50
+   }
+  },
+  {
+   "axis": "y",
+   "title": "Y",
+   "where": "The B motor in the CoreXY system, located at the rear right of the printer",
+   "place": "rear right",
+   "slot": "MOTOR1",
+   "driver": "BTT-TMC2209-13",
+   "stepper": "LDO-42STH48-2504AC",
+   "voltage": 24,
+   "current": 1.1,
+   "def": {
+    "driver": "BTT-TMC2209-13",
+    "stepper": "LDO-42STH48-2504AC",
+    "voltage": 24,
+    "current": 1.1,
+    "perf": {
+     "current": 1.6,
+     "voltage": 24
+    }
+   },
+   "base": {
+    "axis": "y",
+    "axisDescription": "The B motor in the CoreXY system, located at the rear right of the printer",
+    "rotationDistance": 40,
+    "homingSpeed": 50
+   }
+  },
+  {
+   "axis": "z",
+   "title": "Z left",
+   "where": "The left Z motor for the kinematic bed",
+   "place": "kinematic bed",
+   "slot": "MOTOR5",
+   "driver": "BTT-TMC2209-13",
+   "stepper": "LDO-42STH48-2504AC",
+   "voltage": 24,
+   "current": 1.1,
+   "def": {
+    "driver": "BTT-TMC2209-13",
+    "stepper": "LDO-42STH48-2504AC",
+    "voltage": 24,
+    "current": 1.1,
+    "perf": {
+     "current": 1.6,
+     "voltage": 24
+    }
+   },
+   "base": {
+    "axis": "z",
+    "axisDescription": "The left Z motor for the kinematic bed",
+    "rotationDistance": 4,
+    "homingSpeed": 10
+   }
+  },
+  {
+   "axis": "z1",
+   "title": "Z rear",
+   "where": "The rear Z motor for the kinematic bed",
+   "place": "kinematic bed",
+   "slot": "MOTOR6",
+   "driver": "BTT-TMC2209-13",
+   "stepper": "LDO-42STH48-2504AC",
+   "voltage": 24,
+   "current": 1.1,
+   "def": {
+    "driver": "BTT-TMC2209-13",
+    "stepper": "LDO-42STH48-2504AC",
+    "voltage": 24,
+    "current": 1.1,
+    "perf": {
+     "current": 1.6,
+     "voltage": 24
+    }
+   },
+   "base": {
+    "axis": "z1",
+    "axisDescription": "The rear Z motor for the kinematic bed",
+    "rotationDistance": 4
+   }
+  },
+  {
+   "axis": "z2",
+   "title": "Z right",
+   "where": "The right Z motor for the kinematic bed",
+   "place": "kinematic bed",
+   "slot": "MOTOR7",
+   "driver": "BTT-TMC2209-13",
+   "stepper": "LDO-42STH48-2504AC",
+   "voltage": 24,
+   "current": 1.1,
+   "def": {
+    "driver": "BTT-TMC2209-13",
+    "stepper": "LDO-42STH48-2504AC",
+    "voltage": 24,
+    "current": 1.1,
+    "perf": {
+     "current": 1.6,
+     "voltage": 24
+    }
+   },
+   "base": {
+    "axis": "z2",
+    "axisDescription": "The right Z motor for the kinematic bed",
+    "rotationDistance": 4
+   }
+  },
+  {
+   "axis": "extruder",
+   "title": "Extruder T0",
+   "where": "The extruder motor used for pushing filament through the toolhead",
+   "place": "toolhead",
+   "slot": "toolboard",
+   "driver": "BTT-TMC2209-13",
+   "stepper": "LDO-36STH20-1004AHG",
+   "voltage": 24,
+   "current": 0.707,
+   "def": {
+    "driver": "BTT-TMC2209-13",
+    "stepper": "LDO-36STH20-1004AHG",
+    "voltage": 24,
+    "current": 0.707
+   },
+   "base": {
+    "axis": "extruder",
+    "axisDescription": "The extruder motor used for pushing filament through the toolhead",
+    "rotationDistance": 0
+   }
+  }
+ ],
+ "main": {
+  "id": "btt-octopus-11"
+ },
+ "toolboards": [
+  {
+   "id": "btt-ebb42-12",
+   "bus": "USB"
+  }
+ ],
+ "ownIncludes": []
+}

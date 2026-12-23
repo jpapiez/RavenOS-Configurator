@@ -1,0 +1,12 @@
+{
+ "id": "LDO-42STH48-2004MAH",
+ "title": "LDO-42STH48-2004MAH",
+ "maxPeakCurrent": 2,
+ "steps": 400,
+ "presets": [],
+ "raven": {
+  "library": true,
+  "source": "https://west3d.com/products/ldo-motors-42sth48-2004mah-nema-17-stepper-motor-high-temperature",
+  "profiled": "2026-12-19"
+ }
+}

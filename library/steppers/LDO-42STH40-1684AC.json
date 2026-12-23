@@ -1,0 +1,219 @@
+{
+ "id": "LDO-42STH40-1684AC",
+ "title": "LDO-42STH40-1684AC",
+ "maxPeakCurrent": 1.68,
+ "presets": [
+  {
+   "driver": "BTT-EZ2209",
+   "voltage": 24,
+   "current": 0.8,
+   "label": "Measured",
+   "registers": {
+    "tbl": 1,
+    "toff": 3,
+    "hend": 3,
+    "hstrt": 0
+   },
+   "source": "ratos"
+  },
+  {
+   "driver": "BTT-EZ2209",
+   "voltage": 24,
+   "current": 1.188,
+   "label": "Measured",
+   "registers": {
+    "tbl": 0,
+    "toff": 3,
+    "hend": 0,
+    "hstrt": 0
+   },
+   "source": "ratos"
+  },
+  {
+   "driver": "BTT-EZ2226",
+   "voltage": 24,
+   "current": 0.8,
+   "label": "Measured",
+   "registers": {
+    "tbl": 1,
+    "toff": 3,
+    "hend": 3,
+    "hstrt": 0
+   },
+   "source": "ratos"
+  },
+  {
+   "driver": "BTT-EZ2226",
+   "voltage": 24,
+   "current": 1.188,
+   "label": "Measured",
+   "registers": {
+    "tbl": 0,
+    "toff": 3,
+    "hend": 0,
+    "hstrt": 0
+   },
+   "source": "ratos"
+  },
+  {
+   "driver": "BTT-TMC2209-13",
+   "voltage": 24,
+   "current": 0.8,
+   "label": "Measured",
+   "registers": {
+    "tbl": 1,
+    "toff": 3,
+    "hend": 3,
+    "hstrt": 0
+   },
+   "source": "ratos"
+  },
+  {
+   "driver": "BTT-TMC2209-13",
+   "voltage": 24,
+   "current": 1.188,
+   "label": "Measured",
+   "registers": {
+    "tbl": 0,
+    "toff": 3,
+    "hend": 0,
+    "hstrt": 0
+   },
+   "source": "ratos"
+  },
+  {
+   "driver": "BTT-TMC2226-10",
+   "voltage": 24,
+   "current": 0.8,
+   "label": "Measured",
+   "registers": {
+    "tbl": 1,
+    "toff": 3,
+    "hend": 3,
+    "hstrt": 0
+   },
+   "source": "ratos"
+  },
+  {
+   "driver": "BTT-TMC2226-10",
+   "voltage": 24,
+   "current": 1.188,
+   "label": "Measured",
+   "registers": {
+    "tbl": 0,
+    "toff": 3,
+    "hend": 0,
+    "hstrt": 0
+   },
+   "source": "ratos"
+  },
+  {
+   "driver": "LDO-TMC2209",
+   "voltage": 24,
+   "current": 0.8,
+   "label": "Measured",
+   "registers": {
+    "tbl": 1,
+    "toff": 3,
+    "hend": 3,
+    "hstrt": 0
+   },
+   "source": "ratos"
+  },
+  {
+   "driver": "LDO-TMC2209",
+   "voltage": 24,
+   "current": 1.188,
+   "label": "Measured",
+   "registers": {
+    "tbl": 0,
+    "toff": 3,
+    "hend": 0,
+    "hstrt": 0
+   },
+   "source": "ratos"
+  },
+  {
+   "driver": "MELLOW-FLY-TMC2209",
+   "voltage": 24,
+   "current": 0.8,
+   "label": "Measured",
+   "registers": {
+    "tbl": 1,
+    "toff": 3,
+    "hend": 3,
+    "hstrt": 0
+   },
+   "source": "ratos"
+  },
+  {
+   "driver": "MELLOW-FLY-TMC2209",
+   "voltage": 24,
+   "current": 1.188,
+   "label": "Measured",
+   "registers": {
+    "tbl": 0,
+    "toff": 3,
+    "hend": 0,
+    "hstrt": 0
+   },
+   "source": "ratos"
+  },
+  {
+   "driver": "PRUSA-BUDDY-TMC2209",
+   "voltage": 24,
+   "current": 0.8,
+   "label": "Measured",
+   "registers": {
+    "tbl": 1,
+    "toff": 3,
+    "hend": 3,
+    "hstrt": 0
+   },
+   "source": "ratos"
+  },
+  {
+   "driver": "PRUSA-BUDDY-TMC2209",
+   "voltage": 24,
+   "current": 1.188,
+   "label": "Measured",
+   "registers": {
+    "tbl": 0,
+    "toff": 3,
+    "hend": 0,
+    "hstrt": 0
+   },
+   "source": "ratos"
+  },
+  {
+   "driver": "PRUSA-EINSY-RAMBO-TMC2130",
+   "voltage": 24,
+   "current": 0.4,
+   "label": "Measured",
+   "registers": {
+    "tbl": 2,
+    "toff": 3,
+    "hend": 1,
+    "hstrt": 5
+   },
+   "source": "ratos"
+  },
+  {
+   "driver": "PRUSA-EINSY-RAMBO-TMC2130",
+   "voltage": 24,
+   "current": 0.52,
+   "label": "Measured",
+   "registers": {
+    "tbl": 2,
+    "toff": 3,
+    "hend": 1,
+    "hstrt": 5
+   },
+   "source": "ratos"
+  }
+ ],
+ "raven": {
+  "library": true,
+  "credit": "Driver values: RatOS (measured presets)"
+ }
+}

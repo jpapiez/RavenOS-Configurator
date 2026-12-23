@@ -1,0 +1,17 @@
+{
+ "id": "LDO-TMC2209",
+ "title": "LDO TMC2209",
+ "maker": "LDO",
+ "link": "https://github.com/MotorDynamicsLab/Leviathan",
+ "raven": {
+  "library": true,
+  "source": "https://github.com/MotorDynamicsLab/Leviathan",
+  "profiled": "2026-12-18"
+ },
+ "type": "TMC2209",
+ "voltages": [
+  24
+ ],
+ "maxCurrent": 2,
+ "senseResistor": 0.11
+}

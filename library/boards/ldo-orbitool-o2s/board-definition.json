@@ -1,0 +1,100 @@
+{
+ "name": "Orbitool O2s",
+ "manufacturer": "LDO",
+ "id": "ldo-orbitool-o2s",
+ "boardImageFileName": "photo.png",
+ "manualLink": "https://github.com/LorinczElectronics/Orbiter-Toolboards/blob/main/Orbiter%20O2S%20Toolboard/Documentations/Orbitool%20O2S%20User%20Manual.pdf",
+ "wireDiagramFileName": "wiring.png",
+ "firmwareBinaryName": "firmware-ldo-orbitool-o2s.bin",
+ "compileScript": "compile.sh",
+ "flashScript": "flash.sh",
+ "documentationLink": "https://github.com/LorinczElectronics/Orbiter-Toolboards/tree/main/Orbiter%20O2S%20Toolboard",
+ "driverCount": 1,
+ "driverVoltages": [
+  24
+ ],
+ "fourPinFanConnectorCount": 1,
+ "hasMcuTempSensor": true,
+ "thermistorPullup": 2200,
+ "outputPins": [
+  {
+   "name": "_run_led",
+   "pin": "PB13",
+   "value": 1
+  }
+ ],
+ "invertPinLogic": [
+  "PA10",
+  "PB15"
+ ],
+ "hotendHeater": {
+  "maxPower": {
+   "value": 0.995
+  },
+  "pwmCycleTime": {
+   "value": 0.01
+  }
+ },
+ "partCoolingFan": {
+  "inputVoltagePwmCycleTime": {
+   "value": 0.0001
+  }
+ },
+ "toolheadCoolingFan": {
+  "maxPower": {
+   "value": 1
+  },
+  "inputVoltagePwmCycleTime": {
+   "value": 0.0001
+  }
+ },
+ "customSections": {
+  "adc_temperature": {
+   "name": "orbitool_o2s_hotend_power_scale",
+   "parameters": {
+    "temperature1": 0,
+    "voltage1": 0,
+    "temperature2": 120,
+    "voltage2": 1.91,
+    "temperature3": 240,
+    "voltage3": 3.82
+   },
+   "isPerToolhead": false
+  },
+  "temperature_sensor": {
+   "name": "hotend_power",
+   "parameters": {
+    "sensor_pin": "e_power_draw_pin",
+    "sensor_type": "orbitool_o2s_hotend_power_scale"
+   }
+  }
+ },
+ "isToolboard": true,
+ "dfu": {
+  "flashDevice": "0483:df11",
+  "dfuBootImage": "boot.png",
+  "instructions": [
+   "Plug the board into the Pi with a USB cable.",
+   "Check that the board has power.",
+   "Hold the BOOT button down.",
+   "Press RESET once.",
+   "Let go of BOOT."
+  ],
+  "hasBoot0Jumper": false
+ },
+ "integratedDrivers": {
+  "extruder": "LDO-2240-UART"
+ },
+ "ADXL345SPI": {
+  "cs_pin": "PA4",
+  "hardware": {
+   "bus": "spi1"
+  },
+  "axesMap": "y, z, x"
+ },
+ "raven": {
+  "library": true,
+  "source": "https://github.com/LorinczElectronics/Orbiter-Toolboards/tree/main/Orbiter%20O2S%20Toolboard",
+  "profiled": "2026-12-19"
+ }
+}

@@ -1,0 +1,117 @@
+{
+ "name": "Manta M5P",
+ "manufacturer": "BIGTREETECH",
+ "id": "btt-manta-m5p",
+ "boardImageFileName": "photo.png",
+ "manualLink": "https://github.com/bigtreetech/Manta-M5P/blob/master/BIGTREETECH%20MANTA%20M5P%20V1.0%20User%20Manual.pdf",
+ "wireDiagramFileName": "wiring.png",
+ "firmwareBinaryName": "firmware-btt-manta-m5p.bin",
+ "compileScript": "compile.sh",
+ "flashScript": "flash.sh",
+ "flashInstructions": "Take any SD card out of the Manta first, or the flash fails.",
+ "documentationLink": "https://github.com/bigtreetech/Manta-M5P",
+ "driverCount": 5,
+ "driverVoltages": [
+  24,
+  36,
+  48,
+  56
+ ],
+ "hasMcuTempSensor": true,
+ "stepperSPI": {
+  "software": {
+   "sclk": "PB13",
+   "mosi": "PB15",
+   "miso": "PB14"
+  }
+ },
+ "motorSlots": {
+  "MOTOR0": {
+   "title": "MOTOR 0",
+   "label": "BTT-1",
+   "was": "Motor1",
+   "enable_pin": "PA15",
+   "step_pin": "PC8",
+   "dir_pin": "PC9",
+   "uart_pin": "PD9",
+   "cs_pin": "PD9",
+   "diag_pin": "PD3",
+   "endstop_pin": "PD3",
+   "spi_software_mosi_pin": "PB15",
+   "spi_software_miso_pin": "PB14",
+   "spi_software_sclk_pin": "PB13"
+  },
+  "MOTOR1": {
+   "title": "MOTOR 1",
+   "label": "BTT-2",
+   "was": "Motor2",
+   "enable_pin": "PA13",
+   "step_pin": "PA10",
+   "dir_pin": "PA14",
+   "uart_pin": "PD8",
+   "cs_pin": "PD8",
+   "diag_pin": "PD2",
+   "endstop_pin": "PD2",
+   "spi_software_mosi_pin": "PB15",
+   "spi_software_miso_pin": "PB14",
+   "spi_software_sclk_pin": "PB13"
+  },
+  "MOTOR2": {
+   "title": "MOTOR 2",
+   "label": "BTT-3",
+   "was": "Motor3",
+   "enable_pin": "PA9",
+   "step_pin": "PC6",
+   "dir_pin": "PC7",
+   "uart_pin": "PB10",
+   "cs_pin": "PB10",
+   "diag_pin": "PC3",
+   "endstop_pin": "PC3",
+   "spi_software_mosi_pin": "PB15",
+   "spi_software_miso_pin": "PB14",
+   "spi_software_sclk_pin": "PB13"
+  },
+  "MOTOR3": {
+   "title": "MOTOR 3",
+   "label": "BTT-4",
+   "was": "Motor4",
+   "enable_pin": "PA8",
+   "step_pin": "PB12",
+   "dir_pin": "PB11",
+   "uart_pin": "PB2",
+   "cs_pin": "PB2",
+   "diag_pin": "PC2",
+   "endstop_pin": "PC2",
+   "spi_software_mosi_pin": "PB15",
+   "spi_software_miso_pin": "PB14",
+   "spi_software_sclk_pin": "PB13"
+  },
+  "MOTOR4": {
+   "title": "MOTOR 4",
+   "label": "BTT-5",
+   "was": "Motor5",
+   "enable_pin": "PC4",
+   "step_pin": "PB0",
+   "dir_pin": "PB1",
+   "uart_pin": "PA6",
+   "cs_pin": "PA6",
+   "spi_software_mosi_pin": "PB15",
+   "spi_software_miso_pin": "PB14",
+   "spi_software_sclk_pin": "PB13"
+  }
+ },
+ "ADXL345SPI": {
+  "cs_pin": "PC0",
+  "software": {
+   "sclk": "PB13",
+   "mosi": "PB15",
+   "miso": "PB14"
+  }
+ },
+ "extruderlessConfig": "config-3z.cfg",
+ "raven": {
+  "library": true,
+  "source": "https://github.com/bigtreetech/Manta-M5P",
+  "profiled": "2026-12-19"
+ }
+}

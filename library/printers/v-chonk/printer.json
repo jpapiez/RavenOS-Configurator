@@ -1,0 +1,232 @@
+{
+ "id": "v-chonk",
+ "name": "V-Chonk",
+ "manufacturer": "Rat Rig",
+ "description": "Build-it-yourself printer, mostly printed parts.",
+ "releaseDate": "2024-02-23",
+ "documentationLink": "https://github.com/Rat-Rig/V-Chonk",
+ "image": "photo.png",
+ "kinematics": "corexy",
+ "driverCountRequired": 5,
+ "sizes": {
+  "180": {
+   "x": 180,
+   "y": 180,
+   "z": 180
+  }
+ },
+ "bedMargin": {
+  "x": [
+   0,
+   0
+  ],
+  "y": [
+   15,
+   0
+  ]
+ },
+ "speedLimits": {
+  "basic": {
+   "velocity": 300,
+   "accel": 3000,
+   "z_velocity": 10,
+   "z_accel": 50,
+   "travel_velocity": 300,
+   "travel_accel": 3000
+  },
+  "performance": {
+   "velocity": 800,
+   "accel": 10000,
+   "z_velocity": 15,
+   "z_accel": 200,
+   "travel_velocity": 600,
+   "travel_accel": 8000
+  }
+ },
+ "defaults": {
+  "toolheads": [
+   {
+    "axis": "x",
+    "extruder": "orbiter-2",
+    "hotend": "rapido",
+    "partFan": "4pin",
+    "hotendFan": "2pin",
+    "probe": "superpinda",
+    "xEndstop": "sensorless",
+    "yEndstop": "sensorless"
+   }
+  ],
+  "rails": [
+   {
+    "axis": "x",
+    "axisDescription": "A motor, rear left",
+    "driver": "BTT-TMC2209-13",
+    "stepper": "LDO-42STH48-2504AC",
+    "current": 1.1,
+    "rotationDistance": 40,
+    "homingSpeed": 50,
+    "performanceMode": {
+     "current": 1.6
+    }
+   },
+   {
+    "axis": "y",
+    "axisDescription": "B motor, rear right",
+    "driver": "BTT-TMC2209-13",
+    "stepper": "LDO-42STH48-2504AC",
+    "current": 1.1,
+    "rotationDistance": 40,
+    "homingSpeed": 50,
+    "performanceMode": {
+     "current": 1.6
+    }
+   },
+   {
+    "axis": "z",
+    "axisDescription": "Bed, front left and front right",
+    "driver": "BTT-TMC2209-13",
+    "stepper": "LDO-42STH25-1404MAC",
+    "current": 0.85,
+    "rotationDistance": 4,
+    "homingSpeed": 10
+   },
+   {
+    "axis": "z1",
+    "axisDescription": "Bed, rear",
+    "driver": "BTT-TMC2209-13",
+    "stepper": "LDO-42STH25-1404MAC",
+    "current": 0.85,
+    "rotationDistance": 4,
+    "performanceMode": {
+     "current": 1
+    }
+   },
+   {
+    "axis": "extruder",
+    "axisDescription": "Extruder",
+    "driver": "BTT-TMC2209-13",
+    "stepper": "LDO-36STH20-1004AHG",
+    "current": 0.707,
+    "rotationDistance": 0
+   }
+  ],
+  "board": "btt-skrat-10"
+ },
+ "frame": {
+  "sections": [
+   {
+    "name": "heater_bed",
+    "options": {
+     "heater_pin": "heater_bed_heating_pin",
+     "sensor_pin": "heater_bed_sensor_pin",
+     "sensor_type": "Generic 3950",
+     "min_temp": "0",
+     "max_temp": "140",
+     "pwm_cycle_time": "0.103"
+    }
+   },
+   {
+    "name": "printer",
+    "options": {
+     "kinematics": "corexy",
+     "max_velocity": "300",
+     "max_accel": "1500",
+     "minimum_cruise_ratio": "0.5",
+     "max_z_velocity": "15",
+     "max_z_accel": "20"
+    }
+   }
+  ],
+  "sizes": {
+   "180": [
+    {
+     "name": "stepper_x",
+     "options": {
+      "position_max": "180",
+      "position_endstop": "0",
+      "position_min": "0"
+     }
+    },
+    {
+     "name": "stepper_y",
+     "options": {
+      "position_max": "180",
+      "position_endstop": "-5",
+      "position_min": "-5"
+     }
+    },
+    {
+     "name": "stepper_z",
+     "options": {
+      "position_max": "180"
+     }
+    },
+    {
+     "name": "bed_mesh",
+     "options": {
+      "horizontal_move_z": "5",
+      "mesh_min": "7,7",
+      "mesh_max": "145,150",
+      "probe_count": "7,7",
+      "fade_start": "1.0",
+      "fade_end": "10.0",
+      "mesh_pps": "2,2",
+      "algorithm": "bicubic",
+      "bicubic_tension": ".2"
+     }
+    }
+   ]
+  }
+ },
+ "facts": {
+  "axes": {
+   "x": {
+    "inverted": true,
+    "limits": {
+     "min": "margin",
+     "max": "size+margin",
+     "endstop": "min"
+    }
+   },
+   "y": {
+    "inverted": true,
+    "limits": {
+     "min": "margin",
+     "max": "size+margin",
+     "endstop": "min"
+    }
+   },
+   "z": {
+    "inverted": true,
+    "limits": {
+     "min": -5,
+     "max": "size"
+    }
+   },
+   "z1": {
+    "inverted": true
+   },
+   "extruder": {
+    "inverted": true
+   }
+  },
+  "heaters": {
+   "bed": [
+    22.2,
+    1.08,
+    114
+   ],
+   "extruder": [
+    28.413,
+    1.334,
+    151.3
+   ]
+  },
+  "homeYFirst": true
+ },
+ "raven": {
+  "library": true,
+  "source": "https://github.com/Rat-Rig/V-Chonk",
+  "profiled": "2026-12-19"
+ }
+}

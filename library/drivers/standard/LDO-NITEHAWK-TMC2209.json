@@ -1,0 +1,17 @@
+{
+ "id": "LDO-NITEHAWK-TMC2209",
+ "title": "LDO Nitehawk-36 TMC2209",
+ "maker": "LDO",
+ "link": "https://docs.ldomotors.com/en/Toolboard/nitehawk-36",
+ "raven": {
+  "library": true,
+  "source": "https://docs.ldomotors.com/en/Toolboard/nitehawk-36",
+  "profiled": "2026-12-18"
+ },
+ "type": "TMC2209",
+ "voltages": [
+  24
+ ],
+ "maxCurrent": 2,
+ "senseResistor": 0.1
+}

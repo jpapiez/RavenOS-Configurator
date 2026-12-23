@@ -1,0 +1,22 @@
+{
+ "id": "orbiter-sensor",
+ "title": "LDO Orbiter Filament Sensor",
+ "maker": "LDO",
+ "link": "https://www.orbiterprojects.com/orbiter-filament-sensor/",
+ "raven": {
+  "library": true,
+  "source": "https://www.orbiterprojects.com/orbiter-filament-sensor/",
+  "profiled": "2026-12-18"
+ },
+ "category": "filament-sensors",
+ "pins": [
+  "filament_sensor_runout_pin",
+  "filament_sensor_motion_pin"
+ ],
+ "sensor": {
+  "runout": "^",
+  "button": "unload",
+  "onToolhead": true
+ },
+ "sections": []
+}

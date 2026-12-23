@@ -1,0 +1,29 @@
+{
+ "id": "mellow-fly-pi4b-adapter",
+ "title": "Mellow FLY PI4B Adapter (FLY-CM4)",
+ "maker": "Mellow",
+ "name": "FLY PI4B Adapter",
+ "modules": [
+  "cm4"
+ ],
+ "link": "https://mellow.klipper.cn/en/docs/ProductDoc/SBC/fly-cm4/",
+ "emmc": {
+  "switches": [
+   "BOOT switch (back of the board, next to the USB ports) ON"
+  ],
+  "port": "Type-C (POWER_IN)",
+  "power": "over the Type-C, 12–24 V not needed",
+  "notes": [
+   "Don’t plug anything else into the board while writing."
+  ],
+  "after": [
+   "BOOT switch OFF"
+  ]
+ },
+ "photo": "mellow-fly-pi4b-adapter-photo.png",
+ "raven": {
+  "library": true,
+  "source": "https://mellow.klipper.cn/en/docs/ProductDoc/SBC/fly-cm4/rpi",
+  "profiled": "2026-12-14"
+ }
+}

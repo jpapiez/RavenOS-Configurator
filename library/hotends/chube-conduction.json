@@ -1,0 +1,35 @@
+{
+ "id": "chube-conduction",
+ "title": "Chube Conduction",
+ "maker": "Chube",
+ "link": "https://chubehotend.com/",
+ "raven": {
+  "library": true,
+  "source": "https://chubehotend.com/",
+  "profiled": "2026-12-18"
+ },
+ "thermistor": "PT1000",
+ "flowType": "uhf",
+ "sections": [
+  {
+   "name": "extruder",
+   "options": {
+    "max_extrude_only_distance": "300",
+    "nozzle_diameter": "0.4",
+    "heater_pin": "e_heater_pin",
+    "sensor_type": "PT1000",
+    "sensor_pin": "e_sensor_pin",
+    "min_extrude_temp": "170",
+    "min_temp": "0",
+    "max_temp": "485",
+    "pressure_advance": "0.008"
+   }
+  },
+  {
+   "name": "firmware_retraction",
+   "options": {
+    "retract_length": "0.2"
+   }
+  }
+ ]
+}

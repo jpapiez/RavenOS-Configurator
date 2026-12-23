@@ -1,0 +1,30 @@
+{
+ "id": "btt-manta-m8p-20",
+ "title": "BIGTREETECH Manta M8P V2.0",
+ "maker": "BIGTREETECH",
+ "name": "Manta M8P V2.0",
+ "modules": [
+  "cm4"
+ ],
+ "link": "https://github.com/bigtreetech/Manta-M8P",
+ "emmc": {
+  "switches": [
+   "switch 4 (USBOTG) ON",
+   "switch 3 (RPIBOOT) ON"
+  ],
+  "port": "Type-C",
+  "power": "from the 24 V supply",
+  "notes": [
+   "Leave the VUSB jumper off (it’s only for powering the board over USB)."
+  ],
+  "after": [
+   "switch 4 (USBOTG) OFF",
+   "switch 3 (RPIBOOT) OFF"
+  ]
+ },
+ "raven": {
+  "library": true,
+  "source": "BIGTREETECH Manta M8P V2.0 User Manual, CM4 eMMC Version",
+  "profiled": "2026-12-14"
+ }
+}

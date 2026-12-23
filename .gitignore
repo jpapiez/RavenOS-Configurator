@@ -1,0 +1,12 @@
+node_modules/
+dist/
+out/
+*.tsbuildinfo
+.vite/
+# never commit built images (they can contain Wi-Fi passwords)
+*.img
+*.img.xz
+apps/desktop/renderer/
+apps/desktop/lib/
+apps/desktop/rpiboot/
+__pycache__/

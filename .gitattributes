@@ -1,0 +1,6 @@
+# LF everywhere, also on Windows checkouts (THIRD-PARTY.md check, shell scripts sent to the Pi)
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.jpg binary
+*.pyc binary

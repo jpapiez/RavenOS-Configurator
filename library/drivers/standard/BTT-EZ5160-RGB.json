@@ -1,0 +1,20 @@
+{
+ "id": "BTT-EZ5160-RGB",
+ "title": "BTT EZ5160 RGB",
+ "maker": "BTT",
+ "link": "https://github.com/bigtreetech/BIGTREETECH-EZ-Driver",
+ "raven": {
+  "library": true,
+  "source": "https://github.com/bigtreetech/BIGTREETECH-EZ-Driver",
+  "profiled": "2026-12-18"
+ },
+ "type": "TMC5160",
+ "voltages": [
+  24,
+  36,
+  48,
+  56
+ ],
+ "maxCurrent": 4.7,
+ "senseResistor": 0.05
+}

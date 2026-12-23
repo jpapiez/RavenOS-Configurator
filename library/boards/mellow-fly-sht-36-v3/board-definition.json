@@ -1,0 +1,52 @@
+{
+ "name": "FLY-SHT36 V3",
+ "manufacturer": "Mellow",
+ "id": "mellow-fly-sht-36-v3",
+ "boardImageFileName": "photo.png",
+ "manualLink": "https://mellow.klipper.cn/en/docs/category/fly-sht36-v3/",
+ "wireDiagramFileName": "wiring.png",
+ "firmwareBinaryName": "firmware-mellow-fly-sht-36-v3.bin",
+ "compileScript": "compile.sh",
+ "flashInstructions": "Built and checked, but not flashed on a real FLY-SHT36 V3 yet. Please tell us how it went.",
+ "documentationLink": "https://mellow.klipper.cn/en/docs/category/fly-sht36-v3/",
+ "driverCount": 1,
+ "driverVoltages": [
+  24
+ ],
+ "hasMcuTempSensor": true,
+ "alternativePT1000Resistor": 1000,
+ "isToolboard": true,
+ "dfu": {
+  "flashDevice": "2e8a:0003",
+  "dfuBootImage": "boot.png",
+  "instructions": [
+   "Turn the printer’s power off and unplug the board’s CAN cable",
+   "Hold the BOOT button down.",
+   "Connect the board’s USB-C port to the Pi",
+   "Let go of BOOT."
+  ],
+  "hasBoot0Jumper": false
+ },
+ "integratedDrivers": {
+  "extruder": "MELLOW-FLY-TMC2209"
+ },
+ "LIS2DW": {
+  "cs_pin": "gpio12",
+  "hardware": {
+   "bus": "spi0_gpio4_gpio3_gpio2"
+  }
+ },
+ "can": {
+  "pins": "gpio1_gpio0",
+  "katapultOffset": "4000",
+  "only": true,
+  "shipped": 1000000,
+  "source": "https://mellow.klipper.cn/en/docs/category/fly-sht36-v3/",
+  "reviewed": true
+ },
+ "raven": {
+  "library": true,
+  "source": "https://mellow.klipper.cn/en/docs/category/fly-sht36-v3/",
+  "profiled": "2026-12-19"
+ }
+}

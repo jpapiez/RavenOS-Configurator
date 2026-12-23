@@ -1,0 +1,17 @@
+{
+ "id": "BTT-TMC2240-10",
+ "title": "BTT TMC2240 v1.0",
+ "maker": "BTT",
+ "link": "https://neo.bttwiki.com/en/docs/accessories-docs/tmc-driver/tmc-2240/",
+ "raven": {
+  "library": true,
+  "source": "https://neo.bttwiki.com/en/docs/accessories-docs/tmc-driver/tmc-2240/",
+  "profiled": "2026-12-18"
+ },
+ "type": "TMC2240",
+ "voltages": [
+  24,
+  36
+ ],
+ "maxCurrent": 2.1
+}

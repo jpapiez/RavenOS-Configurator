@@ -1,0 +1,28 @@
+{
+ "id": "btt-pi4b-adapter-10",
+ "title": "BIGTREETECH PI4B Adapter V1.0",
+ "maker": "BIGTREETECH",
+ "name": "PI4B Adapter V1.0",
+ "modules": [
+  "cm4"
+ ],
+ "link": "https://github.com/bigtreetech/PI4B-Adapter",
+ "emmc": {
+  "switches": [
+   "DIP switch 1 (USB OTG) ON",
+   "DIP switch 2 (RPI BOOT) ON"
+  ],
+  "port": "Type-C",
+  "power": "over the Type-C; if the computer’s USB is weak, use a powered USB hub or 5 V on the 40-pin header",
+  "after": [
+   "DIP switch 1 (USB OTG) OFF",
+   "DIP switch 2 (RPI BOOT) OFF"
+  ]
+ },
+ "photo": "btt-pi4b-adapter-10-photo.png",
+ "raven": {
+  "library": true,
+  "source": "BIGTREETECH PI4B Adapter V1.0 User Manual §3.3",
+  "profiled": "2026-12-14"
+ }
+}

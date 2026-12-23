@@ -1,0 +1,22 @@
+{
+ "id": "ISIK-S-TECH-OUROBOROS-STEPPER",
+ "title": "Isik’s Tech Ouroboros Stepper",
+ "maxPeakCurrent": 2.5,
+ "constants": {
+  "resistance": 1.2,
+  "inductance": 0.0016,
+  "holdingTorque": 0.55,
+  "maxCurrent": 2.5,
+  "steps": 200
+ },
+ "presets": [],
+ "photo": "ISIK-S-TECH-OUROBOROS-STEPPER-photo.png",
+ "encoder": {
+  "ppr": 1000
+ },
+ "raven": {
+  "library": true,
+  "source": "https://docs.isiks.tech/ouroboros/Ouroboros-Stepper.pdf",
+  "profiled": "2026-12-09"
+ }
+}

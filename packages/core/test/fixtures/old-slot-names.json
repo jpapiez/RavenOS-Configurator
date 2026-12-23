@@ -1,0 +1,192 @@
+{
+ "btt-kraken": {
+  "MOTOR1": "PC14",
+  "MOTOR2": "PE5",
+  "MOTOR3": "PE2",
+  "MOTOR4": "PB9",
+  "MOTOR5": "PG9",
+  "MOTOR6": "PG11",
+  "MOTOR7": "PB4",
+  "MOTOR8": "PG15"
+ },
+ "btt-manta-e3ez": {
+  "X": "PA14",
+  "Y": "PC8",
+  "Z": "PD2",
+  "E0": "PD5",
+  "E1": "PB7"
+ },
+ "btt-manta-m4p": {
+  "Extruder": "PC6",
+  "X": "PB10",
+  "Y": "PB0",
+  "Z": "PB3"
+ },
+ "btt-manta-m5p": {
+  "Motor1": "PC8",
+  "Motor2": "PA10",
+  "Motor3": "PC6",
+  "Motor4": "PB12",
+  "Motor5": "PB0"
+ },
+ "btt-manta-m8p": {
+  "MOTOR1": "PE2",
+  "MOTOR2": "PF12",
+  "MOTOR3": "PD7",
+  "MOTOR4": "PD3",
+  "MOTOR5": "PC9",
+  "MOTOR6": "PA10",
+  "MOTOR7": "PD12",
+  "MOTOR8": "PD10"
+ },
+ "btt-manta-m8p-11": {
+  "MOTOR1": "PE2",
+  "MOTOR2": "PF12",
+  "MOTOR3": "PD7",
+  "MOTOR4": "PD3",
+  "MOTOR5": "PC9",
+  "MOTOR6": "PA10",
+  "MOTOR7": "PD11",
+  "MOTOR8": "PD8"
+ },
+ "btt-manta-m8p-20": {
+  "MOTOR1": "PE6",
+  "MOTOR2": "PE2",
+  "MOTOR3": "PB8",
+  "MOTOR4": "PB4",
+  "MOTOR5": "PG13",
+  "MOTOR6": "PG9",
+  "MOTOR7": "PD4",
+  "MOTOR8": "PC7"
+ },
+ "btt-octopus-max-ez": {
+  "MOTOR1": "PC13",
+  "MOTOR2": "PE4",
+  "MOTOR3": "PE1",
+  "MOTOR4": "PB8",
+  "MOTOR5": "PB5",
+  "MOTOR6": "PG15",
+  "MOTOR7": "PD3",
+  "MOTOR8": "PA10",
+  "MOTOR9": "PA8",
+  "MOTOR10": "PG6"
+ },
+ "btt-skr-14": {
+  "X": "P2.2",
+  "Y": "P0.19",
+  "Z": "P0.22",
+  "E0": "P2.13",
+  "E1": "P1.15"
+ },
+ "btt-skr-14-turbo": {
+  "X": "P2.2",
+  "Y": "P0.19",
+  "Z": "P0.22",
+  "E0": "P2.13",
+  "E1": "P1.15"
+ },
+ "btt-skr-2-407": {
+  "X": "PE2",
+  "Y": "PD5",
+  "Z": "PA15",
+  "E0": "PD15",
+  "E1": "PD11"
+ },
+ "btt-skr-2-429": {
+  "X": "PE2",
+  "Y": "PD5",
+  "Z": "PA15",
+  "E0": "PD15",
+  "E1": "PD11"
+ },
+ "btt-skr-3": {
+  "X": "PD4",
+  "Y": "PA15",
+  "Z": "PE2",
+  "E0": "PD15",
+  "E1": "PD11"
+ },
+ "btt-skr-3-ez": {
+  "X": "PD4",
+  "Y": "PA15",
+  "Z": "PE2",
+  "E0": "PD15",
+  "E1": "PD11"
+ },
+ "btt-skr-3-ez-h723": {
+  "X": "PD4",
+  "Y": "PA15",
+  "Z": "PE2",
+  "E0": "PD15",
+  "E1": "PD11"
+ },
+ "btt-skr-3-h723": {
+  "X": "PD4",
+  "Y": "PA15",
+  "Z": "PE2",
+  "E0": "PD15",
+  "E1": "PD11"
+ },
+ "btt-skr-mini-e3-30": {
+  "X": "PB13",
+  "Y": "PB10",
+  "Z": "PB0",
+  "E0": "PB3"
+ },
+ "btt-skr-pro-12": {
+  "X": "PE9",
+  "Y": "PE11",
+  "Z": "PE13",
+  "E0": "PE14",
+  "E1": "PD15",
+  "E2": "PD13"
+ },
+ "btt-skrat-10": {
+  "X": "PF9",
+  "Y": "PD3",
+  "Z": "PA15",
+  "E0": "PC7",
+  "E1": "PB10"
+ },
+ "fysetc-spider": {
+  "X-MOT": "PE11",
+  "Y-MOT": "PD8",
+  "Z-MOT": "PD14",
+  "E0-MOT": "PD5",
+  "E1-MOT": "PE6",
+  "E2-MOT": "PE2",
+  "E3-MOT": "PD12",
+  "E4-MOT": "PE1"
+ },
+ "fysetc-spider-22": {
+  "X-MOT": "PE11",
+  "Y-MOT": "PD8",
+  "Z-MOT": "PD14",
+  "E0-MOT": "PD5",
+  "E1-MOT": "PE6",
+  "E2-MOT": "PE2",
+  "E3-MOT": "PD12",
+  "E4-MOT": "PE1"
+ },
+ "ldo-leviathan-12": {
+  "HV-STEPPER-0": "PB10",
+  "HV-STEPPER-1": "PF15",
+  "STEPPER-0": "PD4",
+  "STEPPER-1": "PC12",
+  "STEPPER-2": "PC9",
+  "STEPPER-3": "PG7",
+  "STEPPER-4": "PD10"
+ },
+ "prusa-buddy": {
+  "X": "PD1",
+  "Y": "PD13",
+  "Z": "PD4",
+  "E0": "PD9"
+ },
+ "prusa-einsy": {
+  "X": "PC0",
+  "Y": "PC1",
+  "Z": "PC2",
+  "E0": "PC3"
+ }
+}

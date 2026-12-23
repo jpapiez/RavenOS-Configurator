@@ -1,0 +1,170 @@
+{
+ "name": "Manta M8P",
+ "manufacturer": "BIGTREETECH",
+ "id": "btt-manta-m8p",
+ "boardImageFileName": "photo.png",
+ "manualLink": "https://github.com/bigtreetech/Manta-M8P/blob/master/V1.0_V1.1/BIGTREETECH%20MANTA%20M8P%20V1.0%26V1.1%20User%20Manual.pdf",
+ "wireDiagramFileName": "wiring.png",
+ "firmwareBinaryName": "firmware-btt-manta-m8p.bin",
+ "compileScript": "compile.sh",
+ "flashScript": "flash.sh",
+ "documentationLink": "https://github.com/bigtreetech/Manta-M8P/tree/master/V1.0_V1.1",
+ "driverCount": 8,
+ "driverVoltages": [
+  24,
+  36,
+  48,
+  56
+ ],
+ "fourPinFanConnectorCount": 3,
+ "hasMcuTempSensor": true,
+ "dfu": {
+  "flashDevice": "0483:df11",
+  "dfuBootImage": "boot.png",
+  "instructions": [
+   "Check that the board has power.",
+   "Hold the BOOT button down.",
+   "Press RESET once.",
+   "Let go of BOOT."
+  ],
+  "hasBoot0Jumper": false
+ },
+ "stepperSPI": {
+  "software": {
+   "sclk": "PA5",
+   "mosi": "PA7",
+   "miso": "PA6"
+  }
+ },
+ "motorSlots": {
+  "MOTOR0": {
+   "title": "MOTOR 0",
+   "label": "BTT-1",
+   "was": "MOTOR1",
+   "enable_pin": "PC11",
+   "step_pin": "PE2",
+   "dir_pin": "PB4",
+   "uart_pin": "PC10",
+   "cs_pin": "PC10",
+   "diag_pin": "PF3",
+   "endstop_pin": "PF3",
+   "spi_software_mosi_pin": "PA7",
+   "spi_software_miso_pin": "PA6",
+   "spi_software_sclk_pin": "PA5"
+  },
+  "MOTOR1": {
+   "title": "MOTOR 1",
+   "label": "BTT-2",
+   "was": "MOTOR2",
+   "enable_pin": "PB3",
+   "step_pin": "PF12",
+   "dir_pin": "PF11",
+   "uart_pin": "PF13",
+   "cs_pin": "PF13",
+   "diag_pin": "PF4",
+   "endstop_pin": "PF4",
+   "spi_software_mosi_pin": "PA7",
+   "spi_software_miso_pin": "PA6",
+   "spi_software_sclk_pin": "PA5"
+  },
+  "MOTOR2": {
+   "title": "MOTOR 2",
+   "label": "BTT-3",
+   "was": "MOTOR3",
+   "enable_pin": "PF10",
+   "step_pin": "PD7",
+   "dir_pin": "PD6",
+   "uart_pin": "PF9",
+   "cs_pin": "PF9",
+   "diag_pin": "PF5",
+   "endstop_pin": "PF5",
+   "spi_software_mosi_pin": "PA7",
+   "spi_software_miso_pin": "PA6",
+   "spi_software_sclk_pin": "PA5"
+  },
+  "MOTOR3": {
+   "title": "MOTOR 3",
+   "label": "BTT-4",
+   "was": "MOTOR4",
+   "enable_pin": "PD5",
+   "step_pin": "PD3",
+   "dir_pin": "PD2",
+   "uart_pin": "PD4",
+   "cs_pin": "PD4",
+   "diag_pin": "PC0",
+   "endstop_pin": "PC0",
+   "spi_software_mosi_pin": "PA7",
+   "spi_software_miso_pin": "PA6",
+   "spi_software_sclk_pin": "PA5"
+  },
+  "MOTOR4": {
+   "title": "MOTOR 4",
+   "label": "BTT-5",
+   "was": "MOTOR5",
+   "enable_pin": "PD1",
+   "step_pin": "PC9",
+   "dir_pin": "PC8",
+   "uart_pin": "PD0",
+   "cs_pin": "PD0",
+   "diag_pin": "PC1",
+   "endstop_pin": "PC1",
+   "spi_software_mosi_pin": "PA7",
+   "spi_software_miso_pin": "PA6",
+   "spi_software_sclk_pin": "PA5"
+  },
+  "MOTOR5": {
+   "title": "MOTOR 5",
+   "label": "BTT-6",
+   "was": "MOTOR6",
+   "enable_pin": "PA15",
+   "step_pin": "PA10",
+   "dir_pin": "PD15",
+   "uart_pin": "PF8",
+   "cs_pin": "PF8",
+   "diag_pin": "PC2",
+   "endstop_pin": "PC2",
+   "spi_software_mosi_pin": "PA7",
+   "spi_software_miso_pin": "PA6",
+   "spi_software_sclk_pin": "PA5"
+  },
+  "MOTOR6": {
+   "title": "MOTOR 6",
+   "label": "BTT-7",
+   "was": "MOTOR7",
+   "enable_pin": "PD14",
+   "step_pin": "PD12",
+   "dir_pin": "PD11",
+   "uart_pin": "PD13",
+   "cs_pin": "PD13",
+   "spi_software_mosi_pin": "PA7",
+   "spi_software_miso_pin": "PA6",
+   "spi_software_sclk_pin": "PA5"
+  },
+  "MOTOR7": {
+   "title": "MOTOR 7",
+   "label": "BTT-8",
+   "was": "MOTOR8",
+   "enable_pin": "PD9",
+   "step_pin": "PD10",
+   "dir_pin": "PD8",
+   "uart_pin": "PC7",
+   "cs_pin": "PC7",
+   "spi_software_mosi_pin": "PA7",
+   "spi_software_miso_pin": "PA6",
+   "spi_software_sclk_pin": "PA5"
+  }
+ },
+ "ADXL345SPI": {
+  "cs_pin": "PB15",
+  "software": {
+   "sclk": "PA5",
+   "mosi": "PA7",
+   "miso": "PA6"
+  }
+ },
+ "raven": {
+  "library": true,
+  "source": "https://github.com/bigtreetech/Manta-M8P/tree/master/V1.0_V1.1",
+  "profiled": "2026-12-19"
+ }
+}

@@ -1,0 +1,17 @@
+{
+ "id": "CPAP-BLOWER",
+ "title": "CPAP BLOWER",
+ "use": "part",
+ "fan": {
+  "maxPower": 0.8,
+  "cycleTime": 0.005,
+  "hardwarePwm": false,
+  "kickStartTime": 0.1,
+  "offBelow": 0.1,
+  "shutdownSpeed": 0
+ },
+ "raven": {
+  "library": true,
+  "profiled": "2026-12-14"
+ }
+}

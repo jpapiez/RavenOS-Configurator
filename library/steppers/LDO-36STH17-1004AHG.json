@@ -1,0 +1,12 @@
+{
+ "id": "LDO-36STH17-1004AHG",
+ "title": "LDO-36STH17-1004AHG",
+ "maxPeakCurrent": 1,
+ "steps": 200,
+ "presets": [],
+ "raven": {
+  "library": true,
+  "source": "https://www.fabreeko.com/products/copy-of-ldo-36mm-stepper-with-8-tooth-gear-ldo-36sth17-1004ahg8t",
+  "profiled": "2026-12-19"
+ }
+}

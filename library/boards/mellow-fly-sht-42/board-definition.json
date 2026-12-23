@@ -1,0 +1,42 @@
+{
+ "name": "FLY-SHT42",
+ "manufacturer": "Mellow",
+ "id": "mellow-fly-sht-42",
+ "boardImageFileName": "photo.png",
+ "manualLink": "https://mellow.klipper.cn/en/docs/category/fly-sht3642/",
+ "wireDiagramFileName": "wiring.png",
+ "firmwareBinaryName": "firmware-mellow-fly-sht-42.bin",
+ "compileScript": "compile.sh",
+ "flashScript": "flash.sh",
+ "flashInstructions": "Take the BOOT0 jumper off after the first flash.",
+ "documentationLink": "https://mellow.klipper.cn/en/docs/category/fly-sht3642",
+ "driverCount": 1,
+ "hasMcuTempSensor": true,
+ "thermistorPullup": 2200,
+ "isToolboard": true,
+ "dfu": {
+  "flashDevice": "0483:df11",
+  "dfuBootImage": "boot.png",
+  "instructions": [
+   "Fit the jumper where the picture shows it.",
+   "Plug the board into the Pi with a USB cable.",
+   "Check that the board has power.",
+   "Was the board already on when you fitted the jumper? Press its BOOT button once."
+  ],
+  "hasBoot0Jumper": true
+ },
+ "integratedDrivers": {
+  "extruder": "MELLOW-FLY-TMC2209"
+ },
+ "ADXL345SPI": {
+  "cs_pin": "PA4",
+  "hardware": {
+   "bus": "spi1"
+  }
+ },
+ "raven": {
+  "library": true,
+  "source": "https://mellow.klipper.cn/en/docs/category/fly-sht3642",
+  "profiled": "2026-12-19"
+ }
+}
