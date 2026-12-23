@@ -18,6 +18,7 @@ import { autosaveBlock, writeTopPrinterCfg } from './config-top.js';
 import { BRUSH_HEAD_OLD, CHAMBER_HEAD_OLD, brushTemplate, freshLayout, chamberTemplate, cpapLive, cpapTemplate, hasCpapPins, updateCpap, blockRegion, type CpapPin, dropSensorPins, ledTemplate, mergeBase, mergeBlock, printChoices, pullBlockLines, type BlockNote, type BlockSection } from './printer-block.js';
 import { dropGoneParts } from './gone-parts.js';
 import { parseCfg } from './klipper-cfg.js';
+import { buildChecks, type BuildCheck } from './build-check.js';
 import { printerFrame } from './printer-frames.js';
 import { BEACON_REMINDER, HEATER, heatersWithControl, isOldPidReminder, pidHint, startOptions, withReminders } from './heater-start.js';
 import type { HwState } from './hardware.js';
@@ -564,6 +565,8 @@ export interface RavenSaveState {
   ownIncludes: string[];
   /** Q345: YOUR PRINTER lines where "Use Configurator's" was pressed (section/key). */
   useOurs?: string[];
+  /** Build checks confirmed in the Summary (checksKey of what was shown); the save refuses without a match. */
+  confirmed?: string;
 }
 
 /** The USB devices on the Pi now (by-id paths), from Moonraker. */
@@ -583,11 +586,12 @@ export async function planRavenSave(
   s: RavenSaveState,
   /** The Pi's motor_database.cfg as just read (or the PC's last copy); null = Klipper's defaults for every motor. */
   motorDb: string | null = null,
-): Promise<{ rows: ConfigFile[]; missing: string[]; editable: boolean; blockNotes: BlockNote[] }> {
+): Promise<{ rows: ConfigFile[]; missing: string[]; editable: boolean; blockNotes: BlockNote[]; checks: BuildCheck[] }> {
   const [serials, mem, ravenosOnDisk, topOnDisk] = await Promise.all([piSerials(mr), readMemory(mr), readConfigText(mr, RAVENOS_CFG), readConfigText(mr, 'printer.cfg')]);
   const autotune = motorDb ? parseMotorDb(motorDb) : null;
   const gen = ravenFiles({ files, printer: s.printer, hw: s.hw, motors: s.motors, main: s.main, toolboards: s.toolboards, ...(s.extras?.length ? { extras: s.extras } : {}), serials, canInterface: s.canInterface, editable: mem.editable, autotune }, topOnDisk, s.ownIncludes, { lastTop: mem.lastSaved['printer.cfg'] ?? null, useOurs: s.useOurs ?? [] });
-  return { rows: reviewFiles({ ravenos: gen.ravenos.text, top: gen.top.text, topBase: gen.top.base }, { ravenos: ravenosOnDisk, top: topOnDisk }, mem), missing: gen.ravenos.missing, editable: mem.editable, blockNotes: gen.notes };
+  const checks = buildChecks(files, s, [gen.ravenos.text, gen.top.text]);
+  return { rows: reviewFiles({ ravenos: gen.ravenos.text, top: gen.top.text, topBase: gen.top.base }, { ravenos: ravenosOnDisk, top: topOnDisk }, mem), missing: gen.ravenos.missing, editable: mem.editable, blockNotes: gen.notes, checks };
 }
 
 /** "Make editable" for RavenOS.cfg: kept in the same memory as the merge base. */

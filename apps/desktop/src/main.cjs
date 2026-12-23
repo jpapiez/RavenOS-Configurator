@@ -674,7 +674,8 @@ const ravenStateOk = (st) =>
   Array.isArray(st.motors) && st.motors.length <= 16 && st.main && idOk(st.main.id) && Array.isArray(st.toolboards) && st.toolboards.length <= 2 &&
   Array.isArray(st.ownIncludes) && JSON.stringify(st).length < 200000 &&
   // Q345 "Use Configurator's": section/key of printer.cfg's YOUR PRINTER lines
-  (st.useOurs === undefined || (Array.isArray(st.useOurs) && st.useOurs.length <= 200 && st.useOurs.every((x) => typeof x === 'string' && /^[\w .-]{1,80}\/\w{1,80}$/.test(x))));
+  (st.useOurs === undefined || (Array.isArray(st.useOurs) && st.useOurs.length <= 200 && st.useOurs.every((x) => typeof x === 'string' && /^[\w .-]{1,80}\/\w{1,80}$/.test(x)))) &&
+  (st.confirmed === undefined || typeof st.confirmed === 'string');
 /** Summary: the review rows (compare only) and what's missing (boards not found → the save is blocked). */
 ipcMain.handle('raven-files', async (e, address, st) => {
   if (!ravenStateOk(st)) throw new Error('Bad configuration.');
@@ -689,6 +690,9 @@ ipcMain.handle('raven-save', async (e, address, st, overwriteFiles, skipFiles, m
   // The motor names are checked against the Pi's own list again right before writing (Klipper refuses unknown ones).
   const plan = await core.planRavenSave(mr, await libraryData.files(), st, (await autotuneMotors(checkedHost(address), e.sender))?.text ?? null);
   if (plan.missing.length) throw new Error(`Not saved: ${plan.missing.join('; ')}.`);
+  // Build checks (2026-12-23): nothing that can move or heat the printer is written before you confirmed these files' checks.
+  const unconfirmed = core.unconfirmed(plan.checks, st.confirmed);
+  if (unconfirmed) throw new Error(unconfirmed);
   const written = await core.writeRavenFiles(mr, plan.rows, { overwriteFiles: overwriteFiles ?? [], skipFiles: skipFiles ?? [], mergedFiles: mergedFiles ?? [] }, plan.editable, new Date(), { backups: backups !== false });
   // Mainsail's sidebar: our VAOC page on an IDEX with a VAOC (hardware decides); a failure here never fails the save
   const vaoc = st.hw.heads.length > 1 && !!st.hw.toolheadAlignmentSystem;

@@ -45,6 +45,7 @@ export * from './config-hardware.js';
 export * from './config-top.js';
 export * from './heater-start.js';
 export * from './config-save.js';
+export * from './build-check.js';
 export * from './printer-block.js';
 export * from './flasher.js';
 export * from './driver-profiles.js';

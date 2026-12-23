@@ -76,6 +76,8 @@ import {
   type AutotuneDb,
   linkedAddons,
   type BlockNote,
+  type BuildCheck,
+  checksKey,
   type OwnCheck,
 } from '@r3dtech/core';
 import type { Connected } from './FirstBoot';
@@ -250,6 +252,9 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
   const [boardsMissing, setBoardsMissing] = useState<string[]>([]);
   /** Q345: printer.cfg's YOUR PRINTER notes from the last plan, and the lines where "Use Configurator's" was pressed. */
   const [blockNotes, setBlockNotes] = useState<BlockNote[]>([]);
+  // Build checks (2026-12-23): what the files say about sockets, Z drive, probe and heaters; ticked per check, for these exact checks.
+  const [checks, setChecks] = useState<BuildCheck[] | null>(null);
+  const [ticked, setTicked] = useState<{ key: string; ids: string[] }>({ key: '', ids: [] });
   const [useOurs, setUseOurs] = useState<string[]>([]);
   // Q348: your files on the printer the save leaves alone, and the ones you set to "Use Configurator's".
   const [own, setOwn] = useState<OwnCheck>({ notes: [], states: {} });
@@ -527,6 +532,7 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
   const loadFiles = () => {
     if (!pi || !ravenState) return;
     setFiles('loading');
+    setChecks(null);
     const n = ++filesReq.current; // only the newest answer counts (the config changes while motors and lists arrive)
     host.pi.ravenFiles(pi.address, ravenState).then(
       (r) => {
@@ -534,6 +540,7 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
         setFiles(r.rows);
         setBoardsMissing(r.missing);
         setBlockNotes(r.blockNotes ?? []);
+        setChecks(r.checks ?? null);
         setRavenEditable(r.editable);
       },
       (e: unknown) => n === filesReq.current && setFiles({ error: errorText(e instanceof Error ? e.message : String(e)) }),
@@ -595,6 +602,9 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
       );
     }, 30000);
   };
+  const checksNow = checks ? checksKey(checks) : '';
+  const tickedIds = ticked.key === checksNow ? ticked.ids : [];
+  const confirmed = checks && checks.every((c) => tickedIds.includes(c.id)) ? checksNow : undefined;
   const runSave = async () => {
     if (!pi || !ravenState) return;
     const fail = (stage: number, e: unknown, backup?: string) =>
@@ -612,7 +622,7 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
     let results;
     try {
       const L = saveLists(Array.isArray(files) ? files : [], fileOw, fileIg, merged);
-      results = await host.pi.ravenSave(pi.address, ravenState, L.overwriteFiles, L.skipFiles, L.mergedFiles, !newInstall);
+      results = await host.pi.ravenSave(pi.address, { ...ravenState, ...(confirmed ? { confirmed } : {}) }, L.overwriteFiles, L.skipFiles, L.mergedFiles, !newInstall);
     } catch (e) {
       return fail(1, e, backup);
     }
@@ -990,6 +1000,9 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
               canEditable
               onEditable={(v) => void switchEditable(v)}
               blockNotes={blockNotes}
+              checks={checks}
+              ticked={tickedIds}
+              onTick={(id, on) => setTicked({ key: checksNow, ids: on ? [...tickedIds.filter((x) => x !== id), id] : tickedIds.filter((x) => x !== id) })}
               onUseOurs={(id) => setUseOurs((u) => (u.includes(id) ? u : [...u, id]))}
               ownNotes={own.notes.filter((x) => !ownUseOurs.includes(x.path))}
               // A13: "Use Configurator's" on a file you changed on the printer = it gets written after all

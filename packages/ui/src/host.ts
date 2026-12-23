@@ -20,6 +20,8 @@ import {
   type MainsailRestoreResult,
   type RavenSaveState,
   type BlockNote,
+  type BuildCheck,
+  buildChecks,
   type RavenWriteResult,
   SAMPLE_MANIFEST,
   applyUpstreamVersions,
@@ -193,7 +195,7 @@ export interface PiAccess {
   /** Driver tuning (Q152 = 1): TMC Autotune's motor list from the printer, its GitHub or this PC's last copy; null = never read. */
   autotuneMotors(address: string): Promise<AutotuneList | null>;
   /** T6 step 7: our save. The review rows for RavenOS.cfg + printer.cfg (compare only), boards not found, the "Make editable" switch. */
-  ravenFiles(address: string, st: RavenSaveState): Promise<{ rows: ConfigFile[]; missing: string[]; editable: boolean; blockNotes?: BlockNote[] }>;
+  ravenFiles(address: string, st: RavenSaveState): Promise<{ rows: ConfigFile[]; missing: string[]; editable: boolean; blockNotes?: BlockNote[]; checks?: BuildCheck[] }>;
   /** Back up next to each file and write; allowed while printing. */
   ravenSave(address: string, st: RavenSaveState, overwriteFiles: string[], skipFiles: string[], mergedFiles?: MergedFile[], backups?: boolean): Promise<RavenWriteResult[]>;
   ravenSetEditable(address: string, editable: boolean): Promise<boolean>;
@@ -514,7 +516,7 @@ export interface DesktopBridge {
   ownCheck(address: string, addons: AddonState): Promise<OwnCheck>;
   mainsailInfo(address: string): Promise<MainsailPrinterInfo>;
   mainsailRestore(address: string, ui: MainsailUi): Promise<MainsailRestoreResult>;
-  ravenFiles(address: string, st: RavenSaveState): Promise<{ rows: unknown; missing: string[]; editable: boolean; blockNotes?: BlockNote[] }>;
+  ravenFiles(address: string, st: RavenSaveState): Promise<{ rows: unknown; missing: string[]; editable: boolean; blockNotes?: BlockNote[]; checks?: BuildCheck[] }>;
   piAutotuneMotors(address: string): Promise<AutotuneList | null>;
   ravenSave(address: string, st: RavenSaveState, overwriteFiles: string[], skipFiles: string[], mergedFiles?: MergedFile[], backups?: boolean): Promise<RavenWriteResult[]>;
   ravenSetEditable(address: string, editable: boolean): Promise<boolean>;
@@ -1251,11 +1253,13 @@ function simulatedPi(): PiAccess {
       return { text: SAMPLE_AUTOTUNE_DB, from: q === 'copy' ? 'copy' : 'printer' };
     },
     // T6 step 7 (preview): the sample rows (?edit=on|edited = "Make editable" on, and you changed RavenOS.cfg).
-    async ravenFiles() {
+    async ravenFiles(_a, st) {
       await wait(500);
       const fresh = new URLSearchParams(window.location.search).get('files') === 'fresh';
       const rows = configFilesFrom(SAMPLE_FILES(fresh, previewEditable.on, new URLSearchParams(window.location.search).get('edit') === 'edited'));
-      return { rows, missing: new URLSearchParams(window.location.search).get('missing') === '1' ? ['the Beacon isn’t on the Pi’s USB (plug it in, then scan again)'] : [], editable: previewEditable.on };
+      const text = (n: string) => rows.find((r) => r.fileName === n)?.newContent;
+      const checks = buildChecks({}, st, [text('RavenOS.cfg'), text('printer.cfg')]);
+      return { rows, missing: new URLSearchParams(window.location.search).get('missing') === '1' ? ['the Beacon isn’t on the Pi’s USB (plug it in, then scan again)'] : [], editable: previewEditable.on, checks };
     },
     async ravenSave(_a, _st, _ow, ig, mg) {
       await wait(1500);

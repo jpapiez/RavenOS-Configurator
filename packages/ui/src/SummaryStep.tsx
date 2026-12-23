@@ -49,6 +49,7 @@ import {
   noteId,
   fanTitle,
   macroNameOk,
+  type BuildCheck,
 } from '@r3dtech/core';
 
 /**
@@ -126,6 +127,10 @@ export interface SummaryProps {
   /** Q345 / Q344: printer.cfg's YOUR PRINTER lines you changed, removed or that moved there; "Use Configurator's" per line. */
   blockNotes?: BlockNote[];
   onUseOurs?(id: string): void;
+  /** Build checks of the files about to be written (null = not read yet); the save needs every one ticked. */
+  checks?: BuildCheck[] | null;
+  ticked?: string[];
+  onTick?(id: string, on: boolean): void;
   /** Q348: your files on the printer the save leaves alone; "Use Configurator's" per file. */
   ownNotes?: OwnNote[];
   /** A13: each file of yours against the printer's copy; empty until read. */
@@ -292,7 +297,11 @@ export function SummaryStep(p: SummaryProps) {
   const rows = files.map((f) => ({ f, r: fileRow(f, p.ow.includes(f.fileName), p.ig.includes(f.fileName), p.merged[f.fileName] !== undefined) }));
   const [mergeOpen, setMergeOpen] = useState<string | null>(() => new URLSearchParams(window.location.search).get('merge'));
   const own = ownFiles(addons);
-  const block = Array.isArray(p.files) ? saveBlock(I, rows.map((x) => x.r)) : 'Reading the files from the Pi first';
+  const unticked = p.checks ? p.checks.filter((c) => !p.ticked?.includes(c.id)).length : 0;
+  const block = !Array.isArray(p.files)
+    ? 'Reading the files from the Pi first'
+    : (saveBlock(I, rows.map((x) => x.r)) ??
+      (p.checks === null ? 'Reading the build checks first' : unticked ? `Confirm the  build check first (Check your build)` : null));
   const errs = issueCount(I, 'error');
   const warns = issueCount(I, 'warning');
   const need = rows.some((x) => x.r.needsDecision);
@@ -864,6 +873,30 @@ export function SummaryStep(p: SummaryProps) {
       {motion}
       {mmu}
       {extras}
+
+      {p.checks && p.save.state !== 'saved' && (
+        <>
+          <h3 className="ch3">Check your build</h3>
+          <div className="hint" style={{ margin: '0 0 .5rem' }}>
+            What the files about to be written say about the parts that move and heat. Check each against your printer and tick it; nothing is written until all are ticked. Change anything and they need ticking again.
+          </div>
+          {p.checks.map((c) => (
+            <div key={c.id} className="panel" style={{ marginBottom: '.5rem' }}>
+              <label style={{ display: 'flex', gap: '.5rem', alignItems: 'flex-start', cursor: 'pointer' }}>
+                <input type="checkbox" checked={!!p.ticked?.includes(c.id)} disabled={!editing} onChange={(e) => p.onTick?.(c.id, e.target.checked)} />
+                <span>
+                  <b>{c.title}</b>: {c.ask}
+                </span>
+              </label>
+              <ul className="mono" style={{ margin: '.35rem 0 0', paddingLeft: '1.6rem' }}>
+                {c.lines.map((l, n) => (
+                  <li key={n}>{l}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </>
+      )}
 
       <h3 className="ch3">Configuration Files</h3>
       <div className="hint" style={{ margin: '0 0 .5rem' }}>
