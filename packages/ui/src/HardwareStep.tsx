@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later · Copyright (C) 2026 ECOM Extensions Pty Ltd
 import { useState } from 'react';
-import { applyPerformance, motorTuning, type AutotuneDb, type Motor, type MotionBoard } from '@r3dtech/core';
+import { applyPerformance, motorTuning, type AutotuneDb, type Motor, type MotionBoard, type ZDrive } from '@r3dtech/core';
 import { MotorsPanel } from './MotorsPanel';
 import { boardOf, needsBoard, FAN_CHOICE_PREFIX, FAN_HELP_LIBRARY, FAN_HELP_PLAIN, FAN_HINT, cpapNotice, cpapPinFrom, withFourPin, type FanField, FILAMENT_SENSORS, ORBITER_ON_TOOLHEAD, partsOf, SENSORLESS_TUNE, sensorlessWhy, withSensorless, sensorWired, setHeadField, setPrinterField, type HeadField, type HwBoard, type HwPart, type HwLists, type HwOption, type HwRef, type HwState, type PrinterField } from '@r3dtech/core';
 import { Help } from './Help';
@@ -32,6 +32,8 @@ export interface HwProps {
   /** Boards with motor slots: [0] main board, then extra main boards. */
   motionBoards: MotionBoard[];
   onMotors(m: Motor[]): void;
+  /** The printer's Z-drive options for this build (none = it has no choice). */
+  zDrives?: ZDrive[];
   /** TMC Autotune's motor list (design-motor-tuning): null = couldn't be read, 'loading' = reading. */
   autotune: AutotuneDb | null | 'loading';
   autotuneFrom?: 'printer' | 'github' | 'copy';
@@ -368,6 +370,26 @@ export function HardwareStep(props: HwProps) {
           </span>
         </div>
         <div className="rcs one">
+          {!!props.zDrives?.length && (
+            <div className="fld">
+              <span className="fl">
+                <span>
+                  Z drive
+                  <span data-tip="Sets every Z motor’s rotation distance (the build checks show it before anything is saved). A wrong one moves Z too far or not far enough."> ⓘ</span>
+                </span>
+              </span>
+              <span className="fsel">
+                <Select value={s.zDrive ?? ''} onChange={(e) => e.target.value && pr('zDrive', e.target.value)} aria-label="Z drive">
+                  {!props.zDrives.some((d) => d.id === s.zDrive) && <option value="">Pick your Z drive</option>}
+                  {props.zDrives.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.title}
+                    </option>
+                  ))}
+                </Select>
+              </span>
+            </div>
+          )}
           <Tog
             label="Performance mode"
             help="motion.performance"

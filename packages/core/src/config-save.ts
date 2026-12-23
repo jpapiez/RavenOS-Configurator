@@ -18,6 +18,7 @@ import { autosaveBlock, writeTopPrinterCfg } from './config-top.js';
 import { BRUSH_HEAD_OLD, CHAMBER_HEAD_OLD, brushTemplate, freshLayout, chamberTemplate, cpapLive, cpapTemplate, hasCpapPins, updateCpap, blockRegion, type CpapPin, dropSensorPins, ledTemplate, mergeBase, mergeBlock, printChoices, pullBlockLines, type BlockNote, type BlockSection } from './printer-block.js';
 import { dropGoneParts } from './gone-parts.js';
 import { parseCfg } from './klipper-cfg.js';
+import { withZDrive, zDriveOf } from './z-drive.js';
 import { lastIncludes, planOwnFiles, withOwnIncludes, type OwnPlan } from './own-files.js';
 import type { AddonState } from './addons.js';
 import { buildChecks, type BuildCheck } from './build-check.js';
@@ -168,6 +169,8 @@ export function writeRavenOsCfg(x: RavenConfigInput): WrittenFile & { missing: s
   }
   // With a board missing the file is still built (for the review); the save is blocked by `missing`.
   const link = (l: BoardLink | null | undefined): BoardLink => l ?? { serial: '/dev/serial/by-id/NOT-FOUND' };
+  // The printer's Z-drive option sets every Z motor's rotation distance (and microsteps, where its maker gives them).
+  const zd = zDriveOf(x.files, x.printer, x.hw.zDrive);
   const motors: PrinterMotor[] = x.motors.map((m) => {
     // Checked against the Pi's own list right here: Klipper refuses a motor name its list doesn't have.
     const t = motorTuning(m, x.autotune);
@@ -179,7 +182,7 @@ export function writeRavenOsCfg(x: RavenConfigInput): WrittenFile & { missing: s
       stepper: m.stepper,
       voltage: m.voltage,
       current: m.current,
-      base: m.base,
+      base: withZDrive(m.axis, m.base, zd),
       ...(t.kind === 'autotune' ? { autotune: { motor: t.motor.name, goal: t.goal, ...(t.motor.own ? { constants: t.motor.own } : {}) } } : {}),
       ...(t.kind === 'fixed' ? { registers: t.registers } : {}),
       ...(steps ? { fullSteps: steps } : {}),

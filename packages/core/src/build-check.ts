@@ -9,6 +9,8 @@
 import { parseCfg, parseAliases, type CfgSection } from './klipper-cfg.js';
 import { splitSlot, TOOLBOARD } from './motion.js';
 import { extraMcuNames } from './config-writer.js';
+import { zDriveLine, zDriveOf } from './z-drive.js';
+import type { ZDrive } from './library-parts.js';
 import { mmuKind, type AddonState } from './addons.js';
 
 export type BuildCheckId = 'sockets' | 'zdrive' | 'probe' | 'heaters';
@@ -20,15 +22,19 @@ export interface BuildCheck {
   lines: string[];
   /** Included files that couldn't be read: the save refuses (a value there could change these lines). */
   unread?: string[];
+  /** Values that contradict a choice you made (e.g. a Z stepper whose distance isn't the picked Z drive's): the save refuses. */
+  wrong?: string[];
 }
 
 /** The parts of the save state the checks read (RavenSaveState has them). */
 export interface BuildCheckState {
+  /** The printer and build, for its Z-drive option (missing: no Z-drive line). */
+  printer?: { id: string; size: string };
   main: { id: string };
   extras?: { id: string }[];
   toolboards?: ({ id: string } | null)[];
   motors: { axis: string; title: string; slot: string | null }[];
-  hw: { heads: { hotend?: string; thermistor?: string }[]; picked?: string[] };
+  hw: { heads: { hotend?: string; thermistor?: string }[]; picked?: string[]; zDrive?: string };
 }
 
 const PROBES = /^(probe|bltouch|beacon|cartographer|scanner|smart_effector|dockable_probe|raven_dock_probe|probe_eddy_current\b.*)$/;
@@ -36,6 +42,22 @@ const PROBE_PINS = ['pin', 'sensor_pin', 'control_pin'];
 const PROBE_OPTS = ['serial', 'canbus_uuid', 'x_offset', 'y_offset', 'z_offset'];
 const HEATER_PINS = ['heater_pin', 'sensor_pin'];
 const HEATER_OPTS = ['sensor_type', 'pullup_resistor', 'max_temp'];
+
+/** rotation_distance over the gear_ratio stages ("64:16", "57:11, 2:1", "9e0:1" as Klipper's float parser reads them), or null when either can't be read. */
+function effectiveDistance(rd: string | undefined, gear: string | undefined): number | null {
+  const num = (v: string | undefined) => (v !== undefined && v.trim() !== '' ? Number(v.trim()) : NaN);
+  const d = num(rd);
+  if (!Number.isFinite(d) || d <= 0) return null;
+  let ratio = 1;
+  for (const stage of (gear ?? '').split(',').map((g) => g.trim()).filter(Boolean)) {
+    const parts = stage.split(':');
+    const [a, b] = parts.map(num);
+    if (parts.length !== 2 || !Number.isFinite(a) || !Number.isFinite(b) || a! <= 0 || b! <= 0) return null;
+    ratio *= a! / b!;
+  }
+  const eff = d / ratio;
+  return Number.isFinite(eff) && eff > 0 ? eff : null;
+}
 
 const sectionOf = (axis: string) => (axis === 'extruder' || /^extruder\d+$/.test(axis) || axis === 'dual_carriage' ? axis : `stepper_${axis}`);
 
@@ -126,6 +148,29 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
   const zdrive = secs
     .filter((s) => /^stepper_z\d*$/.test(s.name))
     .map((s) => `[${s.name}] ${opts(s, [], ['rotation_distance', 'gear_ratio', 'full_steps_per_rotation', 'microsteps']).join(' · ') || 'no rotation_distance'}`);
+  // Which of the printer's Z drives this is, with its maker's own way of writing it (e.g. 40 with gear_ratio 9:1).
+  let drive: ZDrive | null = null;
+  try {
+    drive = st.printer ? zDriveOf(files, st.printer, st.hw.zDrive) : null;
+  } catch {
+    drive = null; // a pick this build doesn't have: the generator already refused it
+  }
+  // Each Z motor's distance per motor turn as Klipper reads it (rotation_distance over its gear_ratio stages) must be
+  // the drive's: a kept gear_ratio next to the drive's effective rotation_distance applies the reduction twice.
+  const wrongZ: string[] = [];
+  if (drive) {
+    zdrive.unshift(zDriveLine(drive));
+    for (const s of secs.filter((s) => /^stepper_z\d*$/.test(s.name))) {
+      const eff = effectiveDistance(s.options.rotation_distance, s.options.gear_ratio);
+      if (eff !== null && Math.abs(eff - drive.rotationDistance) <= drive.rotationDistance * 0.005) continue;
+      const line =
+        eff === null
+          ? `[${s.name}] rotation_distance/gear_ratio can’t be read as a distance per motor turn; the ${drive.title} Z drive moves ${+drive.rotationDistance.toFixed(4)} mm. Fix them in your config, or pick the Z drive you have in Hardware.`
+          : `[${s.name}] moves ${+eff.toFixed(4)} mm per motor turn; the ${drive.title} Z drive moves ${+drive.rotationDistance.toFixed(4)} mm. Fix rotation_distance/gear_ratio in your config (a kept gear_ratio with this drive's rotation_distance counts the gearing twice), or pick the Z drive you have in Hardware.`;
+      zdrive.push(`Wrong: ${line}`);
+      wrongZ.push(line);
+    }
+  }
 
   const probe: string[] = [];
   const zEnd = by.get('stepper_z')?.options.endstop_pin;
@@ -160,6 +205,7 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
     {
       id: 'zdrive',
       ...unread,
+      ...(wrongZ.length ? { wrong: wrongZ } : {}),
       title: 'Z drive',
       ask: 'These match your lead screws or Z belts and gears (e.g. rotation_distance 8 for TR8x8, 4 for TR8x4; gear_ratio for a geared Z).',
       lines: [...(zdrive.length ? zdrive : ['No Z stepper in the config']), ...caveat],
@@ -194,6 +240,8 @@ export function unconfirmed(checks: BuildCheck[], confirmed: string | undefined,
   if (heads.length) return `Not saved: pick the hotend for ${heads.map((i) => `T${i}`).join(' and ')} in Hardware (or confirm the default one in the Summary).`;
   const unread = [...new Set(checks.flatMap((c) => c.unread ?? []))];
   if (unread.length) return `Not saved: ${unread.join(', ')} couldn’t be read, and printer.cfg includes it. A setting there could change what the build checks show. Make it readable on the printer (or take the include out), then check again.`;
+  const wrong = checks.flatMap((c) => c.wrong ?? []);
+  if (wrong.length) return `Not saved: ${wrong.join(' ')}`;
   if (confirmed === checksKey(checks)) return null;
   return confirmed
     ? 'Not saved: the build checks changed since you confirmed them. Check them again in the Summary.'
