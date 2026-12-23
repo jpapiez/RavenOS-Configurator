@@ -263,6 +263,9 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
   const [merged, setMerged] = useState<Record<string, string>>({});
   const [fileIg, setFileIg] = useState<string[]>([]);
   const [save, setSave] = useState<SaveState>({ state: 'edit', stage: 0 });
+  // "Install the add-ons first" (see provisionAddons).
+  const [provision, setProvision] = useState<{ state: 'running' | 'done' | 'failed'; rows: AddonRow[]; error?: string } | null>(null);
+  const provisioned = useRef(false); // something got installed: Klipper restarts after the save even if the save's own run finds it there
   // Edit on a Summary section: remember it, so that step shows "Back to Summary" (user 2026-12-06: no walking all steps again).
   const [fromSummary, setFromSummary] = useState(false);
   // Furthest inner step reached: the side list keeps its ticks after jumping back.
@@ -639,6 +642,43 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
   const checksNow = checks ? checksKey(checks) : '';
   const tickedIds = ticked.key === checksNow ? ticked.ids : [];
   const confirmed = checks && checks.every((c) => tickedIds.includes(c.id)) ? checksNow : undefined;
+  /**
+   * The add-ons the hardware needs, installed one after the other (ravenos-addon.sh; GitHub-linked ones the same way):
+   * their files only. The installer never edits printer.cfg and keeps a config folder that's there, so nothing includes
+   * them before the config is written, and Klipper isn't restarted. `failed`: the add-on that stopped it, and why.
+   */
+  const installAddons = async (address: string, show: (rows: AddonRow[]) => void): Promise<{ rows: AddonRow[]; changed: boolean; failed?: string }> => {
+    const plugins = willInstall(addons, (hw?.heads ?? []).map((h) => h.probe), motorDrivers);
+    let rows: AddonRow[] = plugins.map((x) => ({ name: x.name, state: 'waiting' }));
+    show(rows);
+    let changed = false;
+    for (const [n, x] of plugins.entries()) {
+      const set = (patch: Partial<AddonRow>) => {
+        rows = rows.map((r, i) => (i === n ? { ...r, ...patch } : r));
+        show(rows);
+      };
+      set({ state: 'installing' });
+      try {
+        const r = x.piId ? await host.pi.installAddon(address, x.piId, (line) => set({ line })) : await host.pi.installLinked(address, x.repo, (line) => set({ line }));
+        set({ state: r, line: undefined });
+        if (r === 'installed') changed = true;
+      } catch (e) {
+        set({ state: 'failed', line: undefined });
+        return { rows, changed, failed: `${x.name}: ${e instanceof Error ? e.message : String(e)}` };
+      }
+    }
+    return { rows, changed };
+  };
+  // "Install the add-ons first" (a first install: a unit's config comes with its add-on, and the build checks need to
+  // read it). Then the checks are read again; the save still needs every one confirmed.
+  const provisionAddons = async () => {
+    if (!pi) return;
+    setProvision({ state: 'running', rows: [] });
+    const r = await installAddons(pi.address, (rows) => setProvision((p) => ({ state: p?.state ?? 'running', rows })));
+    if (r.changed) provisioned.current = true;
+    setProvision({ state: r.failed ? 'failed' : 'done', rows: r.rows, ...(r.failed ? { error: r.failed } : {}) });
+    if (!r.failed) loadFiles();
+  };
   const runSave = async () => {
     if (!pi || !ravenState) return;
     const fail = (stage: number, e: unknown, backup?: string) =>
@@ -658,25 +698,11 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
     // restarted. So the build checks read an MMU unit's config as the save will include it. A failed one stops here,
     // with none of your configuration written.
     const plugins = willInstall(addons, (hw?.heads ?? []).map((h) => h.probe), motorDrivers);
-    let rows: AddonRow[] = plugins.map((x) => ({ name: x.name, state: 'waiting' }));
-    const setRow = (n: number, patch: Partial<AddonRow>) => {
-      rows = rows.map((r, i) => (i === n ? { ...r, ...patch } : r));
-      setSave((s) => ({ ...s, addons: rows }));
-    };
-    setSave({ state: 'saving', stage: 1, backup, addons: rows });
-    let addonChanged = false;
-    for (const [n, x] of plugins.entries()) {
-      setRow(n, { state: 'installing' });
-      try {
-        const say = (line: string) => setRow(n, { line });
-        const r = x.piId ? await host.pi.installAddon(pi.address, x.piId, say) : await host.pi.installLinked(pi.address, x.repo, say);
-        setRow(n, { state: r, line: undefined });
-        if (r === 'installed') addonChanged = true;
-      } catch (e) {
-        setRow(n, { state: 'failed', line: undefined });
-        return fail(1, new Error(`${x.name}: ${e instanceof Error ? e.message : String(e)} · none of your configuration was written, Klipper was not restarted. Save again to retry.`), backup);
-      }
-    }
+    setSave({ state: 'saving', stage: 1, backup, addons: [] });
+    const inst = await installAddons(pi.address, (rows) => setSave((s) => ({ ...s, addons: rows })));
+    let rows = inst.rows;
+    let addonChanged = inst.changed || provisioned.current;
+    if (inst.failed) return fail(1, new Error(`${inst.failed} · none of your configuration was written, Klipper was not restarted. Save again to retry.`), backup);
     // The config and your own files in one step, both from the plan the build checks were made of (raven-save checks
     // it against your confirmation, then writes exactly that).
     setSave({ state: 'saving', stage: 2, backup, addons: rows });
@@ -695,6 +721,8 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
     }
     setUseOurs([]); // written: the app's value is now the merge base
     setOwnUseOurs([]);
+    provisioned.current = false;
+    setProvision(null);
     setSave({ state: 'saving', stage: 3, backup, results, own, addons: rows });
     // A4: add-ons only for hardware that's used (the TMC4671 plugin) come off once nothing uses them. Config first, then
     // this, then one restart below. "absent" = it was never there: no row, nothing changed.
@@ -1051,6 +1079,8 @@ function ConfigureInner({ host, connected, onBack, onNext, onRebuild, newInstall
               onMerged={(name, text) => setMerged((m) => { const n = { ...m }; if (text === null) delete n[name]; else n[name] = text; return n; })}
               save={save}
               onSave={() => void runSave()}
+              onProvision={() => void provisionAddons()}
+              provision={provision}
               onEdit={(n) => (setSave({ state: 'edit', stage: 0 }), setFromSummary(true), setInner(n - 1))}
               onBack={() => setInner(6)}
               onNext={onNext}

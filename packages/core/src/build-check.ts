@@ -9,6 +9,7 @@
 import { parseCfg, parseAliases, type CfgSection } from './klipper-cfg.js';
 import { splitSlot, TOOLBOARD } from './motion.js';
 import { extraMcuNames } from './config-writer.js';
+import { mmuKind, type AddonState } from './addons.js';
 
 export type BuildCheckId = 'sockets' | 'zdrive' | 'probe' | 'heaters';
 export interface BuildCheck {
@@ -197,4 +198,19 @@ export function unconfirmed(checks: BuildCheck[], confirmed: string | undefined,
   return confirmed
     ? 'Not saved: the build checks changed since you confirmed them. Check them again in the Summary.'
     : 'Not saved: confirm the build checks (motor sockets, Z drive, probe, heaters) in the Summary first.';
+}
+
+/**
+ * Unread includes a picked unit's add-on brings (its installer copies the maker's config folder to config/<to>): on a
+ * first install they're not on the Pi until the add-on is installed. The Summary then offers "Install the add-ons
+ * first" (files only, nothing switched on); the checks are read again after, and the save still needs all of them.
+ * `others`: unread includes no add-on brings (they block the save until they're readable).
+ */
+export function provisionable(unread: string[], addons: Pick<AddonState, 'mmus'>): { byAddons: string[]; others: string[] } {
+  const folders = addons.mmus.flatMap((u) => {
+    const to = mmuKind(u.type)?.addon.configFolder?.to;
+    return to ? [to.replace(/\/+$/, '') + '/'] : [];
+  });
+  const by = (p: string) => folders.some((d) => p.startsWith(d));
+  return { byAddons: unread.filter(by), others: unread.filter((p) => !by(p)) };
 }

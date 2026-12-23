@@ -91,6 +91,11 @@ export interface OwnPlan {
   saved: Record<string, string>;
   /** A13: each file of yours against the printer's copy (path → new / update / same / edited). */
   states: Record<string, OwnFileState>;
+  /**
+   * printer.cfg as the config's writer leaves it (before) and with your include lines (after), as the build checks read
+   * it. Set by the save's checks: the writer then writes exactly `after`, and stops if printer.cfg isn't `before`.
+   */
+  top?: { before: string; after: string };
 }
 
 /** A13: what the save does with one file of yours. */
@@ -188,6 +193,10 @@ export async function writeOwnFiles(mr: OwnMr, s: AddonState, useOurs: string[] 
   // `planned`: the plan the build checks were made of (the save writes exactly that, never a re-read of the Pi).
   const plan = planned ?? (await planOwnFiles(mr, s, useOurs));
   const out: OwnWriteResult = { written: [], removed: [], skipped: plan.skipped, printerCfg: 'unchanged', ...(plan.notes.length ? { kept: plan.notes } : {}) };
+  // A checked plan: printer.cfg must still be what the checks read, else nothing of yours is written.
+  const cfgNow = plan.top ? await mr.downloadText('config', 'printer.cfg') : null;
+  if (plan.top && cfgNow !== plan.top.before)
+    throw new Error('printer.cfg changed on the printer during the save, so your own files weren’t written. Check the build checks again, then save.');
   // The lines the last save wrote: a removed or renamed folder's / file's include goes (the folder or file itself stays, untouched).
   const last = await lastIncludes(mr);
   for (const u of plan.uploads) {
@@ -200,8 +209,8 @@ export async function writeOwnFiles(mr: OwnMr, s: AddonState, useOurs: string[] 
   }
   const before = await savedPrints(mr);
   if (JSON.stringify(before) !== JSON.stringify(plan.saved)) await mr.dbSet('r3dtech', OWN_SAVED_DB_KEY, plan.saved).catch(() => {});
-  const cfg = await mr.downloadText('config', 'printer.cfg');
-  const next = withOwnIncludes(cfg, s, last);
+  const cfg = cfgNow ?? (await mr.downloadText('config', 'printer.cfg'));
+  const next = plan.top ? plan.top.after : withOwnIncludes(cfg, s, last);
   if (next !== cfg) {
     await mr.uploadFile('config', 'printer.cfg', next);
     out.printerCfg = 'changed';

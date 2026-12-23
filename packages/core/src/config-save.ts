@@ -760,7 +760,12 @@ export async function checksAfter(
     const plan = own.plan;
     for (const u of plan.uploads) after[u.path] = u.text;
     for (const p of plan.deletes) after[p] = null;
-    if (after['printer.cfg'] != null) after['printer.cfg'] = withOwnIncludes(after['printer.cfg'], own.addons, await lastIncludes(mr));
+    const before = after['printer.cfg'];
+    if (before != null) {
+      after['printer.cfg'] = withOwnIncludes(before, own.addons, await lastIncludes(mr));
+      // What the own files' writer writes: exactly this, and only onto this printer.cfg.
+      plan.top = { before, after: after['printer.cfg']! };
+    }
   }
   const top = after['printer.cfg'] ?? '';
   const { files: known, list } = await readIncludes(mr, top, after);

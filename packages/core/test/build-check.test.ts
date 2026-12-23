@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later · Copyright (C) 2026 ECOM Extensions Pty Ltd
 /** Build checks (2026-12-23): read from the config as the save leaves it; the save needs a confirmation of exactly them. */
 import { describe, expect, it } from 'vitest';
-import { buildChecks, checksKey, unconfirmed } from '../src/build-check.js';
+import { buildChecks, checksKey, provisionable, unconfirmed } from '../src/build-check.js';
 import { checksAfter, effectiveConfig, filesAfter } from '../src/config-save.js';
 import { emptyAddons } from '../src/addons.js';
 import { OWN_SAVED_DB_KEY, ownPrint, planOwnFiles, writeOwnFiles } from '../src/own-files.js';
@@ -247,3 +247,32 @@ describe('the save writes what was checked', () => {
   });
 });
 const zLine = (c: ReturnType<typeof buildChecks>) => c.find((x) => x.id === 'zdrive')!.lines[0];
+
+describe('first install of a unit: provision, then confirm', () => {
+  it('a unit’s config its add-on brings is offered for install first; other unread includes still block', () => {
+    const addons = { mmus: [{ type: 'bigtreetech-vivid' }] } as never;
+    expect(provisionable(['bigtreetech-mms/mms/mms.cfg', 'gone.cfg'], addons)).toEqual({ byAddons: ['bigtreetech-mms/mms/mms.cfg'], others: ['gone.cfg'] });
+    expect(provisionable(['bigtreetech-mms/mms/mms.cfg'], { mmus: [] })).toEqual({ byAddons: [], others: ['bigtreetech-mms/mms/mms.cfg'] });
+  });
+
+  it('the own files’ writer writes the checked printer.cfg, and stops when printer.cfg changed during the save', async () => {
+    const pi: Record<string, string> = { 'printer.cfg': '[include RavenOS.cfg]\n' };
+    const mr = {
+      downloadText: async (_r: string, p: string) => pi[p] ?? '',
+      listFiles: async () => Object.keys(pi).map((path) => ({ path, modified: 0, size: 0 })),
+      dbGet: async () => null,
+      dbSet: async () => {},
+      deleteFile: async () => {},
+      uploadFile: async (_r: string, p: string, t: string) => void (pi[p] = t),
+    };
+    const addons = { ...emptyAddons(), configLines: '[stepper_z]\nrotation_distance: 2' };
+    const plan = { ...(await planOwnFiles(mr as never, addons, [])), top: { before: '[include RavenOS.cfg]\n', after: 'CHECKED' } };
+    await writeOwnFiles(mr as never, addons, [], plan);
+    expect(pi['printer.cfg']).toBe('CHECKED');
+    pi['printer.cfg'] = 'edited in Mainsail';
+    const up = Object.keys(pi).length;
+    await expect(writeOwnFiles(mr as never, addons, [], plan)).rejects.toThrow(/printer\.cfg changed on the printer during the save/);
+    expect(pi['printer.cfg']).toBe('edited in Mainsail');
+    expect(Object.keys(pi).length).toBe(up);
+  });
+});
