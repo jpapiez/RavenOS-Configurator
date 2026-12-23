@@ -58,7 +58,7 @@
   "rails": [
    {
     "axis": "x",
-    "axisDescription": "A motor, right side",
+    "axisDescription": "B motor, left side",
     "driver": "BTT-TMC2209-13",
     "stepper": "LDO-42STH48-2004MAH",
     "current": 0.8,
@@ -70,7 +70,7 @@
    },
    {
     "axis": "y",
-    "axisDescription": "B motor, left side",
+    "axisDescription": "A motor, right side",
     "driver": "BTT-TMC2209-13",
     "stepper": "LDO-42STH48-2004MAH",
     "current": 0.8,
@@ -137,7 +137,127 @@
     "rotationDistance": 0
    }
   ],
-  "board": "btt-octopus-11"
+  "board": "btt-octopus-11",
+  "guideWiring": {
+   "source": "VoronDesign/Voron-2@7b32e405f0719881cca782500c822e01e3b16bf2",
+   "boards": {
+    "btt-octopus-11": {
+     "x": "MOTOR0",
+     "y": "MOTOR1",
+     "z": "MOTOR2",
+     "z1": "MOTOR3",
+     "z2": "MOTOR4",
+     "z3": "MOTOR5",
+     "extruder": "MOTOR6"
+    },
+    "btt-octopus-11-407": {
+     "x": "MOTOR0",
+     "y": "MOTOR1",
+     "z": "MOTOR2",
+     "z1": "MOTOR3",
+     "z2": "MOTOR4",
+     "z3": "MOTOR5",
+     "extruder": "MOTOR6"
+    },
+    "btt-octopus-pro-429": {
+     "x": "MOTOR0",
+     "y": "MOTOR1",
+     "z": "MOTOR2",
+     "z1": "MOTOR3",
+     "z2": "MOTOR4",
+     "z3": "MOTOR5",
+     "extruder": "MOTOR6"
+    },
+    "btt-octopus-pro-446": {
+     "x": "MOTOR0",
+     "y": "MOTOR1",
+     "z": "MOTOR2",
+     "z1": "MOTOR3",
+     "z2": "MOTOR4",
+     "z3": "MOTOR5",
+     "extruder": "MOTOR6"
+    },
+    "btt-octopus-pro-h723": {
+     "x": "MOTOR0",
+     "y": "MOTOR1",
+     "z": "MOTOR2",
+     "z1": "MOTOR3",
+     "z2": "MOTOR4",
+     "z3": "MOTOR5",
+     "extruder": "MOTOR6"
+    },
+    "btt-octopus-pro-h723-11": {
+     "x": "MOTOR0",
+     "y": "MOTOR1",
+     "z": "MOTOR2",
+     "z1": "MOTOR3",
+     "z2": "MOTOR4",
+     "z3": "MOTOR5",
+     "extruder": "MOTOR6"
+    },
+    "fysetc-spider": {
+     "x": "MOTOR0",
+     "y": "MOTOR1",
+     "z": "MOTOR2",
+     "z1": "MOTOR4",
+     "z2": "MOTOR5",
+     "z3": "MOTOR6",
+     "extruder": "MOTOR3"
+    },
+    "fysetc-spider-22": {
+     "x": "MOTOR0",
+     "y": "MOTOR1",
+     "z": "MOTOR2",
+     "z1": "MOTOR4",
+     "z2": "MOTOR5",
+     "z3": "MOTOR6",
+     "extruder": "MOTOR3"
+    },
+    "btt-manta-m8p": {
+     "x": "MOTOR0",
+     "y": "MOTOR1",
+     "z": "MOTOR2",
+     "z1": "MOTOR4",
+     "z2": "MOTOR5",
+     "z3": "MOTOR6",
+     "extruder": "MOTOR7"
+    },
+    "btt-manta-m8p-11": {
+     "x": "MOTOR0",
+     "y": "MOTOR1",
+     "z": "MOTOR2",
+     "z1": "MOTOR4",
+     "z2": "MOTOR5",
+     "z3": "MOTOR6",
+     "extruder": "MOTOR7"
+    },
+    "btt-manta-m8p-20": {
+     "x": "MOTOR0",
+     "y": "MOTOR1",
+     "z": "MOTOR2",
+     "z1": "MOTOR4",
+     "z2": "MOTOR5",
+     "z3": "MOTOR6",
+     "extruder": "MOTOR7"
+    },
+    "btt-kraken": {
+     "x": "MOTOR0",
+     "y": "MOTOR1",
+     "z": "MOTOR4",
+     "z1": "MOTOR5",
+     "z2": "MOTOR6",
+     "z3": "MOTOR7",
+     "extruder": "MOTOR2"
+    }
+   }
+  },
+  "zSwitch": {
+   "source": "VoronDesign/Voron-2@7b32e405f0719881cca782500c822e01e3b16bf2/firmware/klipper_configurations/Octopus/Voron2_Octopus_Config.cfg",
+   "position_endstop": -0.5,
+   "homing_speed": 8,
+   "second_homing_speed": 3,
+   "homing_retract_dist": 3
+  }
  },
  "frame": {
   "sections": [

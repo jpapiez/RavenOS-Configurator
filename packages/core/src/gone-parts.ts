@@ -28,6 +28,8 @@ const nameOf = (h: string) => h.trim().replace(/\s+/g, ' ');
 const value = (v: string) => v.replace(/\s+[#;].*$/, '').trim();
 /** The two lines above a new probe's starting z_offset (heater-start.ts). */
 const PROBE_NOTE = /^# (REMEMBER TO CALIBRATE YOUR PROBE!|Run G28, then PROBE_CALIBRATE )/;
+/** The ownerOf/savedOrphans comment line effectiveConfig puts above the SAVE_CONFIG block in the text the checks read. */
+export const SAVE_CONFIG_MARK = '# ---- SAVE_CONFIG (Klipper applies it last) ----';
 /** Marks lines of yours the app switched off. Not a plain '#': those count as "you removed this line" on the next save. */
 export const OFF_MARK = '#~ ';
 

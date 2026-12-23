@@ -124,6 +124,7 @@ contextBridge.exposeInMainWorld('r3dtech', {
   engineHwDefaults: (address, printerId) => ipcRenderer.invoke('engine-hw-defaults', address, printerId),
   engineHwLists: (address, config) => ipcRenderer.invoke('engine-hw-lists', address, config),
   engineSlotLookup: (address, boardPath, axes, extruderless) => ipcRenderer.invoke('engine-slot-lookup', address, boardPath, axes, extruderless),
+  enginePrinterSockets: (address, boardPath, axes, config) => ipcRenderer.invoke('engine-printer-sockets', address, boardPath, axes, config),
   piComms: (address) => ipcRenderer.invoke('pi-comms', address),
   piSetComms: (address, mode) => ipcRenderer.invoke('pi-set-comms', address, mode),
   writeOwnFiles: (address, addons, useOurs) => ipcRenderer.invoke('pi-write-own-files', address, addons, useOurs),

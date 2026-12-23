@@ -95,7 +95,42 @@
     "microstepping": 128
    }
   ],
-  "board": "btt-skr-mini-e3-30"
+  "board": "btt-skr-mini-e3-30",
+  "guideWiring": {
+   "source": "VoronDesign/Voron-0@a0d5d1bc91d1b3bc0af6109384d8704f2bf97d10",
+   "boards": {
+    "btt-manta-m4p": {
+     "x": "MOTOR0",
+     "y": "MOTOR1",
+     "z": "MOTOR2",
+     "extruder": "MOTOR3"
+    },
+    "btt-manta-m4p-22": {
+     "x": "MOTOR0",
+     "y": "MOTOR1",
+     "z": "MOTOR2",
+     "extruder": "MOTOR3"
+    },
+    "btt-skr-3-ez": {
+     "x": "MOTOR0",
+     "y": "MOTOR1",
+     "z": "MOTOR2",
+     "extruder": "MOTOR3"
+    },
+    "btt-skr-3-ez-h723": {
+     "x": "MOTOR0",
+     "y": "MOTOR1",
+     "z": "MOTOR2",
+     "extruder": "MOTOR3"
+    },
+    "btt-skr-mini-e3-30": {
+     "x": "MOTOR0",
+     "y": "MOTOR1",
+     "z": "MOTOR2",
+     "extruder": "MOTOR3"
+    }
+   }
+  }
  },
  "frame": {
   "sections": [

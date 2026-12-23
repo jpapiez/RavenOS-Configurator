@@ -98,7 +98,7 @@ export type HeadField =
   | 'hotendFan'
   | 'xAccelerometer'
   | 'yAccelerometer';
-export type PrinterField = 'zDrive' | 'controllerFan' | 'chamberLighting' | 'chamberAirFilter' | 'toolheadAlignmentSystem' | 'performanceMode' | 'stealthchop' | 'standstillStealth';
+export type PrinterField = 'zDrive' | 'zHome' | 'zSwitchXY' | 'controllerFan' | 'chamberLighting' | 'chamberAirFilter' | 'toolheadAlignmentSystem' | 'performanceMode' | 'stealthchop' | 'standstillStealth';
 
 export interface HwHead {
   hotend?: string;
@@ -120,6 +120,10 @@ export interface HwState {
   heads: HwHead[];
   /** The printer's Z-drive option (printer-definition zDrives); missing = the printer's stock one. */
   zDrive?: string;
+  /** How Z homes on printers with a Z switch option (printer-definition zSwitch): missing = on the probe. */
+  zHome?: 'probe' | 'switch';
+  /** Where the nozzle sits over the Z switch, "x,y" in mm (zHome "switch"). */
+  zSwitchXY?: string;
   controllerFan?: string;
   chamberLighting: HwRef | null;
   chamberAirFilter: HwRef | null;
@@ -388,6 +392,12 @@ export function setHeadField(s: HwState, head: number, field: HeadField, value: 
 
 export function setPrinterField(s: HwState, field: PrinterField, value: unknown): HwState {
   return { ...s, [field]: value, picked: [...new Set([...s.picked, field])], moved: s.moved.filter((m) => m !== field), wanted: dropWanted(s.wanted, field) };
+}
+
+/** The Z switch position from "x,y" (mm, e.g. "233.5, 358"), or null when it isn't two numbers. */
+export function zSwitchAt(xy: string | undefined): { x: number; y: number } | null {
+  const m = /^\s*(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)\s*$/.exec(xy ?? '');
+  return m ? { x: Number(m[1]), y: Number(m[2]) } : null;
 }
 
 function dropWanted(w: Record<string, HwRef> | undefined, path: string): Record<string, HwRef> | undefined {

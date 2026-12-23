@@ -33,6 +33,8 @@ import {
   configFilesFrom,
   type ConfigFile,
   slotLookup,
+  printerSockets,
+  type KlipperConfig,
   hwDefaultsFromData,
   hwListsFromData,
   libraryAsFiles,
@@ -184,6 +186,8 @@ export interface PiAccess {
   hwLists(address: string, config: Record<string, unknown>): Promise<HwLists>;
   /** Motors & drivers: the default slot per motor on a board (null = none). extruderless: every toolhead has a toolboard. */
   slotLookup(address: string, boardPath: string, axes: string[], extruderless: boolean): Promise<Record<string, string | null>>;
+  /** The socket per motor in Klipper's running config: "none" = no steppers yet (new install), null = no match. */
+  printerSockets(address: string, boardPath: string, axes: string[], config: KlipperConfig): Promise<{ slots: Record<string, string | null> } | 'none' | null>;
   /** USB / CAN / Mix (design-comms-mode.md): the Pi's setting, this PC's copy and Klipper's parsed config. */
   comms(address: string): Promise<CommsInfo>;
   /** Saves the mode on this PC. */
@@ -246,6 +250,8 @@ export interface CommsInfo {
   pi: CommsMode | null;
   pc: CommsMode | null;
   config: Record<string, Record<string, unknown>>;
+  /** Klipper's config was read (missing or false: Klipper wasn't ready, config is empty for that reason). */
+  configRead?: boolean;
 }
 
 /** Q596: what a GitHub link brings into Klipper, for the user to see before adding it. */
@@ -514,6 +520,7 @@ export interface DesktopBridge {
   engineHwDefaults(address: string, printerId: string): Promise<unknown>;
   engineHwLists(address: string, config: Record<string, unknown>): Promise<Record<string, unknown>>;
   engineSlotLookup(address: string, boardPath: string, axes: string[], extruderless: boolean): Promise<Record<string, string | null>>;
+  enginePrinterSockets(address: string, boardPath: string, axes: string[], config: KlipperConfig): Promise<{ slots: Record<string, string | null> } | 'none' | null>;
   piComms(address: string): Promise<CommsInfo>;
   piSetComms(address: string, mode: CommsMode): Promise<{ onPi: boolean }>;
   writeOwnFiles(address: string, addons: AddonState, useOurs?: string[]): Promise<OwnWriteResult>;
@@ -690,6 +697,7 @@ export function detectHost(): Host {
         hwDefaults: (a, id) => bridge.engineHwDefaults(a, id),
         hwLists: async (a, c) => hwListsFrom(await bridge.engineHwLists(a, c)),
         slotLookup: (a, p, axes, x) => bridge.engineSlotLookup(a, p, axes, x),
+        printerSockets: (a, p, axes, c) => bridge.enginePrinterSockets(a, p, axes, c),
         comms: (a) => bridge.piComms(a),
         setComms: (a, m) => bridge.piSetComms(a, m),
         writeOwnFiles: (a, s, u) => bridge.writeOwnFiles(a, s, u ?? []),
@@ -1237,13 +1245,17 @@ function simulatedPi(): PiAccess {
       await wait(200);
       return slotLookup(await previewLibrary(), folderOfBoardPath(p) ?? '', axes, extruderless);
     },
+    async printerSockets(_a, p, axes, config) {
+      await wait(100);
+      return printerSockets(await previewLibrary(), folderOfBoardPath(p) ?? '', config, axes);
+    },
     // Preview: ?comms=usb|can|mix = the Pi's setting; ?comms=none = nothing set and no [mcu] in the config (asks once).
     async comms(): Promise<CommsInfo> {
       const c = new URLSearchParams(window.location.search).get('comms') ?? 'usb';
       const mode = c === 'can' || c === 'mix' || c === 'usb' ? c : null;
       // ?tcfg=can: the config already has a CAN toolboard on T0 (the scan's CAN node), so it shows as a row.
       const tcfg: Record<string, Record<string, unknown>> = new URLSearchParams(window.location.search).get('tcfg') === 'can' ? { 'mcu toolboard_t0': { canbus_uuid: '81d04be6a2c3' } } : {};
-      return { pi: mode, pc: previewComms.mode, config: c === 'none' ? {} : { mcu: { serial: '/dev/serial/by-id/usb-Klipper_stm32h723xx_btt-octopus-pro-h723-11-if00' }, ...tcfg } };
+      return { pi: mode, pc: previewComms.mode, configRead: true, config: c === 'none' ? {} : { mcu: { serial: '/dev/serial/by-id/usb-Klipper_stm32h723xx_btt-octopus-pro-h723-11-if00' }, ...tcfg } };
     },
     async setComms(_a, mode) {
       previewComms.mode = mode;

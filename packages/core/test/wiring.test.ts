@@ -1,0 +1,153 @@
+// SPDX-License-Identifier: GPL-3.0-or-later · Copyright (C) 2026 ECOM Extensions Pty Ltd
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { defaultSockets, guideSlots, motorMapLabel, printerSockets, withSockets } from '../src/wiring.js';
+import { ravenFiles, type RavenSaveState } from '../src/config-save.js';
+import { buildChecks } from '../src/build-check.js';
+import { SAVE_CONFIG_MARK } from '../src/gone-parts.js';
+import { slotLookup } from '../src/config-writer.js';
+import { FILES } from './library.js';
+
+const FX = path.join(__dirname, 'fixtures', 'same-output');
+const V24 = JSON.parse(fs.readFileSync(path.join(FX, 'voron-v24.state.json'), 'utf8')) as RavenSaveState;
+const defaults = (id: string) => JSON.parse(FILES[`configuration/printers/${id}/printer-definition.json`]!).defaults;
+const AXES = ['x', 'y', 'z', 'z1', 'z2', 'z3', 'extruder'];
+
+describe('build-guide sockets', () => {
+  it('switching maps moves only main-board sockets: currents and toolboard motors stay', () => {
+    const boards = [{ name: 'Octopus', voltages: [24], slots: [] }];
+    const motors = V24.motors.map((m) => (m.axis === 'z' ? { ...m, current: 1.23 } : m));
+    const out = withSockets(motors, guideSlots(defaults('voron-v24'), 'btt-octopus-11', AXES)!, boards);
+    expect(out.map((m) => m.slot)).toEqual(motors.map((m) => ({ x: 'MOTOR0', y: 'MOTOR1', z: 'MOTOR2', z1: 'MOTOR3', z2: 'MOTOR4', z3: 'MOTOR5', extruder: 'MOTOR6' })[m.axis as 'x']));
+    expect(out.find((m) => m.axis === 'z')!.current).toBe(1.23);
+    expect(withSockets([{ ...motors[0]!, slot: 'toolboard', axis: 'extruder' }], { extruder: 'MOTOR6' }, boards)[0]!.slot).toBe('toolboard');
+  });
+  it('V2.4 on an Octopus and a Kraken, V0.1 on a Manta M4P; none for a board the guide doesn’t cover', () => {
+    expect(guideSlots(defaults('voron-v24'), 'btt-octopus-11', AXES)).toEqual({ x: 'MOTOR0', y: 'MOTOR1', z: 'MOTOR2', z1: 'MOTOR3', z2: 'MOTOR4', z3: 'MOTOR5', extruder: 'MOTOR6' });
+    expect(guideSlots(defaults('voron-v24'), 'btt-kraken', ['z', 'extruder'])).toEqual({ z: 'MOTOR4', extruder: 'MOTOR2' });
+    expect(guideSlots(defaults('voron-v01'), 'btt-manta-m4p', ['x', 'y', 'z', 'extruder'])).toEqual({ x: 'MOTOR0', y: 'MOTOR1', z: 'MOTOR2', extruder: 'MOTOR3' });
+    expect(guideSlots(defaults('voron-v24'), 'btt-skr-14', AXES)).toBeNull();
+    expect(guideSlots(defaults('voron-v01'), 'btt-manta-m4p', ['x', 'z1'])).toBeNull();
+    expect(guideSlots(defaults('v-core-4'), 'btt-octopus-11', AXES)).toBeNull();
+  });
+  it('every guide socket is one of its board’s sockets', () => {
+    for (const id of ['voron-v24', 'voron-v01'])
+      for (const [board, slots] of Object.entries(defaults(id).guideWiring.boards as Record<string, Record<string, string>>)) {
+        const def = JSON.parse(FILES[`configuration/boards/${board}/board-definition.json`]!);
+        for (const s of Object.values(slots)) expect(def.motorSlots[s], `${id} ${board} ${s}`).toBeTruthy();
+      }
+  });
+});
+
+describe('the sockets in the printer’s running config', () => {
+  const ravenos = {
+    'board_pins btt-octopus-11': { aliases: '\nx_step_pin=PF13, z0_step_pin=PC13,\nz1_step_pin=PE2, e_step_pin=PF11' },
+    'board_pins toolboard_t0': { mcu: 'toolboard_t0', aliases: '\ne_step_pin=PD0' },
+    stepper_x: { step_pin: 'x_step_pin' },
+    stepper_z: { step_pin: 'z0_step_pin' },
+    stepper_z1: { step_pin: '!z1_step_pin' },
+    extruder: { step_pin: 'e_step_pin' },
+  };
+  it('through [board_pins] names (RavenOS) and as raw pins', () => {
+    expect(printerSockets(FILES, 'btt-octopus-11', ravenos, ['x', 'z', 'z1', 'extruder'])).toEqual({ slots: { x: 'MOTOR0', z: 'MOTOR5', z1: 'MOTOR6', extruder: 'MOTOR2' } });
+    const raw = { stepper_x: { step_pin: 'PF13' }, stepper_z: { step_pin: 'mcu:pf9' } };
+    expect(printerSockets(FILES, 'btt-octopus-11', raw, ['x', 'z'])).toEqual({ slots: { x: 'MOTOR0', z: 'MOTOR4' } });
+  });
+  it('per motor: a toolboard motor is left out, an unknown or missing one is yours to pick; "none" only for a config Klipper read without [stepper_x]', () => {
+    expect(printerSockets(FILES, 'btt-octopus-11', { ...ravenos, extruder: { step_pin: 'toolboard_t0:e_step_pin' } }, ['x', 'z', 'extruder'])).toEqual({ slots: { x: 'MOTOR0', z: 'MOTOR5' } });
+    expect(printerSockets(FILES, 'btt-octopus-11', { ...ravenos, stepper_z: { step_pin: 'PZ9' } }, ['x', 'y', 'z'])).toEqual({ slots: { x: 'MOTOR0', y: null, z: null } });
+    expect(printerSockets(FILES, 'btt-octopus-11', { stepper_x: { step_pin: 'PZ9' } }, ['x'])).toBeNull();
+    expect(printerSockets(FILES, 'btt-octopus-11', { mcu: { serial: '/dev/x' }, printer: { kinematics: 'none' } }, ['x'])).toBe('none');
+    // Klipper's {} after a config it couldn't read: nothing to go by, so not a new install
+    expect(printerSockets(FILES, 'btt-octopus-11', {}, ['x'])).toBeNull();
+  });
+  it('a new install gets the guide; an existing printer keeps its own or the board’s map, never the guide', () => {
+    const guide = { x: 'MOTOR0', z: 'MOTOR2' };
+    const board = slotLookup(FILES, 'btt-octopus-11', ['x', 'z'], false);
+    const printer = { slots: { x: 'MOTOR0', z: 'MOTOR7' } };
+    expect(defaultSockets({ guide, board, printer: 'none' })).toEqual({ slots: guide, map: 'guide' });
+    expect(defaultSockets({ guide, board, printer })).toEqual({ slots: printer.slots, map: 'printer' });
+    // a motor the config doesn't place on the main board keeps the board's socket; one it can't place is yours to pick
+    expect(defaultSockets({ guide, board, printer: { slots: { x: null } } })).toEqual({ slots: { x: null, z: board.z }, map: 'printer' });
+    expect(defaultSockets({ guide, board, printer: null })).toEqual({ slots: board, map: 'board' });
+    expect(defaultSockets({ guide, board, printer: undefined })).toEqual({ slots: board, map: 'board' });
+    expect(defaultSockets({ guide: null, board, printer: 'none' })).toEqual({ slots: board, map: 'board' });
+    expect(motorMapLabel('guide', defaults('voron-v24').guideWiring.source)).toBe('Voron build guide (VoronDesign/Voron-2@7b32e40)');
+    expect(motorMapLabel(undefined)).toBe('saved with the board’s default map (RatOS)');
+  });
+});
+
+describe('Voron V2.4: Z homes on its switch, the probe levels the gantry', () => {
+  const write = (hw: Partial<RavenSaveState['hw']>) => {
+    const g = ravenFiles({ files: FILES, printer: V24.printer, hw: { ...V24.hw, ...hw }, motors: V24.motors, main: V24.main, toolboards: V24.toolboards, serials: [], canInterface: V24.canInterface, editable: false, autotune: null }, null, []);
+    return g.ravenos.text + g.top.text;
+  };
+  // RavenOS.cfg and printer.cfg each hold part of a section.
+  const sec = (t: string, name: string) => [...t.matchAll(new RegExp(`^\\[${name}\\]\\n((?:(?!\\[).*\\n)*)`, 'gm'))].map((m) => m[1]).join('');
+  it('switch: the board’s Z endstop, the guide’s values, RavenOS’s safe home; no [safe_z_home]', () => {
+    const t = write({ zHome: 'switch', zSwitchXY: '233.5, 248' });
+    const z = sec(t, 'stepper_z');
+    expect(z).toContain('endstop_pin: z_endstop_pin');
+    expect(z).toMatch(/^position_endstop: -0\.5$/m);
+    expect(z).toMatch(/^homing_speed: 8$/m);
+    expect(z).toMatch(/^second_homing_speed: 3$/m);
+    expect(z).toMatch(/^homing_retract_dist: 3$/m);
+    expect(sec(t, 'gcode_macro RavenOS')).toMatch(/variable_safe_home_x: 233\.5\nvariable_safe_home_y: 248/);
+    expect(t).not.toContain('[safe_z_home]');
+    expect(t).toMatch(/^\[quad_gantry_level\]/m);
+    expect(t).not.toContain('probe:z_virtual_endstop');
+  });
+  it('probe (or no choice): as before', () => {
+    expect(write({ zHome: 'probe' })).toBe(write({}));
+    expect(sec(write({}), 'stepper_z')).toContain('probe:z_virtual_endstop');
+  });
+  it('the build check refuses a switch without its X,Y and tells you to calibrate with one', () => {
+    const probe = (hw: Partial<RavenSaveState['hw']>) => buildChecks(FILES, { ...V24, hw: { ...V24.hw, ...hw } }, write(hw)).find((c) => c.id === 'probe')!;
+    expect(probe({ zHome: 'switch' }).wrong).toEqual(['Z homes on a switch: enter where the nozzle sits over it (X,Y) in Hardware.']);
+    const ok = probe({ zHome: 'switch', zSwitchXY: '233.5,248' });
+    expect(ok.wrong).toBeUndefined();
+    expect(ok.lines).toContain('Z homes on a switch with the nozzle at 233.5,248 ([gcode_macro RavenOS] variable_safe_home_x/y) · position_endstop -0.5');
+    expect(ok.lines).toContain('Before the first print: run Z_ENDSTOP_CALIBRATE (position_endstop -0.5 is only the build guide’s starting value)');
+    // the calibrated Z zero is part of what you confirm: another value reads differently
+    const cal = buildChecks(FILES, { ...V24, hw: { ...V24.hw, zHome: 'switch', zSwitchXY: '233.5,248' } }, `${write({ zHome: 'switch', zSwitchXY: '233.5,248' })}\n${SAVE_CONFIG_MARK}\n[stepper_z]\nposition_endstop: 0.812\n`).find((c) => c.id === 'probe')!;
+    expect(cal.lines).toContain('Z homes on a switch with the nozzle at 233.5,248 ([gcode_macro RavenOS] variable_safe_home_x/y) · position_endstop 0.812');
+    const pe = (v: string) => buildChecks(FILES, { ...V24, hw: { ...V24.hw, zHome: 'switch', zSwitchXY: '233.5,248' } }, `${write({ zHome: 'switch', zSwitchXY: '233.5,248' })}\n[stepper_z]\nposition_endstop:${v}\n`).find((c) => c.id === 'probe')!.wrong;
+    expect(pe('')).toEqual([expect.stringMatching(/^Z homes on a switch, but \[stepper_z\] has no position_endstop it can read/)]);
+    expect(pe(' 1e999')).toEqual([expect.stringMatching(/has no position_endstop it can read/)]);
+    expect(pe(' 0')).toBeUndefined();
+  });
+  it('the check reads the config as the printer will: a kept safe home or probe endstop, or a spot outside the travel, is refused', () => {
+    const hw = { zHome: 'switch' as const, zSwitchXY: '233.5,248' };
+    const st = { ...V24, hw: { ...V24.hw, ...hw } };
+    const wrong = (text: string) => buildChecks(FILES, st, text).find((c) => c.id === 'probe')!.wrong ?? [];
+    const t = write(hw);
+    expect(wrong(`${t}\n[gcode_macro RavenOS]\nvariable_safe_home_x: "middle"\n`)[0]).toMatch(/^Z homes on a switch, but \[gcode_macro RavenOS\] variable_safe_home_x\/y on the printer are "middle", 248/);
+    expect(wrong(`${t}\n[gcode_macro RavenOS]\nvariable_safe_home_x: 10\n`)[0]).toMatch(/you entered 233\.5,248, but the config on the printer puts the nozzle at 10,248/);
+    expect(wrong(`${t}\n[stepper_z]\nendstop_pin: probe:z_virtual_endstop\n`)).toContainEqual(expect.stringMatching(/^You picked a Z switch, but the config on the printer homes Z on the probe/));
+    expect(buildChecks(FILES, { ...V24, hw: { ...V24.hw, zHome: 'switch', zSwitchXY: '233.5,900' } }, write({ ...hw, zSwitchXY: '233.5,900' })).find((c) => c.id === 'probe')!.wrong![0]).toMatch(/outside the Y travel/);
+  });
+  it('back on the probe: a saved position_endstop is ignored by Klipper and stays; one written in the config is refused', () => {
+    const wrong = (text: string) => buildChecks(FILES, V24, text).find((c) => c.id === 'probe')!.wrong ?? [];
+    expect(wrong(`${write({})}\n${SAVE_CONFIG_MARK}\n[stepper_z]\nposition_endstop: 0.812\n`)).toEqual([]);
+    expect(wrong(`${write({})}\n[stepper_z]\nposition_endstop: 0.812\n`)).toContainEqual(expect.stringMatching(/^\[stepper_z\] position_endstop 0\.812 is in the config but Z homes on the probe/));
+  });
+});
+
+describe('the build check names the socket map and where it differs from the guide', () => {
+  const lines = (st: Partial<RavenSaveState>) => buildChecks(FILES, { ...V24, ...st }, '').find((c) => c.id === 'sockets')!.lines;
+  it('a save from before maps were kept: RatOS’s map, and the guide’s other sockets', () => {
+    const l = lines({});
+    expect(l[0]).toBe('Socket map: saved with the board’s default map (RatOS)');
+    expect(l[1]).toBe('Voron’s guide puts Z on MOTOR2 (you have MOTOR5), Z1 on MOTOR3 (you have MOTOR6), Z2 on MOTOR4 (you have MOTOR7), Z3 on MOTOR5 (you have MOTOR4), the extruder on MOTOR6 (you have MOTOR2)');
+  });
+  it('the guide’s map: no differences', () => {
+    const g = defaults('voron-v24').guideWiring.boards['btt-octopus-11'];
+    const l = lines({ motorMap: 'guide', motors: V24.motors.map((m) => ({ ...m, slot: g[m.axis] })) });
+    expect(l[0]).toBe('Socket map: Voron build guide (VoronDesign/Voron-2@7b32e40)');
+    expect(l[1]).not.toMatch(/guide puts/);
+  });
+  it('no line for a printer without a guide on its board’s map', () => {
+    expect(lines({ main: { id: 'btt-skr-14' } })[0]).not.toMatch(/Socket map/);
+  });
+});

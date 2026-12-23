@@ -12,6 +12,9 @@ import { extraMcuNames } from './config-writer.js';
 import { zDriveLine, zDriveOf } from './z-drive.js';
 import type { ZDrive } from './library-parts.js';
 import { mmuKind, type AddonState } from './addons.js';
+import { guideName, guideOf, motorMapLabel, type MotorMap } from './wiring.js';
+import { zSwitchAt } from './hardware.js';
+import { SAVE_CONFIG_MARK } from './gone-parts.js';
 
 export type BuildCheckId = 'sockets' | 'zdrive' | 'probe' | 'heaters';
 export interface BuildCheck {
@@ -34,7 +37,9 @@ export interface BuildCheckState {
   extras?: { id: string }[];
   toolboards?: ({ id: string } | null)[];
   motors: { axis: string; title: string; slot: string | null }[];
-  hw: { heads: { hotend?: string; thermistor?: string }[]; picked?: string[]; zDrive?: string };
+  hw: { heads: { hotend?: string; thermistor?: string }[]; picked?: string[]; zDrive?: string; zHome?: 'probe' | 'switch'; zSwitchXY?: string };
+  /** Where the motor sockets came from (missing: saved before maps were kept, i.e. the board’s default map). */
+  motorMap?: MotorMap;
 }
 
 const PROBES = /^(probe|bltouch|beacon|cartographer|scanner|smart_effector|dockable_probe|raven_dock_probe|probe_eddy_current\b.*)$/;
@@ -67,6 +72,29 @@ function boardDef(files: Record<string, string>, id: string | undefined): { name
   } catch {
     return {};
   }
+}
+
+function printerDefaults(files: Record<string, string>, st: BuildCheckState): Record<string, unknown> | undefined {
+  try {
+    return st.printer ? (JSON.parse(files[`configuration/printers/${st.printer.id}/printer-definition.json`] ?? '{}') as { defaults?: Record<string, unknown> }).defaults : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * "Socket map: …" when the printer has a build guide for this board or the map isn't the board's default, and where
+ * your sockets differ from the guide's (for your information: either map works when the cables follow it).
+ */
+function socketMapLines(files: Record<string, string>, st: BuildCheckState): string[] {
+  const g = guideOf(printerDefaults(files, st));
+  const guide = g?.boards[st.main.id];
+  if (!guide && (st.motorMap === undefined || st.motorMap === 'board')) return [];
+  const out = [`Socket map: ${motorMapLabel(st.motorMap, g?.source)}`];
+  const name = (axis: string) => (axis === 'extruder' ? 'the extruder' : axis.toUpperCase());
+  const diff = guide ? st.motors.filter((m) => guide[m.axis] && m.slot !== TOOLBOARD && m.slot !== guide[m.axis]) : [];
+  if (diff.length) out.push(`${guideName(g!.source, true)} puts ${diff.map((m) => `${name(m.axis)} on ${guide![m.axis]} (you have ${m.slot ?? 'none'})`).join(', ')}`);
+  return out;
 }
 
 function slotTitle(files: Record<string, string>, st: BuildCheckState, slot: string | null): string {
@@ -187,6 +215,59 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
     );
   for (const s of secs.filter((s) => PROBES.test(s.name))) probe.push(`[${s.name}] ${opts(s, PROBE_PINS, PROBE_OPTS).join(' · ') || '(no options)'}`);
   if (!probe.length) probe.push('No probe and no Z endstop in the config');
+  // Z on a switch (Voron's guide): where RavenOS's homing puts the nozzle for G28 Z is [gcode_macro RavenOS]
+  // variable_safe_home_x/y as the printer will read it (a kept or merged file can change it), inside the X/Y travel.
+  const wrongProbe: string[] = [];
+  const wrongP = (line: string) => {
+    wrongProbe.push(line);
+    probe.push(`Wrong: ${line}`);
+  };
+  const virtualZ = !!zEnd && /z_virtual_endstop$/.test(zEnd);
+  const zSec = by.get('stepper_z');
+  // Klipper takes Z from the probe then and refuses a position_endstop written in the config. One in the SAVE_CONFIG
+  // block (a switch's Z_ENDSTOP_CALIBRATE) is exempt from that check and ignored (klippy/configfile.py check_unused).
+  const mark = text.indexOf(SAVE_CONFIG_MARK);
+  const defined = mark >= 0 ? text.slice(0, mark) : text.replace(/^#\*#.*$/gm, '');
+  const pePlain = parseCfg(defined).find((s) => s.name === 'stepper_z')?.options.position_endstop;
+  if (virtualZ && pePlain !== undefined)
+    wrongP(`[stepper_z] position_endstop ${pePlain} is in the config but Z homes on the probe: Klipper won’t start. Take it out of printer.cfg.`);
+  if (st.hw.zHome === 'switch') {
+    const macro = by.get('gcode_macro RavenOS')?.options ?? {};
+    const num = (v: string | undefined) => (v !== undefined && /^\s*"?\s*-?\d+(\.\d+)?\s*"?\s*$/.test(v) ? Number(v.replace(/"/g, '')) : null);
+    const hx = num(macro.variable_safe_home_x);
+    const hy = num(macro.variable_safe_home_y);
+    const at = zSwitchAt(st.hw.zSwitchXY);
+    const lim = (a: 'x' | 'y') => {
+      const o = by.get(`stepper_${a}`)?.options ?? {};
+      return { lo: Number(o.position_min ?? 0), hi: Number(o.position_max) };
+    };
+    if (!at) wrongP('Z homes on a switch: enter where the nozzle sits over it (X,Y) in Hardware.');
+    else if (virtualZ || !zEnd) wrongP(`You picked a Z switch, but the config on the printer homes Z ${zEnd ? `on the probe (${zEnd})` : 'with no endstop_pin'}.`);
+    else if (hx === null || hy === null)
+      wrongP(`Z homes on a switch, but [gcode_macro RavenOS] variable_safe_home_x/y on the printer are ${macro.variable_safe_home_x ?? 'not set'}, ${macro.variable_safe_home_y ?? 'not set'}: the nozzle would home Z away from the switch.`);
+    else if (hx !== at.x || hy !== at.y) wrongP(`Z homes on a switch: you entered ${at.x},${at.y}, but the config on the printer puts the nozzle at ${hx},${hy} (variable_safe_home_x/y).`);
+    else {
+      const out = (['x', 'y'] as const).filter((a) => {
+        const { lo, hi } = lim(a);
+        const v = a === 'x' ? hx : hy;
+        return Number.isFinite(hi) && (v < lo || v > hi);
+      });
+      if (out.length) wrongP(`Z homes on a switch at ${hx},${hy}, outside the ${out.map((a) => `${a.toUpperCase()} travel ${lim(a).lo}..${lim(a).hi}`).join(' and ')}: RavenOS would stop short of the switch.`);
+      else {
+        const pe = zSec?.options.position_endstop;
+        const start = (printerDefaults(files, st)?.zSwitch as { position_endstop?: unknown } | undefined)?.position_endstop;
+        if (pe === undefined || !/^\s*[-+]?(\d+(\.\d*)?|\.\d+)([eE][-+]?\d+)?\s*$/.test(pe) || !Number.isFinite(Number(pe))) wrongP(`Z homes on a switch, but [stepper_z] has no position_endstop${pe === undefined ? '' : ` it can read (“${pe}”)`}: Klipper won’t start.`);
+        else {
+          probe.push(`Z homes on a switch with the nozzle at ${hx},${hy} ([gcode_macro RavenOS] variable_safe_home_x/y) · position_endstop ${Number(pe)}`);
+          probe.push(
+            typeof start === 'number' && Number(pe) === start
+              ? `Before the first print: run Z_ENDSTOP_CALIBRATE (position_endstop ${start} is only the build guide’s starting value)`
+              : 'After changing the switch or the nozzle: run Z_ENDSTOP_CALIBRATE again',
+          );
+        }
+      }
+    }
+  }
 
   const heaters: string[] = st.hw.heads.map((h, i) => `T${i} hotend: ${h.hotend ?? 'not picked'}${h.thermistor ? ` · thermistor ${h.thermistor}` : ''}`);
   for (const s of secs.filter((s) => /^extruder\d*$/.test(s.name) || s.name === 'heater_bed' || s.name.startsWith('heater_generic '))) {
@@ -200,7 +281,7 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
       ...unread,
       title: 'Motor sockets',
       ask: 'Each motor’s cable is plugged into this socket. A Z motor in the wrong socket moves the wrong corner and can rack the gantry.',
-      lines: [...sockets, ...caveat],
+      lines: [...socketMapLines(files, st), ...sockets, ...caveat],
     },
     {
       id: 'zdrive',
@@ -213,6 +294,7 @@ export function buildChecks(files: Record<string, string>, st: BuildCheckState, 
     {
       id: 'probe',
       ...unread,
+      ...(wrongProbe.length ? { wrong: wrongProbe } : {}),
       title: 'Probe and Z homing',
       ask: 'Before the first Z home: QUERY_PROBE says “open” with nothing at the probe and “TRIGGERED” when you trigger it by hand, and the probe triggers before the nozzle reaches the bed. Keep a hand on the power switch for the first G28 Z.',
       lines: [...probe, ...caveat],
